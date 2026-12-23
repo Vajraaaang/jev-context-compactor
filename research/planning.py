@@ -1,4 +1,4 @@
-"""V10 local CPU study. Compare pinned request plans without ever resolving Jev scores."""
+"""V10.1 local CPU study. Compare pinned request plans without ever resolving Jev scores."""
 
 import hashlib
 import json
@@ -18,7 +18,7 @@ from statistics import median
 from .measure import percentile
 from .provenance import DATA, ROOT, digest, git, source_files
 
-PROTOCOL = DATA / "jev-planning-v10-plan.json"
+PROTOCOL = DATA / "jev-planning-v10.1-plan.json"
 SPEC = json.loads(PROTOCOL.read_bytes())
 VERSIONS = {**SPEC["versions"], "candidate": "8aa853bc9d5bbe970986868c2e2198c384381424"}
 SIZES = (8, 32, 96)
@@ -139,7 +139,7 @@ def growth(jc, mode, source):
 def worker(n, cap, mode):
     import jev_compactor as jc
 
-    if Path(jc.__file__).parent.parent != Path.cwd():
+    if not Path(jc.__file__).parent.parent.samefile(Path.cwd()):
         raise ValueError("wrong checkout")
     start = now()
     jc.count_tokens("cold")
