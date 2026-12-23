@@ -1,0 +1,33 @@
+{
+  "study": "jev-planning-v10.1",
+  "driver": "2575137d05be13be9fa4743aa42f49ba2cf75036",
+  "protocol": "b1a09b7249724402ecd7844ef01e6ee32a04a4bd4d4ecd71b986f1f8d0156421",
+  "completed_workers": 126,
+  "requests_sent": 0,
+  "workers_digest": "2999e9720314262a24de0d063ae1bdc8402047020d72ebaa21b1e914cd6dd147",
+  "growth_traces": [
+    "9242db456ca30b537a9274830459fe4b2f664c9829cf3cce84624aec345cb2da"
+  ],
+  "validator": "growth drift",
+  "cause": "Three elapsed-time readings for individual list.extend operations were zero. The worker order was complete and all growth traces matched. The positive-time condition failed and no summary was accepted. Raw records kept outside the repository. No samples used for the new trial.",
+  "zero_intervals_worker_step_phase": [
+    [
+      119,
+      19,
+      0
+    ],
+    [
+      119,
+      30,
+      0
+    ],
+    [
+      124,
+      29,
+      0
+    ]
+  ],
+  "python": "3.13.5",
+  "system": "Darwin",
+  "release": "25.3.0"
+}
