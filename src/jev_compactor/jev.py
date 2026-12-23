@@ -191,6 +191,7 @@ class JevSession:
         cache_size: int = 64,
         concurrency: int = 4,
         timeout: float = 30,
+        request_limit: int = 64,
     ):
         if (
             not callable(send)
@@ -200,11 +201,14 @@ class JevSession:
             or not 1 <= concurrency <= 4
             or not _valid(timeout, 300)
             or not timeout
+            or type(request_limit) is not int
+            or request_limit < 1
         ):
             raise ValueError("invalid Jev session settings")
         self._send = send
         self._timeout = timeout
         self._capacity = cache_size
+        self._limit = request_limit
         self._slots = asyncio.Semaphore(concurrency)
         self._cache: OrderedDict[str, Receipt] = OrderedDict()
         self._pending: dict[str, _Flight] = {}
@@ -236,6 +240,8 @@ class JevSession:
     async def _send_one(self, req: JevRequest) -> Receipt:
         async with self._slots:
             self._check()
+            if self._usage.requests >= self._limit:
+                raise JevLimitError("session request limit reached")
             self._usage = replace(
                 self._usage,
                 requests=self._usage.requests + 1,
@@ -289,6 +295,9 @@ class JevSession:
             if not flight.waiters:
                 del self._pending[key]
                 if not flight.task.done():
+                    # Close before yielding so no other caller can resend while
+                    # cancellation and provider accounting remain unresolved.
+                    self.close()
                     flight.task.cancel()
                     await asyncio.gather(flight.task, return_exceptions=True)
 
@@ -296,6 +305,11 @@ class JevSession:
         self._check()
         if self._active >= 4:
             raise JevLimitError("four Jev decisions already active")
+        missing = sum(
+            r.digest not in self._cache and r.digest not in self._pending for r in requests
+        )
+        if self._usage.requests + missing > self._limit:
+            raise JevLimitError("decision would exceed the remaining request limit")
         self._active += 1
         self._loop = asyncio.get_running_loop()
         results = []

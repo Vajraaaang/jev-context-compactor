@@ -368,3 +368,96 @@ def test_repeated_preparation_avoids_known_impossible_page_counts(monkeypatch):
     assert jc.plan(t, "tag", 350).requests == first.requests
     assert max(counted) < 1800
     assert jc.plan(t, "tag", 800).requests == jc.plan(tuple(t), "tag", 800).requests
+
+
+def test_if_all_admissible_groups_fit_no_relevance_choice_or_spend():
+    source = [Block("impossible", "big " * 3000), *notes(4)]
+    floor = jc.plan(source[1:], "why", 999).before
+
+    async def forbidden(req):
+        pytest.fail("sent a request without a choice")
+
+    result = asyncio.run(compact(source, "why", floor, jev=jc.JevSession(forbidden)))
+    assert result.ids == ("b0", "b1", "b2", "b3") and not result.receipts
+    assert result.policy == "admissible" and result.coverage.scored == 0
+    result.verify(source, "why")
+    with pytest.raises(jc.JevRequired):
+        asyncio.run(compact(source, "why", floor - 1))
+
+
+def test_session_ceiling_admits_complete_cold_plan_and_allows_exact_cache_hits_only():
+    async def run():
+        calls = []
+
+        async def send(req):
+            calls.append(req.digest)
+            return reply(req)
+
+        s = jc.JevSession(send, request_limit=2)
+        with pytest.raises(jc.JevLimitError):
+            await compact(notes(17), "q", 230, jev=s)
+        assert not calls
+        a = await compact(notes(9), "q", 230, jev=s)
+        b = await compact(notes(9), "q", 230, jev=s)
+        assert a.stdin == b.stdin and s.usage.cache_hits == 2
+        with pytest.raises(jc.JevLimitError):
+            await compact(notes(10), "q", 230, jev=s)
+        assert len(calls) == 2 and s.usage.unsettled == 0
+
+    asyncio.run(run())
+
+
+def test_plan_verification_detects_changed_audit_and_reordered_batch_receipts():
+    from dataclasses import replace
+
+    data = notes(9)
+    p = jc.plan(data, "task", 230)
+    chosen = p.resolve(reply(r) for r in p.requests)
+    p.verify(chosen)
+    for wrong in (
+        replace(chosen, receipts=chosen.receipts[::-1]),
+        replace(chosen, audit=(replace(chosen.audit[0], score=2.0), *chosen.audit[1:])),
+        replace(chosen, policy="recency"),
+        replace(chosen, receipts=()),
+    ):
+        with pytest.raises(jc.JevError):
+            p.verify(wrong)
+
+
+def test_sdk_serializes_the_planned_batch_without_auth_or_network():
+    import httpx2
+    from typesafe_sdk import AsyncTypeSafeClient, RetryPolicy, Score
+
+    called = []
+    p = jc.plan(notes(7), "clock", 230)
+    (req,) = p.requests
+
+    async def handler(r):
+        called.append(1)
+        assert r.url.path == "/v1/systemone"
+        assert json.loads(r.content) == json.loads(req.body)
+        return httpx2.Response(200, content=reply(req).body)
+
+    async def run():
+        async with httpx2.AsyncClient(
+            transport=httpx2.MockTransport(handler), trust_env=False, follow_redirects=False
+        ) as http, AsyncTypeSafeClient(
+            api_key="test-only",
+            model="jev-1.16.0",
+            base_url="https://invalid.invalid",
+            http_client=http,
+            compression=False,
+            retry=RetryPolicy(max_retries=0),
+        ) as client:
+            data = json.loads(req.body)
+            result = await client.system_one(
+                state=data["state"],
+                questions={
+                    k: Score(instructions=q["instructions"], criteria=q["criteria"])
+                    for k, q in data["questions"].items()
+                },
+            )
+            assert len(result.scores) == 7 and result.usage.input_tokens == 100
+
+    asyncio.run(run())
+    assert called == [1]

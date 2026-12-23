@@ -17,7 +17,17 @@ from .jev import (
     validate,
 )
 from .protocol import DEFAULT_INSTRUCTIONS, Block, dumps
-from .selection import Coverage, Measure, Selection, _Context, _finish, _prepare, _protection, _wire
+from .selection import (
+    Coverage,
+    Measure,
+    Selection,
+    _Context,
+    _count,
+    _finish,
+    _prepare,
+    _protection,
+    _wire,
+)
 from .tokens import count_tokens
 from .views import _WIDTHS, Group, pages
 
@@ -56,7 +66,34 @@ class JevPlan:
             raise JevError("Jev replies do not match this decision")
         return self._select(tuple(validate(r, indexed[r.digest]) for r in self.requests))
 
+    def verify(self, selection: Selection) -> None:
+        """Recompute the packing and audit from local receipts without another request."""
+        if len(selection.receipts) != len(self.requests):
+            raise JevError("missing batch receipts")
+        for req, receipt in zip(self.requests, selection.receipts, strict=True):
+            if (
+                req.digest != receipt.digest
+                or len(receipt.scores) != req.count
+                or any(type(s) is not float or not 0 <= s <= 3 for s in receipt.scores)
+            ):
+                raise JevError("invalid batch receipt")
+        if selection != self._select(selection.receipts):
+            raise JevError("decision does not match Jev plan and receipts")
+
     def _select(self, receipts: tuple[Receipt, ...]) -> Selection:
+        if self._options and not self.requests:
+            out = _finish(
+                self._ctx,
+                list(self._options),
+                {},
+                {},
+                "admissible",
+                Coverage(len(self._options), 0, 0, 0),
+                excerpts="pages",
+            )
+            if any(d.reason == "budget" for d in out.audit):
+                raise ValueError("non-monotone measure changed the admissible set")
+            return out
         scores = {}
         weights: dict[int, float] = {}
         best: dict[int, Group] = {}
@@ -131,6 +168,17 @@ def plan(
                 options.extend(_alternatives(ctx, group, MAX_QUESTIONS - len(options)))
                 if len(options) > MAX_QUESTIONS:
                     raise JevLimitError("too many Jev questions for one decision")
+    if not options:
+        return JevPlan((), ctx, ())
+    if all(o is ctx.groups[o.index] for o in options):
+        total = (
+            ctx.minimum + sum(o.tokens for o in options)
+            if measure is count_tokens
+            else _count(measure, _wire(ctx.head, ctx.tail, [*ctx.protected, *options]))
+            + ctx.schema_cost
+        )
+        if total <= input_budget:
+            return JevPlan((), ctx, tuple(options))
     # Bind reuse to all transmitted candidate bytes and all local mandatory context.
     # The digest is local. Never send protected records or trusted instructions.
     context = _wire(ctx.head, ctx.tail, ctx.protected).encode()
