@@ -22,16 +22,19 @@ from .protocol import DEFAULT_INSTRUCTIONS, Block, dumps
 from .selection import (
     Coverage,
     Measure,
+    Requirement,
     Selection,
     _Context,
     _count,
     _finish,
     _prepare,
     _protection,
+    _require,
+    _validated,
     _wire,
 )
 from .tokens import count_tokens
-from .views import _WIDTHS, Group, pages
+from .views import _WIDTHS, EvidenceError, Group, pages
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,6 +44,11 @@ class JevPlan:
     requests: tuple[JevRequest, ...]
     _ctx: _Context = field(repr=False)
     _options: tuple[Group, ...] = field(repr=False)
+    _required: tuple[Requirement, ...] = field(repr=False)
+
+    def __post_init__(self) -> None:
+        if self._required and self.before > self._ctx.budget:
+            _preflight(self._ctx, self._options, self._required)
 
     @property
     def before(self) -> int:
@@ -90,6 +98,12 @@ class JevPlan:
             raise JevError("decision does not match Jev plan and receipts")
 
     def _select(self, receipts: tuple[Receipt, ...]) -> Selection:
+        result = self._pack(receipts)
+        if self._required:
+            _require({d.id: d for d in result.audit}, self._required)
+        return result
+
+    def _pack(self, receipts: tuple[Receipt, ...]) -> Selection:
         if self._options and not self.requests:
             out = _finish(
                 self._ctx,
@@ -111,14 +125,7 @@ class JevPlan:
             # One alternative per exchange. Earliest page breaks a within-group tie.
             if group.index not in weights or score > weights[group.index]:
                 weights[group.index] = score
-                original = self._ctx.groups[group.index]
-                # A scorer-only split keeps the original as the packing unit.
-                if (
-                    group is not original
-                    and self._ctx.adding(self.minimum, original) <= self._ctx.budget
-                ):
-                    group = original
-                best[group.index] = group
+                best[group.index] = _packing_unit(self._ctx, group)
         for i, g in best.items():
             for v in g.views:
                 scores[v.block.id] = weights[i]
@@ -134,6 +141,50 @@ class JevPlan:
             receipts=receipts,
             excerpts="pages",
         )
+
+
+def _packing_unit(ctx: _Context, group: Group) -> Group:
+    # A scorer-only split keeps the original as the packing unit.
+    original = ctx.groups[group.index]
+    if group is not original and ctx.adding(ctx.minimum, original) <= ctx.budget:
+        return original
+    return group
+
+
+def _preflight(
+    ctx: _Context, options: tuple[Group, ...], required: tuple[Requirement, ...]
+) -> None:
+    """Check joint feasibility without changing the scoring problem or packing order."""
+    # Each product view has a single contiguous interval per block. Containing
+    # the outer endpoints is equivalent to containing every required span.
+    bounds: dict[str, tuple[int, int]] = {}
+    for key, start, end in required:
+        a, b = bounds.get(key, (start, end))
+        bounds[key] = min(a, start), max(b, end)
+    needed = {
+        g.index
+        for g in ctx.groups
+        if not g.protection and any(v.block.id in bounds for v in g.views)
+    }
+    costs: dict[int, int] = {}
+    for option in options:
+        if option.index not in needed:
+            continue
+        unit = _packing_unit(ctx, option)
+        for view in unit.views:
+            if view.block.id in bounds:
+                a, b = bounds[view.block.id]
+                ((i, j),) = view.ranges
+                if not i <= a < b <= j:
+                    break
+        else:
+            # A custom measure need not be additive. Check visibility only.
+            cost = unit.tokens if ctx.measure is count_tokens else 0
+            costs[unit.index] = min(cost, costs.get(unit.index, cost))
+    if costs.keys() != needed:
+        raise EvidenceError("no selectable view contains all required ranges of an exchange")
+    if ctx.minimum + sum(costs.values()) > ctx.budget:
+        raise EvidenceError("required exchanges cannot fit together within the budget")
 
 
 def _alternatives(
@@ -206,6 +257,7 @@ def plan(
     task: str,
     input_budget: int,
     *,
+    required_ranges: Iterable[Requirement] = (),
     batch_size: int = 8,
     measure: Measure = count_tokens,
     instructions: str = DEFAULT_INSTRUCTIONS,
@@ -215,6 +267,7 @@ def plan(
     if type(batch_size) is not int or not 1 <= batch_size <= 8:
         raise ValueError("batch_size must be an integer from 1 through 8")
     ctx = _prepare(history, task, input_budget, measure, instructions, tools)
+    required = _validated(ctx.groups, required_ranges)
     options: list[Group] = []
     if ctx.before > input_budget:
         for group in ctx.groups:
@@ -222,7 +275,7 @@ def plan(
                 options.extend(_alternatives(ctx, group, MAX_QUESTIONS - len(options)))
 
     if not options:
-        return JevPlan((), ctx, ())
+        return JevPlan((), ctx, (), required)
     if all(o is ctx.groups[o.index] for o in options):
         total = (
             ctx.minimum + sum(o.tokens for o in options)
@@ -231,7 +284,7 @@ def plan(
             + ctx.schema_cost
         )
         if total <= input_budget:
-            return JevPlan((), ctx, tuple(options))
+            return JevPlan((), ctx, tuple(options), required)
     if len(options) > MAX_QUESTIONS:
         raise JevLimitError("too many Jev questions for one decision")
     options = _score_views(ctx, options, task)
@@ -246,7 +299,7 @@ def plan(
         for i in {o.index for o in options}
     }
     requests = batches(task, [(o.lines, parents[o.index]) for o in options], scope, batch_size)
-    return JevPlan(requests, ctx, tuple(options))
+    return JevPlan(requests, ctx, tuple(options), required)
 
 
 async def compact(
@@ -255,6 +308,7 @@ async def compact(
     input_budget: int,
     *,
     jev: JevSession | None = None,
+    required_ranges: Iterable[Requirement] = (),
     batch_size: int = 8,
     measure: Measure = count_tokens,
     instructions: str = DEFAULT_INSTRUCTIONS,
@@ -267,6 +321,7 @@ async def compact(
         history,
         task,
         input_budget,
+        required_ranges=required_ranges,
         batch_size=batch_size,
         measure=measure,
         instructions=instructions,

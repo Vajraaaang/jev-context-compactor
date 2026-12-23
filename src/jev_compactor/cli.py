@@ -13,6 +13,7 @@ from .jev import JevError, JevLimitError, JevReply
 from .protocol import Block, dumps, load_object
 from .selection import BudgetError
 from .tokens import TokenizerError
+from .views import EvidenceError
 
 _FIELDS = frozenset(f.name for f in fields(Block))
 _MAX_BYTES = 16 * 1024 * 1024
@@ -42,7 +43,10 @@ async def request(data: bytes) -> dict[str, Any]:
             "instructions",
             "tools",
             "batch_size",
+            "required_ranges",
         }:
+            raise ValueError
+        if "required_ranges" in obj and not isinstance(obj["required_ranges"], list):
             raise ValueError
         history = obj.pop("history")
         if not isinstance(history, list) or any(
@@ -66,6 +70,8 @@ async def request(data: bytes) -> dict[str, Any]:
         return {"ok": False, "error": {"code": "jev_limit"}}
     except JevError:
         return {"ok": False, "error": {"code": "invalid_jev_reply"}}
+    except EvidenceError:
+        return {"ok": False, "error": {"code": "evidence"}}
     except BudgetError as exc:
         return {
             "ok": False,

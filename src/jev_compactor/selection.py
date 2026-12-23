@@ -13,6 +13,7 @@ from .views import _WIDTHS, EvidenceError, Group, Ranges, gaps, pages, snapshot
 
 Excerpts = Literal["anchors", "query", "pages"]
 Measure = Callable[[str], int]
+Requirement = tuple[str, int, int]
 
 
 class BudgetError(ValueError):
@@ -101,7 +102,7 @@ class Selection:
         if tuple(d.id for d in self.audit) != tuple(v.block.id for g in full for v in g.views):
             raise ValueError("history or audit order changed")
         decisions = {d.id: d for d in self.audit}
-        _require(full, decisions, required_ranges)
+        _require(decisions, _validated(full, required_ranges))
         selected = []
         for group in full:
             batch = tuple(v.block for v in group.views)
@@ -157,32 +158,37 @@ def _protection(groups: list[Group]) -> str:
     return sha256(flags).hexdigest()
 
 
-def _require(
-    groups: list[Group],
-    decisions: dict[str, Decision],
-    required: Iterable[tuple[str, int, int]],
-) -> None:
+def _validated(groups: list[Group], required: Iterable[Requirement]) -> tuple[Requirement, ...]:
+    """Copy mutable caller input and check offsets against the original UTF-8 bytes."""
     by_id: dict[str, list[tuple[int, int]]] = {}
     for key, start, end in required:
         if not isinstance(key, str) or type(start) is not int or type(end) is not int:
             raise ValueError("expected a source ID and integer offsets")
-        if key not in decisions:
-            raise EvidenceError("required record absent from source")
         by_id.setdefault(key, []).append((start, end))
+    if not by_id:
+        return ()
+    checked = []
+    for group in groups:
+        for v in group.views:
+            key = v.block.id
+            if key not in by_id:
+                continue
+            data = v.block.text.encode()
+            for start, end in by_id.pop(key):
+                if not 0 <= start < end <= len(data):
+                    raise ValueError("invalid required range")
+                if data[start] & 0xC0 == 0x80 or (end < len(data) and data[end] & 0xC0 == 0x80):
+                    raise ValueError("required range splits a UTF-8 code point")
+                checked.append((key, start, end))
     if by_id:
-        for g in groups:
-            for v in g.views:
-                key = v.block.id
-                if key not in by_id:
-                    continue
-                data = v.block.text.encode()
-                for start, end in by_id[key]:
-                    if not 0 <= start < end <= len(data):
-                        raise ValueError("invalid required range")
-                    if data[start] & 0xC0 == 0x80 or (end < len(data) and data[end] & 0xC0 == 0x80):
-                        raise ValueError("required range splits a UTF-8 code point")
-                    if not any(i <= start and end <= j for i, j in decisions[key].retained):
-                        raise EvidenceError("required range absent from selected input")
+        raise EvidenceError("required record absent from source")
+    return tuple(checked)
+
+
+def _require(decisions: dict[str, Decision], required: Iterable[Requirement]) -> None:
+    for key, start, end in required:
+        if not any(i <= start and end <= j for i, j in decisions[key].retained):
+            raise EvidenceError("required range absent from selected input")
 
 
 def _count(measure: Measure, text: str) -> int:
