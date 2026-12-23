@@ -114,6 +114,17 @@ class Study:
                     1800,
                 )
             )
+        if self.name == "jev-scheduling-v19":
+            check(
+                (self.manifest, self.cap, self.count, self.parallel, self.duration)
+                == (
+                    "4cddb440970205b6b0a498256982d3612c1889ace1839e40c9fb17377e204a27",
+                    100_000_000,
+                    384,
+                    4,
+                    1200,
+                )
+            )
         if self.name == V17:
             check(
                 (self.manifest, self.cap, self.count, self.parallel, self.duration)

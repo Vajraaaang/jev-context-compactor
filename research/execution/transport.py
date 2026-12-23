@@ -72,7 +72,7 @@ def metrics(req, reply):
 class Sender:
     """One trusted transport, one precommitted journal and a bounded number of senders."""
 
-    def __init__(self, journal, pool, credential, *, width=1, timeout=60):
+    def __init__(self, journal, pool, credential, *, width=1, timeout=60, writer=None):
         check(integer(width, 1, 4) and integer(timeout, 1, 60))
         check(
             type(credential) is bytes
@@ -86,8 +86,27 @@ class Sender:
         self._width = width
         self._timeout = timeout
         self._active = 0
+        self._writer = writer
+        self._stopped = False
         self.peak = 0
         self._loop = asyncio.get_running_loop()
+
+    async def _persist(self, method, *args):
+        # Exactly one awaited operation per admitted sender. At most four
+        # submissions, including during cancellation. Never run HTTP here.
+        if self._writer is None:
+            method(*args)
+            return
+        done = self._loop.run_in_executor(self._writer, method, *args)
+        cancelled = None
+        while not done.done():
+            try:
+                await asyncio.shield(done)
+            except asyncio.CancelledError as exc:
+                cancelled = exc
+        done.result()
+        if cancelled is not None:
+            raise cancelled
 
     def note(self, *values):
         self._journal.note(*values)
@@ -103,7 +122,9 @@ class Sender:
 
     async def _send(self, req):
         check(
-            self._loop is asyncio.get_running_loop() and self._active < self._width,
+            not self._stopped
+            and self._loop is asyncio.get_running_loop()
+            and self._active < self._width,
             "physical backpressure",
         )
         check(load_object(req.body.decode()).get("model") == MODEL)
@@ -112,6 +133,9 @@ class Sender:
         self.peak = max(self.peak, self._active)
         try:
             return await self._attempt(req)
+        except BaseException:
+            self._stopped = True
+            raise
         finally:
             self._active -= 1
 
@@ -166,8 +190,11 @@ class Sender:
                     and r.headers == headers
                     and self._loop.time() < deadline
                 )
-                self._journal.dispatch(req)
-                check(self._loop.time() < deadline)
+                check(not self._stopped)
+                await self._persist(self._journal.dispatch, req)
+                check(
+                    not self._stopped and not self._journal.halted and self._loop.time() < deadline
+                )
                 wire_start = now()
                 sent = True
                 stage = "connection"
@@ -190,7 +217,7 @@ class Sender:
             },
         )
         check(outgoing.content == req.body and outgoing.headers.raw == headers)
-        self._journal.reserve(req)
+        await self._persist(self._journal.reserve, req)
         connect_start = now()
         try:
             async with asyncio.timeout_at(deadline):
@@ -242,11 +269,12 @@ class Sender:
                 observation["diagnostic"] = data
                 if data["usage_valid"] and data["model_match"]:
                     observation["verified_usage"] = load_object(reply.body.decode())["usage"]
-            self._journal.fail(req, stage, http, observation)
+            self._stopped = True
+            await self._persist(self._journal.fail, req, stage, http, observation)
             if isinstance(exc, (asyncio.CancelledError, KeyboardInterrupt, SystemExit)):
                 raise
             raise Stop(stage) from None
-        self._journal.settle(req, result)
+        await self._persist(self._journal.settle, req, result)
         if self._loop.time() >= deadline or self._journal.halted:
             self._journal.halt()
             raise Stop("late delivery or sibling failure")

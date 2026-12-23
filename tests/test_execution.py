@@ -677,3 +677,74 @@ def test_four_way_diagnostic_dispositions_and_durable_notes(tmp_path):
 
     with j.locked(tmp_path.resolve() / "private", grant(), create=True) as owner:
         asyncio.run(run(owner))
+
+
+@pytest.mark.parametrize("stage", ["reserve", "dispatch", "settle"])
+def test_cancelled_writer_is_drained_and_never_sends_early(tmp_path, stage, monkeypatch):
+    from threading import Event
+
+    (req,) = bodies(1)
+    p = tmp_path.resolve() / "private"
+    g = grant()
+    writes = []
+
+    class Stream(httpcore2.AsyncMockStream):
+        async def write(self, buffer, **kwargs):
+            writes.append(buffer)
+
+    class Backend(httpcore2.AsyncMockBackend):
+        async def connect_tcp(self, **kwargs):
+            return Stream([response(reply(req).body)])
+
+    async def run(owner):
+        loop = asyncio.get_running_loop()
+        entered = asyncio.Event()
+        release = Event()
+        completed = Event()
+        real = getattr(owner, stage)
+
+        def blocked(*args):
+            loop.call_soon_threadsafe(entered.set)
+            if not release.wait(5):
+                raise RuntimeError("unreleased writer")
+            real(*args)
+            completed.set()
+
+        monkeypatch.setattr(owner, stage, blocked)
+        async with transport(1, True) as pool:
+            pool._pool._network_backend = Backend([])
+            with ThreadPoolExecutor(max_workers=1) as worker:
+                send = Sender(owner, pool, DUMMY, writer=worker)
+                owner.start(study(), [req])
+                task = asyncio.create_task(send(req))
+                async with asyncio.timeout(10):
+                    await entered.wait()
+                    task.cancel()
+                    await asyncio.sleep(0)
+                    task.cancel()
+                    release.set()
+                    with pytest.raises(asyncio.CancelledError):
+                        await task
+                    assert completed.is_set()
+                    with pytest.raises(j.Stop):
+                        await send(req)
+                assert bool(writes) == (stage == "settle")
+                assert owner.spent == (2100 if stage == "settle" else 0)
+                assert owner.liability == (0 if stage == "settle" else j.MAX_CHARGE)
+
+    with j.locked(p, g, create=True) as owner:
+        asyncio.run(run(owner))
+    with j.locked(p, g) as owner:
+        assert owner.halted
+
+
+def test_worker_and_direct_latency_arms_are_balanced():
+    from research.execution.v19 import ARMS, design, prepare
+
+    spec, reqs, _ = prepare()
+    assert len(reqs) == spec.count == 384
+    pairs = list(design())
+    assert [b.arm for b in pairs[:4]] == [*ARMS, *reversed(ARMS)]
+    assert all(
+        a.block == b.block and a.arm != b.arm for a, b in zip(pairs[::2], pairs[1::2], strict=True)
+    )

@@ -4,6 +4,7 @@ import asyncio
 import resource
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import AsyncExitStack
 
 from .journal import MAX_CHARGE, V8, V17, check
@@ -23,19 +24,24 @@ async def collect(owner, spec, requests, execute, credential):
     start = time.perf_counter_ns()
     async with asyncio.timeout(spec.duration), AsyncExitStack() as stack:
 
-        async def channel(width, keep):
+        async def channel(width, keep, writer=None):
             pool = await stack.enter_async_context(transport(width, keep))
-            return Sender(owner, pool, credential, width=width)
+            return Sender(owner, pool, credential, width=width, writer=writer)
 
         if spec.name == V17:
             from .v17 import ARMS
 
             channels = {arm: await channel(int(arm[-1]), arm.startswith("reuse")) for arm in ARMS}
+        elif spec.name == "jev-scheduling-v19":
+            writer = stack.enter_context(
+                ThreadPoolExecutor(max_workers=1, thread_name_prefix="durable")
+            )
+            channels = {"inline": await channel(4, True), "worker": await channel(4, True, writer)}
         else:
             channels = {"default": await channel(spec.parallel, True)}
         owner.start(spec, requests)
         try:
-            await execute(channels if spec.name == V17 else channels["default"])
+            await execute(channels.get("default", channels))
             check(all(s.peak <= spec.parallel for s in channels.values()), "fan-out exceeded")
         except BaseException:
             owner.halt()
