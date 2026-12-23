@@ -51,9 +51,10 @@ jobs:
           PIP_NO_INDEX: "1"
         run: |
           uv build
-          uv venv --python "$(command -v python)" "$RUNNER_TEMP/clean"
-          uv export --locked --no-dev --no-emit-project -o "$RUNNER_TEMP/requirements.txt" > /dev/null
-          uv pip install --python "$RUNNER_TEMP/clean/bin/python" --no-deps -r "$RUNNER_TEMP/requirements.txt" dist/*.whl
+          # A cold locked sync caches wheels without populating the registry index.
+          UV_PROJECT_ENVIRONMENT="$RUNNER_TEMP/clean" uv sync --locked --no-dev --no-install-project --python "$(command -v python)"
+          uv pip install --python "$RUNNER_TEMP/clean/bin/python" --no-deps dist/*.whl
+          uv pip check --python "$RUNNER_TEMP/clean/bin/python"
           cd "$RUNNER_TEMP"
           export PYTHONPATH="$GITHUB_WORKSPACE/tests/guard"
           clean/bin/jev-compact demo
