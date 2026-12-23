@@ -1,0 +1,221 @@
+"""Opt-in host adapter. No credential lookup, retries, proxy support or import-time I/O."""
+
+import asyncio
+import ssl
+import time
+from importlib.metadata import version
+from typing import Final
+
+import certifi
+import httpx2
+
+from jev_compactor import JevError, JevReply
+from jev_compactor.jev import MODEL, validate
+from jev_compactor.protocol import load_object
+
+from .journal import Stop, binding, check, integer
+
+HOST: Final = "api.typesafe.ai"
+TARGET: Final = b"/v1/systemone"
+LIMIT = 128_000
+
+
+def transport(width, keep_alive):
+    """Use a dedicated HTTP/1.1 pool. Never invoke a retry-capable high-level client."""
+    check(integer(width, 1, 4) and type(keep_alive) is bool)
+    check(version("httpx2") == "2.18.1" and version("httpcore2") == "2.18.1")
+    tls = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    tls.load_verify_locations(cafile=certifi.where())
+    check(tls.check_hostname and tls.verify_mode == ssl.CERT_REQUIRED and not tls.keylog_filename)
+    return httpx2.AsyncHTTPTransport(
+        verify=tls,
+        trust_env=False,
+        proxy=None,
+        retries=0,
+        http1=True,
+        http2=False,
+        limits=httpx2.Limits(
+            max_connections=width, max_keepalive_connections=width if keep_alive else 0
+        ),
+    )
+
+
+async def _read(response):
+    headers = response.headers
+    check("location" not in headers and "content-encoding" not in headers)
+    check(headers.get("content-type", "").split(";")[0].strip().lower() == "application/json")
+    data = bytearray()
+    async for piece in response.aiter_raw():
+        check(len(data) + len(piece) <= LIMIT)
+        data.extend(piece)
+    length = headers.get("content-length")
+    encoding = headers.get("transfer-encoding", "").lower()
+    check((encoding == "chunked" and length is None) or (not encoding and length == str(len(data))))
+    return bytes(data)
+
+
+def metrics(req, reply):
+    receipt = validate(req, reply)
+    answers = load_object(reply.body.decode())["answers"]
+    numeric = []
+    for i in range(req.count):
+        a = answers[f"q{i}"]
+        numeric.append(
+            [a["score"], a["confidence"], *[a["probabilities"][str(k)] for k in range(4)]]
+        )
+    return dict(
+        input_tokens=receipt.input_tokens, output_tokens=receipt.output_tokens, answers=numeric
+    )
+
+
+class Sender:
+    """One trusted transport, one precommitted journal and a bounded number of senders."""
+
+    def __init__(self, journal, pool, credential, *, width=1, timeout=60):
+        check(integer(width, 1, 4) and integer(timeout, 1, 60))
+        check(
+            type(credential) is bytes
+            and 0 < len(credential) <= 4096
+            and all(33 <= x <= 126 for x in credential),
+            "invalid credential",
+        )
+        self._auth = b"Bearer " + credential
+        self._journal = journal
+        self._pool = pool
+        self._width = width
+        self._timeout = timeout
+        self._active = 0
+        self.peak = 0
+        self._loop = asyncio.get_running_loop()
+
+    async def __call__(self, req):
+        check(
+            self._loop is asyncio.get_running_loop() and self._active < self._width,
+            "physical backpressure",
+        )
+        check(load_object(req.body.decode()).get("model") == MODEL)
+        binding(req)
+        self._active += 1
+        self.peak = max(self.peak, self._active)
+        try:
+            return await self._attempt(req)
+        finally:
+            self._active -= 1
+
+    async def _attempt(self, req):
+        now = time.perf_counter_ns
+        start = now()
+        deadline = self._loop.time() + self._timeout
+        http = None
+        connected = tls = sent = body = False
+        tls_ns = wire_start = 0
+        stage = "binding"
+        auth = self._auth
+        headers = [
+            (b"Host", HOST.encode()),
+            (b"Content-Type", b"application/json"),
+            (b"Accept", b"application/json"),
+            (b"Accept-Encoding", b"identity"),
+            (b"Authorization", auth),
+            (b"Content-Length", str(len(req.body)).encode()),
+            (b"User-Agent", b"jev-context-compactor/0.4"),
+        ]
+
+        async def trace(event, info):
+            nonlocal connected, tls, tls_ns, sent, body, wire_start, stage
+            if event == "connection.connect_tcp.started":
+                check(not connected and not sent and info["host"] == HOST and info["port"] == 443)
+                connected = True
+            elif event == "connection.start_tls.started":
+                check(connected and not tls and info["server_hostname"] == HOST)
+                ctx = info["ssl_context"]
+                check(
+                    ctx.check_hostname
+                    and ctx.verify_mode == ssl.CERT_REQUIRED
+                    and not ctx.keylog_filename
+                )
+            elif event == "connection.start_tls.complete":
+                check(connected and not tls)
+                tls = True
+                tls_ns = now() - connect_start
+            elif event == "http11.send_request_headers.started":
+                stage = "binding"
+                r = info["request"]
+                check(
+                    not sent
+                    and connected == tls
+                    and r.method == b"POST"
+                    and r.url.scheme == b"https"
+                    and r.url.host == HOST.encode()
+                    and r.url.target == TARGET
+                    and r.url.port in (None, 443)
+                    and r.headers == headers
+                    and self._loop.time() < deadline
+                )
+                self._journal.dispatch(req)
+                check(self._loop.time() < deadline)
+                wire_start = now()
+                sent = True
+                stage = "connection"
+            elif event == "http11.send_request_body.started":
+                check(sent and not body and self._loop.time() < deadline)
+                body = True
+            elif event.startswith("http2.") or ".retry." in event:
+                raise Stop("unexpected retry or protocol")
+
+        outgoing = httpx2.Request(
+            "POST",
+            "https://api.typesafe.ai/v1/systemone",
+            headers=headers,
+            content=req.body,
+            extensions={
+                "trace": trace,
+                "timeout": dict.fromkeys(
+                    ("connect", "read", "write", "pool"), float(self._timeout)
+                ),
+            },
+        )
+        check(outgoing.content == req.body and outgoing.headers.raw == headers)
+        self._journal.reserve(req)
+        connect_start = now()
+        try:
+            async with asyncio.timeout_at(deadline):
+                stage = "connection"
+                response = await self._pool.handle_async_request(outgoing)
+                try:
+                    http = response.status_code
+                    stage = "rate_limit" if http == 429 else "status"
+                    check(sent and body and http == 200)
+                    stage = "framing"
+                    payload = await _read(response)
+                finally:
+                    await response.aclose()
+                received = now()
+                stage = "invalid_reply"
+                reply = JevReply(req.digest, payload, http)
+                result = metrics(req, reply)
+                stage = "deadline"
+                check(self._loop.time() < deadline)
+                result.update(
+                    attempt_ns=now() - start,
+                    wire_ns=received - wire_start,
+                    exchange_ns=received - connect_start,
+                    connected=connected,
+                    tls_ns=tls_ns,
+                )
+        except BaseException as exc:
+            if isinstance(exc, asyncio.CancelledError):
+                stage = "cancelled"
+            elif isinstance(exc, (TimeoutError, httpx2.TimeoutException)):
+                stage = "timeout"
+            elif isinstance(exc, JevError) and str(exc) == "invalid Jev usage":
+                stage = "invalid_usage"
+            self._journal.fail(req, stage, http)
+            if isinstance(exc, (asyncio.CancelledError, KeyboardInterrupt, SystemExit)):
+                raise
+            raise Stop(stage) from None
+        self._journal.settle(req, result)
+        if self._loop.time() >= deadline or self._journal.halted:
+            self._journal.halt()
+            raise Stop("late delivery or sibling failure")
+        return reply

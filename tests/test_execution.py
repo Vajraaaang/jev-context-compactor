@@ -1,0 +1,441 @@
+"""Fault injection only. Real HTTP/1.1 serialization against an in-memory socket backend."""
+
+import asyncio
+import os
+import subprocess
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
+from pathlib import Path
+
+import httpcore2
+import pytest
+from test_jev_product import notes, reply
+
+from jev_compactor import plan
+from research.execution import journal as j
+from research.execution.transport import Sender, metrics, transport
+
+GUARD = str(Path(__file__).parent / "guard")
+DUMMY = b"test-only"
+
+
+def grant():
+    return j.Grant("a" * 64, int(time.time()) + 10000, j.HARD + j.FLOOR)
+
+
+def study(n=1, cap=50_000_000, parallel=1):
+    return j.Study("offline", "b" * 64, cap, n, parallel, 600)
+
+
+def bodies(n):
+    return plan(notes(8 * n), "review", 245).requests
+
+
+def record(req):
+    return dict(
+        **metrics(req, reply(req)),
+        attempt_ns=9,
+        wire_ns=5,
+        exchange_ns=6,
+        connected=False,
+        tls_ns=0,
+    )
+
+
+def test_grant_and_v8_hard_limits():
+    g = grant()
+    v = j.Study(j.V8, j.V8_MANIFEST, 50_000_000, 128, 1, 1800)
+    for changes in [
+        dict(cap=g.cap + 1),
+        dict(available=g.available - 1),
+        dict(floor=g.floor - 1),
+        dict(rate=42),
+        dict(reserve=0),
+        dict(deadline=j.PRICE_END + 1),
+        dict(cap=True),
+    ]:
+        with pytest.raises(j.Stop):
+            replace(g, **changes)
+    for changes in [
+        dict(count=129),
+        dict(parallel=2),
+        dict(cap=v.cap + 1),
+        dict(manifest="a" * 64),
+        dict(duration=1801),
+    ]:
+        with pytest.raises(j.Stop):
+            replace(v, **changes)
+    assert g.cap > j.MAX_ATTEMPTS * j.MAX_CHARGE and g.available - g.cap >= g.floor
+
+
+def test_reopened_grant_remembers_spending_duplicates_and_cumulative_ceiling(tmp_path):
+    path = tmp_path.resolve() / "private"
+    a, b = bodies(2)
+    g = replace(grant(), cap=j.MAX_CHARGE + 100 * 21 - 1)
+    spec = study(cap=j.MAX_CHARGE)
+    with j.locked(path, g, create=True) as owner:
+        owner.start(spec, [a])
+        owner.reserve(a)
+        assert owner.liability == j.MAX_CHARGE
+        owner.dispatch(a)
+        owner.settle(a, record(a))
+        assert (owner.spent, owner.liability) == (2100, 0)
+        owner.finish(1000, 1000)
+    with pytest.raises(j.Stop):
+        owner.start(spec, [b])
+    with pytest.raises(j.Stop), j.locked(path, replace(g, cap=g.cap + 1)):
+        pytest.fail("accepted altered grant")
+    with j.locked(path, g) as owner:
+        with pytest.raises(j.Stop):
+            owner.start(spec, [b])
+        other = replace(spec, name="new")
+        with pytest.raises(j.Stop):
+            owner.start(other, [a])
+        owner.start(other, [b])
+        with pytest.raises(j.Stop, match="cumulative"):
+            owner.reserve(b)
+    with j.locked(path, g) as owner:
+        assert owner.spent == 2100 and owner.halted
+
+
+def test_racing_reservations_do_not_exceed_study_ceiling(tmp_path):
+    reqs = bodies(4)
+    g = grant()
+    path = tmp_path.resolve() / "private"
+    with j.locked(path, g, create=True) as owner:
+        owner.start(study(4, j.MAX_CHARGE * 2, 4), reqs)
+
+        def attempt(r):
+            try:
+                owner.reserve(r)
+            except j.Stop:
+                return False
+            return True
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            assert sum(pool.map(attempt, reqs)) == 2
+    with j.locked(path, g) as owner:
+        assert owner.halted and owner.liability == 2 * j.MAX_CHARGE
+
+
+@pytest.mark.parametrize("event", ["reserve", "dispatch", "settle", "finish"])
+def test_process_exit_recovery_and_process_exclusion(tmp_path, event):
+    p = tmp_path.resolve() / "private"
+    g = grant()
+    cmd = f"""
+import os
+from pathlib import Path
+from research.execution import journal as j
+from jev_compactor import Block,plan
+req,=plan([Block(str(i),'healthy') for i in range(8)],'review',230).requests
+with j.locked(Path({str(p)!r}),{g!r}) as owner:
+    owner.start({study()!r},[req])
+    owner.reserve(req)
+    if {event!r}=='reserve':os._exit(79)
+    owner.dispatch(req)
+    if {event!r}=='dispatch':os._exit(79)
+    owner.settle(req,dict(answers=[[1,1,0,1,0,0]]*8,input_tokens=100,output_tokens=1,
+                          attempt_ns=9,wire_ns=5,exchange_ns=6,connected=False,tls_ns=0))
+    if {event!r}=='settle':os._exit(79)
+    owner.finish(100,10000)
+    os._exit(79)
+""".replace("Grant(", "j.Grant(").replace("Study(", "j.Study(")
+
+    def child():
+        return subprocess.run(
+            [sys.executable, "-c", cmd],
+            capture_output=True,
+            timeout=10,
+            env={"PYTHONPATH": GUARD, "HOME": str(tmp_path)},
+        )
+
+    with j.locked(p, g, create=True):
+        blocked = child()
+        assert blocked.returncode != 0 and b"BlockingIOError" in blocked.stderr
+    proc = child()
+    assert proc.returncode == 79 and proc.stderr == b"offline guard active\n", proc.stderr
+    with j.locked(p, g) as owner:
+        assert owner.halted == (event != "finish")
+        assert owner.liability == (j.MAX_CHARGE if event in ("reserve", "dispatch") else 0)
+        assert owner.spent == (2100 if event in ("settle", "finish") else 0)
+        with pytest.raises(j.Stop):
+            owner.start(study(), bodies(1))
+
+
+@pytest.mark.parametrize(
+    "fault", ["events", "witness", "rollback", "link", "mode", "torn", "remove"]
+)
+def test_corruption_refuses_reopen(tmp_path, fault):
+    p = tmp_path.resolve() / "private"
+    g = grant()
+    with j.locked(p, g, create=True) as owner:
+        snap = {q: q.read_bytes() for q in p.iterdir()}
+        owner.start(study(), bodies(1))
+        owner.reserve(bodies(1)[0])
+    event = p / "events"
+    if fault in ("events", "witness"):
+        raw = (p / fault).read_bytes()
+        (p / fault).write_bytes(raw[:-1] + bytes([raw[-1] ^ 1]))
+    elif fault == "rollback":
+        for q, data in snap.items():
+            q.write_bytes(data)
+    elif fault == "link":
+        os.link(event, tmp_path / "alias")
+    elif fault == "mode":
+        event.chmod(0o644)
+    elif fault == "torn":
+        with event.open("ab") as out:
+            out.write(b"{")
+    else:
+        event.unlink()
+    with pytest.raises((j.Stop, OSError)), j.locked(p, g):
+        pytest.fail("opened an invalid record")
+
+
+def test_failed_persistence_cannot_issue_dispatch(tmp_path, monkeypatch):
+    g = grant()
+    p = tmp_path.resolve() / "private"
+    (req,) = bodies(1)
+    with j.locked(p, g, create=True) as owner:
+        owner.start(study(), [req])
+
+        def full(fd):
+            raise OSError("simulated full disk")
+
+        monkeypatch.setattr(j, "_sync", full)
+        with pytest.raises(OSError):
+            owner.reserve(req)
+        with pytest.raises(j.Stop):
+            owner.dispatch(req)
+    with pytest.raises(j.Stop), j.locked(p, g):
+        pytest.fail("accepted a torn reservation")
+
+
+def response(raw, status=200, headers=None):
+    frame = f"HTTP/1.1 {status} test\r\nContent-Type: application/json\r\n"
+    return frame.encode() + (headers or f"Content-Length: {len(raw)}\r\n".encode()) + b"\r\n" + raw
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "valid",
+        "redirect",
+        "rate",
+        "auth",
+        "status",
+        "truncated",
+        "oversize",
+        "compressed",
+        "schema",
+        "nan",
+        "extra",
+        "usage",
+        "empty",
+        "repeat",
+    ],
+)
+def test_actual_http_boundary_without_network(tmp_path, fault):
+    p = tmp_path.resolve() / "private"
+    g = grant()
+    (req,) = bodies(1)
+    raw = reply(req).body
+    if fault == "schema":
+        raw = b"{}"
+    if fault == "nan":
+        raw = raw.replace(b'"score": 1', b'"score": NaN')
+    if fault == "usage":
+        raw = raw.replace(b'"input_tokens": 100', b'"input_tokens": 65537')
+    if fault == "extra":
+        raw = b'{"model":"bad",' + raw[1:]
+    if fault == "oversize":
+        raw = b"x" * 128001
+    status = {"redirect": 307, "rate": 429, "auth": 401, "status": 503}.get(fault, 200)
+    frame = response(raw, status)
+    if fault == "truncated":
+        frame = frame[:-6]
+    if fault == "empty":
+        frame = b""
+    if fault == "compressed":
+        frame = response(raw, headers=b"Content-Encoding: gzip\r\nContent-Length: 10\r\n")
+    writes = []
+
+    class Stream(httpcore2.AsyncMockStream):
+        async def write(self, buffer, **kwargs):
+            writes.append(buffer)
+
+    class Backend(httpcore2.AsyncMockBackend):
+        async def connect_tcp(self, **kw):
+            return Stream([frame])
+
+    async def run(owner):
+        async with transport(1, True) as pool:
+            pool._pool._network_backend = Backend([])
+            sender = Sender(owner, pool, DUMMY)
+            owner.start(study(), [req])
+            if fault in ("valid", "repeat"):
+                result = await sender(req)
+                assert result.body == raw and writes[1] == req.body
+                if fault == "repeat":
+                    with pytest.raises(j.Stop):
+                        await sender(req)
+                owner.finish(1_000_000, 100000)
+            else:
+                with pytest.raises(j.Stop):
+                    await sender(req)
+
+    with j.locked(p, g, create=True) as owner:
+        asyncio.run(run(owner))
+    assert len([chunk for chunk in writes if chunk.startswith(b"POST ")]) == 1
+    assert writes[0].startswith(b"POST /v1/systemone HTTP/1.1\r\nHost: api.typesafe.ai")
+    assert DUMMY not in (p / "events").read_bytes()
+    with j.locked(p, g) as owner:
+        if fault in ("valid", "repeat"):
+            assert not owner.halted and owner.spent == 2100 and owner.liability == 0
+        else:
+            assert owner.halted and owner.liability == j.MAX_CHARGE and not owner.spent
+
+
+def test_permissions_replacement_and_duplicate_dispatch(tmp_path):
+    g = grant()
+    (req,) = bodies(1)
+    p = tmp_path.resolve() / "private"
+    with j.locked(p, g, create=True) as owner:
+        owner.start(study(), [req])
+        with pytest.raises(j.Stop):
+            owner.reserve(replace(req, body=req.body + b" "))
+        owner.reserve(req)
+        with pytest.raises(j.Stop):
+            owner.reserve(req)
+        owner.dispatch(req)
+        with pytest.raises(j.Stop):
+            owner.dispatch(req)
+    with j.locked(p, g) as inspection:
+        assert inspection.liability == j.MAX_CHARGE and inspection.halted
+        with pytest.raises(j.Stop):
+            inspection.settle(req, record(req))
+
+
+def test_changed_persistence_after_reservation_blocks_send(tmp_path):
+    (req,) = bodies(1)
+    p = tmp_path.resolve() / "private"
+    with j.locked(p, grant(), create=True) as owner:
+        owner.start(study(), [req])
+        owner.reserve(req)
+        with (p / "witness").open("ab") as f:
+            f.write(b"!")
+        with pytest.raises(j.Stop):
+            owner.dispatch(req)
+
+
+@pytest.mark.parametrize("mode", ["disconnect", "deadline"])
+def test_sender_timeout_or_disconnect_never_allows_resend(tmp_path, mode):
+    event = asyncio.Event()
+    seen = []
+
+    class Stream(httpcore2.AsyncMockStream):
+        async def read(self, *args, **kwargs):
+            event.set()
+            await asyncio.Event().wait()
+
+        async def aclose(self):
+            seen.append("closed")
+            await super().aclose()
+
+    class Backend(httpcore2.AsyncMockBackend):
+        async def connect_tcp(self, **kw):
+            return Stream([])
+
+    (req,) = bodies(1)
+
+    async def run(owner):
+        async with transport(1, True) as pool:
+            pool._pool._network_backend = Backend([])
+            send = Sender(owner, pool, DUMMY, timeout=1)
+            owner.start(study(), [req])
+            async with asyncio.timeout(4):
+                job = asyncio.create_task(send(req))
+                await event.wait()
+                if mode == "disconnect":
+                    job.cancel()
+                with pytest.raises(asyncio.CancelledError if mode == "disconnect" else j.Stop):
+                    await job
+                with pytest.raises(j.Stop):
+                    await send(req)
+        assert owner.halted and owner.liability == j.MAX_CHARGE and seen
+        assert len(owner.studies["offline"]["attempts"]) == 1
+
+    with j.locked(tmp_path.resolve() / "private", grant(), create=True) as owner:
+        asyncio.run(run(owner))
+
+
+def test_frozen_v8_interruption_keeps_every_missing_assignment():
+    from dataclasses import asdict
+
+    from research.execution.v8 import SPEC, frozen
+    from research.execution.v8_results import analyze
+
+    _, decisions, reqs = frozen()
+    assert len(decisions) == 72 and len(reqs) == 128
+    req = reqs[0]
+    row = dict(
+        index=0,
+        body=j.sha(req.body),
+        digest=req.digest,
+        count=req.count,
+        started=True,
+        failure="connection",
+        http=None,
+    )
+    sample = dict(definition=asdict(SPEC), attempts=[row], complete=False)
+    report = analyze(sample)
+    assert not report["advance"] and len(report["rows"]) == 64 and len(report["subset"]) == 8
+    assert report["totals"]["liability_nano"] == j.MAX_CHARGE
+    assert report["contrasts"]["tfidf"]["bounds_pp"] == [-25, 75]
+    assert all(x["missing"] == 64 for x in report["contrasts"].values())
+    with pytest.raises(j.Stop):
+        analyze(dict(sample, complete=True))
+    with pytest.raises(j.Stop):
+        analyze(dict(sample, attempts=[dict(row, digest="0" * 64)]))
+
+
+def test_full_v8_dry_wire_checks_only(tmp_path, monkeypatch):
+    """Exercise all real request serialization and account gates. No test outcome is saved."""
+    from research.execution import owner as host
+    from research.execution.v8 import SPEC, execute, frozen
+
+    _, decisions, requests = frozen()
+    # Distinct dummy scores are not needed for a framing/safety check.
+    frames = [response(reply(req).body) for req in requests]
+    writes = []
+
+    class Stream(httpcore2.AsyncMockStream):
+        async def write(self, buffer, **kwargs):
+            if buffer.startswith(b"{"):
+                writes.append(buffer)
+
+    class Backend(httpcore2.AsyncMockBackend):
+        async def connect_tcp(self, **kwargs):
+            return Stream(frames)
+
+    def isolated(width, reuse):
+        pool = transport(width, reuse)
+        pool._pool._network_backend = Backend([])
+        return pool
+
+    monkeypatch.setattr(host, "transport", isolated)
+
+    async def run(send):
+        await execute(decisions, send)
+
+    p = tmp_path.resolve() / "test-only"
+    g = grant()
+    with j.locked(p, g, create=True) as owner:
+        asyncio.run(host.collect(owner, SPEC, requests, run, DUMMY))
+        assert writes == [r.body for r in requests] and not frames
+        assert owner.spent == 128 * 100 * 21 and not owner.liability
+        assert owner.studies[j.V8]["complete"]
+    with j.locked(p, g) as owner, pytest.raises(j.Stop):
+        asyncio.run(host.collect(owner, SPEC, requests, run, DUMMY))

@@ -1,0 +1,413 @@
+"""One private single-writer grant. No credentials, network, prompts or raw replies."""
+
+import fcntl
+import hashlib
+import os
+import re
+import stat
+import threading
+import time
+from contextlib import ExitStack, contextmanager
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+from jev_compactor.jev import MAX_BYTES, JevRequest
+from jev_compactor.protocol import dumps, load_object
+
+from .records import measured_reply
+
+RATE = 21  # nanodollars per input token
+MAX_CHARGE = 65_536 * 42  # reserve at the higher standard rate
+HARD = 13_000_000_000
+FLOOR = 1_880_000_000
+MAX_ATTEMPTS = 4700  # worst case below the grant even without any settlement
+PRICE_END = 1798761600  # 2027-01-01 UTC
+V8 = "jev-native-v8"
+V8_MANIFEST = "d38c36b6b60144f36265aaccf36c70a42648f33cab6a3626af3309c6112e13b4"
+MAX_LINE = 8192
+MAX_EVENTS = MAX_ATTEMPTS * 3 + 128
+HEX = re.compile("[0-9a-f]{64}")
+FAILURES = frozenset(
+    {
+        "timeout",
+        "cancelled",
+        "connection",
+        "status",
+        "framing",
+        "invalid_reply",
+        "binding",
+        "unexpected",
+        "deadline",
+        "interrupted",
+        "invalid_usage",
+        "rate_limit",
+    }
+)
+
+
+class Stop(RuntimeError):
+    """Admission denied. Do not retry or automatically recover a stopped study."""
+
+
+def check(condition, message="inconsistent journal"):
+    if not condition:
+        raise Stop(message)
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def integer(n, lower, upper):
+    return type(n) is int and lower <= n <= upper
+
+
+@dataclass(frozen=True)
+class Grant:
+    identity: str
+    deadline: int
+    available: int
+    cap: int = HARD
+    floor: int = FLOOR
+    rate: int = RATE
+    reserve: int = MAX_CHARGE
+
+    def __post_init__(self):
+        check(isinstance(self.identity, str) and HEX.fullmatch(self.identity))
+        check(integer(self.deadline, 1, PRICE_END))
+        check(
+            integer(self.available, FLOOR, 2**63 - 1) and integer(self.floor, FLOOR, self.available)
+        )
+        check(integer(self.cap, 1, HARD) and self.cap + self.floor <= self.available)
+        check(integer(self.rate, RATE, RATE) and integer(self.reserve, MAX_CHARGE, MAX_CHARGE))
+
+
+@dataclass(frozen=True)
+class Study:
+    name: str
+    manifest: str
+    cap: int
+    count: int
+    parallel: int
+    duration: int
+
+    def __post_init__(self):
+        check(isinstance(self.name, str) and re.fullmatch("[a-z][a-z0-9-]{1,47}", self.name))
+        check(isinstance(self.manifest, str) and HEX.fullmatch(self.manifest))
+        check(integer(self.cap, 1, HARD) and integer(self.count, 1, MAX_ATTEMPTS))
+        check(integer(self.parallel, 1, 4) and integer(self.duration, 1, 7200))
+        if self.name == V8:
+            check(
+                (self.manifest, self.cap, self.count, self.parallel, self.duration)
+                == (V8_MANIFEST, 50_000_000, 128, 1, 1800),
+                "V8 protocol changed",
+            )
+
+
+def binding(req):
+    check(type(req) is JevRequest and type(req.body) is bytes and 0 < len(req.body) <= MAX_BYTES)
+    check(type(req.digest) is str and HEX.fullmatch(req.digest) and integer(req.count, 1, 8))
+    return (sha(req.body), req.digest, req.count)
+
+
+def _sync(fd):
+    os.fsync(fd)
+    if hasattr(fcntl, "F_FULLFSYNC"):
+        fcntl.fcntl(fd, fcntl.F_FULLFSYNC)
+
+
+def _stamp(path, fd, directory=False):
+    st = os.fstat(fd)
+    link = path.lstat()
+    check(
+        os.path.samestat(st, link) and st.st_uid == os.getuid() and not st.st_mode & 0o077,
+        "private storage identity or permissions changed",
+    )
+    if directory:
+        check(stat.S_ISDIR(st.st_mode))
+    else:
+        check(stat.S_ISREG(st.st_mode) and st.st_nlink == 1, "unsafe journal file")
+    return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns
+
+
+@contextmanager
+def locked(directory: Path, grant: Grant, *, create=False):
+    """Explicit, exclusive initialization. Reopening never grants continuation rights."""
+    check(directory.is_absolute() and directory.resolve() == directory, "noncanonical directory")
+    if create:
+        directory.mkdir(mode=0o700)
+        parent = os.open(directory.parent, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(parent)
+        finally:
+            os.close(parent)
+    with ExitStack() as stack:
+
+        def acquire(path, flags):
+            fd = os.open(path, flags | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+            stack.callback(os.close, fd)
+            return fd
+
+        d = acquire(directory, os.O_RDONLY | os.O_DIRECTORY)
+        _stamp(directory, d, True)
+        fcntl.flock(d, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        flags = os.O_RDWR | os.O_APPEND | (os.O_EXCL | os.O_CREAT if create else 0)
+        files = [
+            (directory / name, acquire(directory / name, flags)) for name in ("events", "witness")
+        ]
+        for path, fd in files:
+            _stamp(path, fd)
+        journal = Journal(directory, d, files, grant)
+        if create:
+            journal._write({"event": "grant", "config": asdict(grant)})
+            os.fsync(d)
+        else:
+            journal._read()
+        check(
+            set(os.listdir(d)) == {"events", "witness", *("started-" + k for k in journal.studies)},
+            "missing journal history or unexpected files",
+        )
+        try:
+            yield journal
+        finally:
+            journal._closed = True
+
+
+class Journal:
+    """Every committed event has a separate durable chain witness. Neither file is repaired."""
+
+    def __init__(self, directory, descriptor, files, grant):
+        self.directory = directory
+        self._dir = descriptor
+        self._files = files
+        self.grant = grant
+        self._pid = os.getpid()
+        self._lock = threading.RLock()
+        self._closed = False
+        self._head = bytes(32)
+        self._stamps = self._identity()
+        self._events = 0
+        self._active = None
+        self._allowed = {}
+        self._pending = {}
+        self._seen = set()
+        self._clock = 0
+        self._expires = 0
+        self.spent = 0
+        self.halted = False
+        self.studies = {}
+
+    def _identity(self):
+        return (_stamp(self.directory, self._dir, True), *(_stamp(p, fd) for p, fd in self._files))
+
+    def _check(self):
+        check(not self._closed and self._pid == os.getpid(), "inactive or inherited journal")
+        if self._stamps != self._identity():
+            self._closed = True
+            raise Stop("journal changed since verification")
+
+    @property
+    def liability(self):
+        return len(self._pending) * MAX_CHARGE
+
+    def _read(self):
+        (data_path, fd), (_, witness) = self._files
+        n = os.fstat(witness).st_size
+        check(32 <= n <= 32 * MAX_EVENTS and n % 32 == 0)
+        check(data_path.stat().st_size <= MAX_EVENTS * MAX_LINE)
+        with os.fdopen(os.dup(fd), "rb") as f:
+            for _ in range(n // 32):
+                line = f.readline(MAX_LINE + 1)
+                check(1 < len(line) <= MAX_LINE and line.endswith(b"\n"))
+                head = hashlib.sha256(self._head + line).digest()
+                check(os.read(witness, 32) == head, "corrupt event or witness")
+                event = load_object(line.decode())
+                check(dumps(event).encode() + b"\n" == line)
+                self._apply(event)
+                self._head = head
+            check(f.read(1) == b"", "partial journal append")
+        self._check()
+        # A crash or abandoned run is permanently inspection-only.
+        if self._active is not None:
+            self.halted = True
+
+    def _write(self, event):
+        self._check()
+        try:
+            line = dumps(event).encode() + b"\n"
+            check(len(line) <= MAX_LINE and self._events < MAX_EVENTS)
+            head = hashlib.sha256(self._head + line).digest()
+            self._apply(event)
+            for (_, fd), raw in zip(self._files, (line, head), strict=True):
+                start = os.fstat(fd).st_size
+                check(os.write(fd, raw) == len(raw), "short journal write")
+                _sync(fd)
+                check(os.pread(fd, len(raw), start) == raw, "journal readback failed")
+            self._stamps = self._identity()
+            self._head = head
+        except BaseException:
+            self._closed = True
+            raise
+
+    def _apply(self, e):
+        action = e["event"]
+        if not self._events:
+            check(
+                dumps(e) == dumps({"event": "grant", "config": asdict(self.grant)}),
+                "authorization does not match",
+            )
+        elif action == "start":
+            check(self._active is None and not self.halted and not self._pending)
+            study = Study(**e["study"])
+            check(study.name not in self.studies and len(self.studies) < 32)
+            check(study.cap <= self.grant.cap and len(self._seen) + study.count <= MAX_ATTEMPTS)
+            check(integer(e["start"], 1, self.grant.deadline - 1))
+            self._active = study
+            self.studies[study.name] = {
+                "start": e["start"],
+                "definition": asdict(study),
+                "attempts": [],
+                "spent": 0,
+                "complete": False,
+            }
+        else:
+            spec = self._active
+            check(spec is not None)
+            study = self.studies[spec.name]
+            rows = study["attempts"]
+            if action == "reserve":
+                check(not self.halted and len(self._pending) < spec.parallel)
+                body, digest, count = e["binding"]
+                check(HEX.fullmatch(body) and HEX.fullmatch(digest) and integer(count, 1, 8))
+                check(body not in self._seen and integer(e["index"], 0, spec.count - 1))
+                check(len(rows) < spec.count and all(r["index"] != e["index"] for r in rows))
+                check(
+                    study["spent"] + self.liability + MAX_CHARGE <= spec.cap,
+                    "study exposure ceiling",
+                )
+                check(
+                    self.spent + self.liability + MAX_CHARGE <= self.grant.cap,
+                    "cumulative exposure ceiling",
+                )
+                row = dict(index=e["index"], body=body, digest=digest, count=count, started=False)
+                self._pending[body] = row
+                rows.append(row)
+                self._seen.add(body)
+            elif action == "finish":
+                check(not self.halted and not self._pending and len(rows) == spec.count)
+                check(integer(e["elapsed_ns"], 1, spec.duration * 10**9))
+                study.update(complete=True, elapsed_ns=e["elapsed_ns"], peak_bytes=e["peak_bytes"])
+                self._active = None
+            elif action == "halt":
+                self.halted = True
+            else:
+                check(action in ("dispatch", "settle", "failure"))
+                key = e["body"]
+                check(key in self._pending)
+                row = self._pending[key]
+                check("failure" not in row)
+                if action == "dispatch":
+                    check(not self.halted and not row["started"])
+                    row["started"] = True
+                elif action == "failure":
+                    check(e["reason"] in FAILURES)
+                    row.update(failure=e["reason"], http=e["http"])
+                    self.halted = True
+                else:
+                    check(row["started"])
+                    stats = e["result"]
+                    inputs = stats["input_tokens"]
+                    check(
+                        integer(inputs, 1, 65_536) and integer(stats["output_tokens"], 0, 2**63 - 1)
+                    )
+                    measured_reply(row["digest"], row["count"], stats)
+                    amount = inputs * self.grant.rate
+                    check(0 < amount <= MAX_CHARGE)
+                    row.update(result=stats)
+                    self.spent += amount
+                    study["spent"] += amount
+                    del self._pending[key]
+        self._events += 1
+
+    def _live(self):
+        self._check()
+        check(self._active is not None and self._allowed and not self.halted, "study not active")
+        now = time.time()
+        check(
+            self._clock <= now < self.grant.deadline and time.monotonic() < self._expires,
+            "clock or price window changed",
+        )
+        self._clock = now
+
+    def start(self, spec: Study, requests):
+        with self._lock:
+            self._check()
+            check(not self.studies.get(spec.name) and self._active is None and not self.halted)
+            check(len(requests) == spec.count and time.time() + spec.duration < self.grant.deadline)
+            bound = [binding(r) for r in requests]
+            check(
+                len({r[0] for r in bound}) == spec.count
+                and all(b[0] not in self._seen for b in bound),
+                "duplicate physical body",
+            )
+            # A second independent indication that this study was started.
+            # Even truncating both journals to a prior complete study must fail closed.
+            fd = os.open(
+                self.directory / ("started-" + spec.name),
+                os.O_CREAT | os.O_WRONLY | os.O_EXCL | os.O_NOFOLLOW,
+                0o600,
+            )
+            try:
+                _sync(fd)
+            finally:
+                os.close(fd)
+            os.fsync(self._dir)
+            self._stamps = self._identity()
+            self._expires = time.monotonic() + spec.duration
+            self._clock = time.time()
+            self._write(dict(event="start", study=asdict(spec), start=int(self._clock)))
+            self._allowed = {item: i for i, item in enumerate(bound)}
+
+    def reserve(self, req):
+        with self._lock:
+            self._live()
+            item = binding(req)
+            check(item in self._allowed, "unapproved request")
+            index = self._allowed.pop(item)
+            self._write(dict(event="reserve", binding=item, index=index))
+
+    def dispatch(self, req):
+        with self._lock:
+            self._check()
+            check(not self.halted and self._active and time.monotonic() < self._expires)
+            check(self._clock <= time.time() < self.grant.deadline)
+            key, digest, count = binding(req)
+            row = self._pending.get(key)
+            check(row and (row["digest"], row["count"]) == (digest, count))
+            self._write(dict(event="dispatch", body=key))
+            check(time.time() < self.grant.deadline and time.monotonic() < self._expires)
+
+    def settle(self, req, result):
+        with self._lock:
+            check(self._expires > 0, "cannot settle a recovered attempt")
+            self._write(dict(event="settle", body=binding(req)[0], result=result))
+
+    def fail(self, req, reason, http=None):
+        with self._lock:
+            check(self._expires > 0, "cannot mutate a recovered attempt")
+            self._write(dict(event="failure", body=binding(req)[0], reason=reason, http=http))
+
+    def halt(self):
+        with self._lock:
+            if not self.halted:
+                self._write({"event": "halt"})
+
+    def finish(self, elapsed_ns, peak_bytes):
+        with self._lock:
+            self._check()
+            check(
+                not self._allowed
+                and time.monotonic() < self._expires
+                and time.time() < self.grant.deadline
+            )
+            self._write(dict(event="finish", elapsed_ns=elapsed_ns, peak_bytes=peak_bytes))
