@@ -9,6 +9,7 @@ from typing import Any
 from .evaluation import demo, evaluate, table
 from .protocol import Block, dumps, load_object
 from .selection import BudgetError, compact
+from .synthetic import overlap
 from .tokens import TokenizerError
 
 _FIELDS = frozenset(f.name for f in fields(Block))
@@ -17,14 +18,21 @@ _FIELDS = frozenset(f.name for f in fields(Block))
 async def request(data: bytes) -> dict[str, Any]:
     try:
         obj = load_object(data.decode("utf-8"))
-        if obj.keys() - {"history", "task", "input_budget", "instructions", "tools"}:
+        ranking = obj.pop("ranking", "recency")
+        if ranking not in ("recency", "overlap"):
+            raise ValueError
+        if obj.keys() - {"history", "task", "input_budget", "instructions", "tools", "excerpts"}:
             raise ValueError
         history = obj.pop("history")
         if not isinstance(history, list) or any(
             not isinstance(row, dict) or row.keys() - _FIELDS for row in history
         ):
             raise ValueError
-        result = await compact([Block(**item) for item in history], **obj)
+        result = await compact(
+            [Block(**item) for item in history],
+            scorer=overlap if ranking == "overlap" else None,
+            **obj,
+        )
         return {"ok": True, "result": result.to_dict()}
     except BudgetError as exc:
         return {

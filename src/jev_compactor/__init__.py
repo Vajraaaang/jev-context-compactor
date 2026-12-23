@@ -10,8 +10,9 @@ from .selection import (
     Selection,
     compact,
 )
+from .synthetic import overlap as word_overlap
 from .tokens import TokenizerError, count_tokens
-from .views import Candidate
+from .views import Candidate, Transcript
 
 __all__ = [
     "Block",
@@ -23,6 +24,8 @@ __all__ = [
     "ScoringUnavailable",
     "Selection",
     "TokenizerError",
+    "Transcript",
     "compact",
     "count_tokens",
+    "word_overlap",
 ]

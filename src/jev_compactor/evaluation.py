@@ -103,11 +103,17 @@ async def demo() -> str:
 
     correction, recent = await select(research), await select(research, None)
     hit, miss = await select(centered), await select(shifted)
+    recovery = await compact(
+        shifted.history, shifted.task, shifted.budget, scorer=overlap, excerpts="query"
+    )
+    trap = sample["injection"]
+    fooled = await select(trap)
     middle = hit.blocks[1]["excerpts"][1]
     clue = next(line for line in middle["text"].splitlines() if line.startswith("E |"))
     log = next(b for b in shifted.history if b.id == "log")
     position = log.text.encode().index(clue.encode())
     gap = next((i, j) for i, j in miss.audit[1].gaps if i <= position < j)
+    recovered = next(e for e in recovery.blocks[1]["excerpts"] if clue in e["text"])
     return "\n".join(
         (
             "Jev Context Compactor · offline demo",
@@ -125,6 +131,14 @@ async def demo() -> str:
             f"03  The blind spot    {miss.before:,} → {miss.after} tokens  ·  cap {miss.budget}",
             f"    Move the same error 80 lines earlier. Its first byte ({position}) falls",
             f"    in the omitted range [{gap[0]}, {gap[1]}). The log survives. The clue is gone.",
+            "",
+            f"04  Search the log    {recovery.before:,} → {recovery.after} tokens  ·  cap {recovery.budget}",
+            f"    A query-matched window finds the same line in bytes [{recovered['start']}, {recovered['end']}).",
+            f"    {clue}",
+            "",
+            "    Failure case · word overlap ranks a misleading instruction first.",
+            f"    Kept     {fooled.blocks[0]['text']}",
+            f"    Missed   {trap.history[-1].text}",
             "",
             "Synthetic scores only. Downstream task success: unverified.",
         )

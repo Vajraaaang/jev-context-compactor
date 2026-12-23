@@ -6,12 +6,13 @@ import math
 from collections.abc import Awaitable, Callable, Iterable, Mapping
 from dataclasses import asdict, dataclass, field
 from hashlib import sha256
-from typing import Any
+from typing import Any, Literal
 
-from .protocol import DEFAULT_INSTRUCTIONS, SCHEMA, Block, envelope, exchanges
+from .protocol import DEFAULT_INSTRUCTIONS, SCHEMA, Block, envelope
 from .tokens import MODE, count_tokens
-from .views import Candidate, Group, Ranges, gaps, view
+from .views import Candidate, Group, Ranges, gaps, snapshot
 
+Excerpts = Literal["anchors", "query"]
 Measure = Callable[[str], int]
 Scorer = Callable[[str, Candidate], Awaitable[float]]
 
@@ -66,6 +67,7 @@ class Selection:
     coverage: Coverage
     audit: tuple[Decision, ...]
     fallback_reason: str | None
+    excerpts: Excerpts = "anchors"
 
     @property
     def blocks(self) -> tuple[dict[str, Any], ...]:
@@ -90,16 +92,16 @@ class Selection:
         measure: Measure = count_tokens,
     ) -> None:
         """Rebuild selected bytes from the originals and verify both payloads before use."""
+        if self.excerpts not in ("anchors", "query"):
+            raise ValueError("unknown excerpt policy")
         head, tail = envelope(instructions, tools, task)
-        original = tuple(history)
-        if tuple(d.id for d in self.audit) != tuple(b.id for b in original):
+        full = snapshot(history)
+        if tuple(d.id for d in self.audit) != tuple(v.block.id for g in full for v in g.views):
             raise ValueError("history or audit order changed")
         decisions = {d.id: d for d in self.audit}
-        full: list[Group] = []
         selected = []
-        for i, batch in enumerate(exchanges(original)):
-            group = Group(i, tuple(map(view, batch)))
-            full.append(group)
+        for group in full:
+            batch = tuple(v.block for v in group.views)
             desired = tuple(decisions[b.id].retained for b in batch)
             for b, kept in zip(batch, desired, strict=True):
                 d = decisions[b.id]
@@ -111,13 +113,13 @@ class Selection:
             elif group.protection or self.policy == "full":
                 raise ValueError("lost protected input")
             elif any(desired):
-                for excerpt in group.choices():
+                for excerpt in group.choices(task if self.excerpts == "query" else None):
                     if desired == tuple(v.ranges for v in excerpt.views):
                         selected.append(excerpt)
                         break
                 else:
                     raise ValueError("invalid excerpt or partial tool exchange")
-        source = _wire(head, tail, full)
+        source_hash, source_count = _source(head, tail, full, measure)
         schema_cost = _count(measure, SCHEMA.decode())
         if (
             self.schema != SCHEMA
@@ -126,8 +128,8 @@ class Selection:
             or self.schema_bytes != len(SCHEMA)
             or sha256(self.stdin).hexdigest() != self.stdin_sha256
             or sha256(SCHEMA).hexdigest() != self.schema_sha256
-            or sha256(source.encode()).hexdigest() != self.source_sha256
-            or self.before != _count(measure, source) + schema_cost
+            or source_hash != self.source_sha256
+            or self.before != source_count + schema_cost
             or self.after != _count(measure, self.stdin.decode()) + schema_cost
             or self.counting_mode != (MODE if measure is count_tokens else "custom")
             or self.after > self.budget
@@ -153,6 +155,22 @@ def _count(measure: Measure, text: str) -> int:
 
 def _wire(head: str, tail: str, groups: Iterable[Group]) -> str:
     return head + "".join(g.lines for g in sorted(groups, key=lambda g: g.index)) + tail
+
+
+def _source(head: str, tail: str, groups: list[Group], measure: Measure) -> tuple[str, int]:
+    # o200k cannot merge across our closing brace + newline + opening brace.
+    # Stream exact source bytes into the hash and avoid a transcript-sized token list.
+    if measure is not count_tokens:
+        text = _wire(head, tail, groups)
+        return sha256(text.encode()).hexdigest(), _count(measure, text)
+    digest = sha256(head.encode())
+    units = count_tokens(head) + count_tokens(tail)
+    for group in groups:
+        units += group.tokens
+        for v in group.views:
+            digest.update(v.line.encode())
+    digest.update(tail.encode())
+    return digest.hexdigest(), units
 
 
 async def _rank(
@@ -190,40 +208,38 @@ async def compact(
     *,
     measure: Measure = count_tokens,
     scorer: Scorer | None = None,
+    excerpts: Excerpts = "anchors",
     instructions: str = DEFAULT_INSTRUCTIONS,
     tools: Mapping[str, object] | None = None,
 ) -> Selection:
-    """Fit an immutable history into a complete input budget. Default to offline recency."""
+    """Fit history, trusted controls, task and response schema in one input budget.
+
+    Use a Transcript to amortize rendering. Default to newest-first selection.
+    Pass scorer=word_overlap for local lexical ranking or an async scorer of your own.
+    For oversized tool text, excerpts="query" allows a fourth matching-line window.
+    """
+    if excerpts not in ("anchors", "query"):
+        raise ValueError("excerpts must be anchors or query")
     if type(input_budget) is not int or input_budget < 0:
         raise ValueError("input_budget must be a nonnegative integer")
     head, tail = envelope(instructions, tools, task)
-    groups = [
-        Group(i, tuple(map(view, batch))) for i, batch in enumerate(exchanges(tuple(history)))
-    ]
+    groups = snapshot(history)
     schema_cost = _count(measure, SCHEMA.decode())
-
-    def cost(rows: Iterable[Group]) -> int:
-        return _count(measure, _wire(head, tail, rows)) + schema_cost
-
-    source = _wire(head, tail, groups)
-    before = _count(measure, source) + schema_cost
-    source_hash = sha256(source.encode()).hexdigest()
-    del source
     chosen = [g for g in groups if g.protection]
-    minimum = cost(chosen)
+    source_hash, source_count = _source(head, tail, groups, measure)
+    before = source_count + schema_cost
+    minimum = (
+        _count(measure, _wire(head, tail, chosen)) + schema_cost
+        if measure is not count_tokens
+        else before - sum(g.tokens for g in groups if not g.protection)
+    )
     if minimum > input_budget:
         raise BudgetError(minimum, input_budget)
 
-    # o200k cannot merge over the boundary between our closing '}\n' and opening '{'.
-    # Arbitrary caller measures have no such guarantee. Always recount the final wire.
-    fixed_costs: dict[int, int] = {}
-
     def adding(current: int, g: Group) -> int:
-        if measure is not count_tokens:
-            return cost([*chosen, g])
-        if g.index not in fixed_costs:
-            return current + count_tokens(g.lines)
-        return current + fixed_costs[g.index]
+        if measure is count_tokens:
+            return current + g.tokens
+        return _count(measure, _wire(head, tail, [*chosen, g])) + schema_cost
 
     policy = "full"
     scores: dict[str, float] = {}
@@ -239,10 +255,9 @@ async def compact(
         for original in groups:
             if original.protection:
                 continue
-            for group in original.choices():
+            for group in original.choices(task if excerpts == "query" else None):
                 total = adding(minimum, group)
                 if total <= input_budget:
-                    fixed_costs[group.index] = total - minimum
                     eligible.append(group)
                     groups[group.index] = group
                     candidate_count += max(1, len(group.views) // 2)
@@ -316,4 +331,5 @@ async def compact(
         Coverage(candidate_count, requested, attempted, len(scores)),
         tuple(audit),
         "scorer_unavailable" if policy == "fallback" else None,
+        excerpts,
     )
