@@ -4,6 +4,7 @@ import argparse
 import asyncio
 import json
 from dataclasses import asdict
+from hashlib import sha256
 from statistics import mean
 
 from jev_compactor import ScoringUnavailable, compact
@@ -14,6 +15,7 @@ from jev_compactor.protocol import load_object
 from .fixture_plan import EVIDENCE, FREEZE, FREEZE_SHA256, MODEL, fingerprint, frozen
 
 RECORDING = EVIDENCE / "jev-scores.json"
+RECORDING_SHA256 = "a6e5168b173081ff7bc088358a0b839d55d8835a5a217c5d78320813a303d8f9"
 
 
 def validate(data, request_ids):
@@ -156,6 +158,12 @@ async def report(data):
             "wins": diffs.count(1),
             "losses": diffs.count(-1),
             "ties": diffs.count(0),
+            "tokens": sum(out["after"] for out in outcomes),
+            "on_scored": sum(
+                out["hits"] == row["required"]
+                for out, row in zip(outcomes, common, strict=True)
+                if row["candidates"] and row["policies"]["jev"]["policy"] == "ranked"
+            ),
             "rank_macro": mean(r["policies"][name]["ranking"] for r in ranked) if ranked else None,
         }
     tokens = sum(row["input_tokens"] for row in data["responses"])
@@ -167,6 +175,7 @@ async def report(data):
         "assigned": len(rows),
         "clues": sum(r["required"] for r in common),
         "rank_cases": len(ranked),
+        "scored_cases": sum(r["policies"]["jev"]["policy"] == "ranked" for r in common),
         "responses": len(scores),
         "valid_scores": sum(v is not None for v in scores.values()),
         "fallbacks": sum(r["policies"]["jev"]["policy"] == "fallback" for r in common),
@@ -198,13 +207,16 @@ def table(result):
         lines.append(
             f"{r['case']:<15}{r['cap']:>5}" + "".join(f"{s:>10}" for s in cells) + f"   {label}"
         )
-    lines.extend(["", "Policy       All clues   Clues   Jev W/L/T   Pairwise"])
+    lines.extend(["", "Policy       All clues   Scored   Clues   Jev W/L/T   Pairwise   Tokens"])
     for name, out in result["summary"].items():
         cases_hit = f"{out['all']}/{result['matched']}"
         clues = f"{out['clues']}/{result['clues']}"
         comparison = "-" if name == "jev" else f"{out['wins']}/{out['losses']}/{out['ties']}"
+        scored = f"{out['on_scored']}/{result['scored_cases']}"
         rank = "-" if out["rank_macro"] is None else f"{out['rank_macro']:.1%}"
-        lines.append(f"{name:<12}{cases_hit:>10}{clues:>8}{comparison:>12}{rank:>11}")
+        lines.append(
+            f"{name:<12}{cases_hit:>10}{scored:>9}{clues:>8}{comparison:>12}{rank:>11}{out['tokens']:>9,}"
+        )
     lines.extend(
         [
             "",
@@ -221,11 +233,86 @@ def table(result):
     return "\n".join(lines)
 
 
+def recording():
+    """Verify the sanitized release artifact before decoding any scores."""
+    raw = RECORDING.read_bytes()
+    if sha256(raw).hexdigest() != RECORDING_SHA256:
+        raise ValueError("recording checksum mismatch")
+    return load_object(raw.decode())
+
+
+def explain(result, data, case_name):
+    """Inspect synthetic source text only. Score data comes from the frozen recording."""
+    case = next(c for c in cases() if c.name == case_name)
+    row = next(r for r in result["cases"] if r["case"] == case_name)
+    plan = load_object(FREEZE.read_text(encoding="utf-8"))
+    keys = next(e["candidates"] for e in plan["cases"] if e["case"] == case_name)
+    scores = {r["sha256"]: r["score"] for r in data["responses"]}
+    lines = [
+        f"{case.name} · recorded {MODEL} · {row['before']:,} tokens before · cap {case.budget}",
+        case.task,
+        "",
+        "Policy       Tokens    Clues   Retained source IDs",
+    ]
+    for name in ("jev", *POLICIES):
+        outcome = row["policies"].get(name)
+        if outcome is None:
+            lines.append(f"{name:<12}missing")
+            continue
+        clues = f"{outcome['hits']}/{row['required']}"
+        ids = ", ".join(outcome["selection"]) or "(none)"
+        lines.append(f"{name:<12}{outcome['after']:>7}{clues:>9}   {ids}")
+    lines.extend(["", "Jev score   Candidate       Evidence"])
+    if not keys:
+        lines.append("Scoring skipped by the shared fit and protection policy.")
+    for b in case.history:
+        if b.id not in keys:
+            continue
+        score = scores.get(keys[b.id])
+        label = "-" if score is None else f"{score:.2f}"
+        text = (
+            b.text
+            if b.role != "result" or len(b.text.encode()) < 140
+            else f"Tool log · {len(b.text.encode()):,} source bytes"
+        )
+        lines.append(f"{label:<12}{b.id:<16}{text}")
+    lines.append("")
+    chosen = row["policies"].get("jev")
+    if chosen is not None:
+        for source, clue in LABELS[case_name]:
+            raw = next(b.text.encode() for b in case.history if b.id == source)
+            i = raw.index(clue.encode())
+            j = i + len(clue.encode())
+            pieces = chosen["selection"].get(source, ())
+            present = any(a <= i and j <= b for a, b in pieces)
+            lines.append(
+                f"{'Retained' if present else 'Missed'} · {source} bytes [{i}, {j}) · {clue}"
+            )
+            if len(pieces) > 1:
+                lines.append("Selected ranges · " + ", ".join(f"[{a}, {b})" for a, b in pieces))
+    return "\n".join(lines)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--json", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--json", action="store_true", help="include selected IDs, ranges, costs and digests"
+    )
+    mode.add_argument(
+        "--case",
+        choices=[c.name for c in cases()],
+        help="inspect candidate scores and exact clue spans",
+    )
     args = parser.parse_args()
-    if not RECORDING.is_file():
-        parser.exit(2, "No recording installed. Offline replay cannot make requests.\n")
-    result = asyncio.run(report(load_object(RECORDING.read_text(encoding="utf-8"))))
-    print(json.dumps(result, indent=2, allow_nan=False) if args.json else table(result))
+    try:
+        data = recording()
+        result = asyncio.run(report(data))
+    except (OSError, ValueError):
+        parser.exit(2, "Missing or inconsistent frozen evidence. Replay cannot make requests.\n")
+    if args.case:
+        print(explain(result, data, args.case))
+    elif args.json:
+        print(json.dumps(result, indent=2, allow_nan=False))
+    else:
+        print(table(result))
