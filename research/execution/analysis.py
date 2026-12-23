@@ -106,7 +106,7 @@ def accounting(records):
         cost_nano=inputs * RATE,
         liability_nano=(len(records) - len(valid)) * MAX_CHARGE,
         connections=sum(x["connected"] for x in valid),
-        questions=sum(len(x["answers"]) for x in valid),
+        questions=sum(len(x.get("answers", ())) for x in valid),
     )
 
 

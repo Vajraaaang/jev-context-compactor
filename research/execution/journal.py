@@ -24,6 +24,9 @@ MAX_ATTEMPTS = 4700  # worst case below the grant even without any settlement
 PRICE_END = 1798761600  # 2027-01-01 UTC
 V8 = "jev-native-v8"
 V8_MANIFEST = "d38c36b6b60144f36265aaccf36c70a42648f33cab6a3626af3309c6112e13b4"
+V8_REJECTION = "1fb039671a3346a4d36a999ba44bb0254fc3b68accd193503deedf1ec8f128bb"
+V14 = "jev-contract-v14"
+V14_MANIFEST = "d3d826dcb2bcb00a324ce9ec10c75502b7bd95ccbc25e1e67ea2659f87defdae"
 MAX_LINE = 8192
 MAX_EVENTS = MAX_ATTEMPTS * 3 + 128
 HEX = re.compile("[0-9a-f]{64}")
@@ -96,6 +99,11 @@ class Study:
         check(isinstance(self.manifest, str) and HEX.fullmatch(self.manifest))
         check(integer(self.cap, 1, HARD) and integer(self.count, 1, MAX_ATTEMPTS))
         check(integer(self.parallel, 1, 4) and integer(self.duration, 1, 7200))
+        if self.name == V14:
+            check(
+                (self.manifest, self.cap, self.count, self.parallel, self.duration)
+                == (V14_MANIFEST, 3_000_000, 1, 1, 120)
+            )
         if self.name == V8:
             check(
                 (self.manifest, self.cap, self.count, self.parallel, self.duration)
@@ -194,6 +202,7 @@ class Journal:
         self._clock = 0
         self._expires = 0
         self.spent = 0
+        self._withheld = 0
         self.halted = False
         self.studies = {}
 
@@ -208,7 +217,7 @@ class Journal:
 
     @property
     def liability(self):
-        return len(self._pending) * MAX_CHARGE
+        return self._withheld + len(self._pending) * MAX_CHARGE
 
     def _read(self):
         (data_path, fd), (_, witness) = self._files
@@ -282,7 +291,7 @@ class Journal:
                 check(body not in self._seen and integer(e["index"], 0, spec.count - 1))
                 check(len(rows) < spec.count and all(r["index"] != e["index"] for r in rows))
                 check(
-                    study["spent"] + self.liability + MAX_CHARGE <= spec.cap,
+                    study["spent"] + (len(self._pending) + 1) * MAX_CHARGE <= spec.cap,
                     "study exposure ceiling",
                 )
                 check(
@@ -293,6 +302,28 @@ class Journal:
                 self._pending[body] = row
                 rows.append(row)
                 self._seen.add(body)
+            elif action == "quarantine":
+                # Retire the exact rejected study, never release its maximum.
+                # No generic reopen, retry, failure forgiveness or balance override.
+                check(
+                    spec.name == V8
+                    and self.halted
+                    and self._withheld == 0
+                    and e["record"] == V8_REJECTION
+                )
+                check(
+                    len(rows) == len(self._pending) == 1
+                    and rows[0]["started"]
+                    and rows[0].get("http") == 200
+                    and rows[0].get("failure") == "invalid_reply"
+                    and rows[0]["body"]
+                    == "346f6955bad7e0abea353cc74e06a1d7ec32e959cd9acc37fc9b0d503947c6d9"
+                )
+                self._withheld = MAX_CHARGE
+                self._pending.clear()
+                study["withheld"] = MAX_CHARGE
+                self._active = None
+                self.halted = False
             elif action == "finish":
                 check(not self.halted and not self._pending and len(rows) == spec.count)
                 check(integer(e["elapsed_ns"], 1, spec.duration * 10**9))
@@ -312,6 +343,8 @@ class Journal:
                 elif action == "failure":
                     check(e["reason"] in FAILURES)
                     row.update(failure=e["reason"], http=e["http"])
+                    if "observation" in e:
+                        row["observation"] = e["observation"]
                     self.halted = True
                 else:
                     check(row["started"])
@@ -320,7 +353,26 @@ class Journal:
                     check(
                         integer(inputs, 1, 65_536) and integer(stats["output_tokens"], 0, 2**63 - 1)
                     )
-                    measured_reply(row["digest"], row["count"], stats)
+                    if spec.name == V14:
+                        check(
+                            set(stats)
+                            == {
+                                "diagnostic",
+                                "input_tokens",
+                                "output_tokens",
+                                "attempt_ns",
+                                "exchange_ns",
+                                "wire_ns",
+                                "connected",
+                                "tls_ns",
+                            }
+                        )
+                        check(
+                            stats["diagnostic"]["model_match"]
+                            and stats["diagnostic"]["usage_valid"]
+                        )
+                    else:
+                        measured_reply(row["digest"], row["count"], stats)
                     amount = inputs * self.grant.rate
                     check(0 < amount <= MAX_CHARGE)
                     row.update(result=stats)
@@ -368,6 +420,17 @@ class Journal:
             self._write(dict(event="start", study=asdict(spec), start=int(self._clock)))
             self._allowed = {item: i for i, item in enumerate(bound)}
 
+    def quarantine_original_rejection(self, record):
+        with self._lock:
+            check(self._expires == 0 and sha(record) == V8_REJECTION, "wrong sealed evidence")
+            frozen = load_object(record.decode())
+            check(frozen["attempts"] == self.studies[V8]["attempts"] and not frozen["complete"])
+            self._write(dict(event="quarantine", record=V8_REJECTION))
+
+    @property
+    def diagnostic(self):
+        return self._active is not None and self._active.name == V14
+
     def reserve(self, req):
         with self._lock:
             self._live()
@@ -392,10 +455,13 @@ class Journal:
             check(self._expires > 0, "cannot settle a recovered attempt")
             self._write(dict(event="settle", body=binding(req)[0], result=result))
 
-    def fail(self, req, reason, http=None):
+    def fail(self, req, reason, http=None, observation=None):
         with self._lock:
             check(self._expires > 0, "cannot mutate a recovered attempt")
-            self._write(dict(event="failure", body=binding(req)[0], reason=reason, http=http))
+            data = dict(event="failure", body=binding(req)[0], reason=reason, http=http)
+            if observation is not None:
+                data["observation"] = observation
+            self._write(data)
 
     def halt(self):
         with self._lock:

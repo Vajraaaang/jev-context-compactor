@@ -439,3 +439,63 @@ def test_full_v8_dry_wire_checks_only(tmp_path, monkeypatch):
         assert owner.studies[j.V8]["complete"]
     with j.locked(p, g) as owner, pytest.raises(j.Stop):
         asyncio.run(host.collect(owner, SPEC, requests, run, DUMMY))
+
+
+def test_v8_is_permanently_sealed_without_debit_release(tmp_path, monkeypatch):
+    from research.execution import owner as host
+    from research.execution import v8, v14
+    from research.provenance import DATA
+
+    sealed = (DATA / "jev-v8-measured.json").read_bytes()
+    g = grant()
+    p = tmp_path.resolve() / "private"
+    _, _, reqs = v8.frozen()
+    with j.locked(p, g, create=True) as owner:
+        owner.start(v8.SPEC, reqs)
+        owner.reserve(reqs[0])
+        owner.dispatch(reqs[0])
+        owner.fail(reqs[0], "invalid_reply", 200)
+    with j.locked(p, g) as owner:
+        with pytest.raises(j.Stop):
+            owner.quarantine_original_rejection(sealed + b"1")
+        owner.quarantine_original_rejection(sealed)
+        assert owner.spent == 0 and owner.liability == j.MAX_CHARGE
+        with pytest.raises(j.Stop):
+            owner.start(v8.SPEC, reqs)
+        with pytest.raises(j.Stop):
+            owner.start(study(), [reqs[0]])
+    spec, requests, execute = v14.prepare()
+    broken = reply(requests[0]).body.replace(b'"score": 1', b'"score": 2')
+
+    def isolated(width, reuse):
+        pool = transport(width, reuse)
+        pool._pool._network_backend = httpcore2.AsyncMockBackend([response(broken)])
+        return pool
+
+    monkeypatch.setattr(host, "transport", isolated)
+    with j.locked(p, g) as owner:
+        asyncio.run(host.collect(owner, spec, requests, execute, DUMMY))
+        assert owner.liability == j.MAX_CHARGE and owner.spent == 2100
+        assert (
+            owner.studies[j.V14]["attempts"][0]["result"]["diagnostic"]["stage"] == "distribution"
+        )
+    with j.locked(p, g) as owner:
+        assert owner.liability == j.MAX_CHARGE and owner.spent == 2100 and not owner.halted
+        assert not owner.studies[j.V8]["complete"]
+        with pytest.raises(j.Stop):
+            owner.quarantine_original_rejection(sealed)
+
+
+def test_diagnostic_does_not_emit_unknown_provider_strings():
+    import json
+
+    from research.execution.diagnostic import inspect
+
+    req = bodies(1)[0]
+    raw = reply(req)
+    obj = json.loads(raw.body)
+    obj["answers"]["q3"]["confidence"] = "sensitive"
+    obj["unknown"] = "sensitive"
+    observed = inspect(req, replace(raw, body=json.dumps(obj).encode()))
+    assert observed["usage_valid"] and observed["stage"] == "envelope"
+    assert "sensitive" not in str(observed)

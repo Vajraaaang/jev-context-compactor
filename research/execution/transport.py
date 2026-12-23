@@ -13,6 +13,7 @@ from jev_compactor import JevError, JevReply
 from jev_compactor.jev import MODEL, validate
 from jev_compactor.protocol import load_object
 
+from .diagnostic import inspect
 from .journal import Stop, binding, check, integer
 
 HOST: Final = "api.typesafe.ai"
@@ -88,7 +89,15 @@ class Sender:
         self.peak = 0
         self._loop = asyncio.get_running_loop()
 
+    async def diagnose(self, req):
+        check(self._journal.diagnostic)
+        await self._send(req)
+
     async def __call__(self, req):
+        check(not self._journal.diagnostic)
+        return await self._send(req)
+
+    async def _send(self, req):
         check(
             self._loop is asyncio.get_running_loop() and self._active < self._width,
             "physical backpressure",
@@ -107,6 +116,7 @@ class Sender:
         start = now()
         deadline = self._loop.time() + self._timeout
         http = None
+        diagnostic = None
         connected = tls = sent = body = False
         tls_ns = wire_start = 0
         stage = "binding"
@@ -193,7 +203,13 @@ class Sender:
                 received = now()
                 stage = "invalid_reply"
                 reply = JevReply(req.digest, payload, http)
-                result = metrics(req, reply)
+                if self._journal.diagnostic:
+                    diagnostic = inspect(req, reply)
+                    stage = "invalid_usage"
+                    check(diagnostic["model_match"] and diagnostic["usage_valid"])
+                    result = dict(diagnostic=diagnostic, **load_object(payload.decode())["usage"])
+                else:
+                    result = metrics(req, reply)
                 stage = "deadline"
                 check(self._loop.time() < deadline)
                 result.update(
@@ -210,7 +226,12 @@ class Sender:
                 stage = "timeout"
             elif isinstance(exc, JevError) and str(exc) == "invalid Jev usage":
                 stage = "invalid_usage"
-            self._journal.fail(req, stage, http)
+            self._journal.fail(
+                req,
+                stage,
+                http,
+                dict(attempt_ns=now() - start, connected=connected, diagnostic=diagnostic),
+            )
             if isinstance(exc, (asyncio.CancelledError, KeyboardInterrupt, SystemExit)):
                 raise
             raise Stop(stage) from None

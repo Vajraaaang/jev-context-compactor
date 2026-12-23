@@ -5,7 +5,7 @@ import resource
 import sys
 import time
 
-from .journal import V8, check
+from .journal import MAX_CHARGE, V8, check
 from .transport import Sender, transport
 
 
@@ -14,7 +14,11 @@ async def collect(owner, spec, requests, execute, credential):
     if spec.name == V8:
         check(not owner.studies, "V8 must be first and fresh")
     else:
-        check(owner.studies.get(V8, {}).get("complete"), "V8 incomplete")
+        check(
+            owner.studies.get(V8, {}).get("complete")
+            or owner.studies.get(V8, {}).get("withheld") == MAX_CHARGE,
+            "V8 unresolved without a sealed loss bound",
+        )
     start = time.perf_counter_ns()
     async with asyncio.timeout(spec.duration), transport(spec.parallel, True) as pool:
         send = Sender(owner, pool, credential, width=spec.parallel)
