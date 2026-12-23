@@ -3,13 +3,15 @@
 import argparse
 import asyncio
 import sys
-from dataclasses import asdict
+from dataclasses import asdict, fields
 from typing import Any
 
 from .evaluation import demo, evaluate, table
 from .protocol import Block, dumps, load_object
 from .selection import BudgetError, compact
 from .tokens import TokenizerError
+
+_FIELDS = frozenset(f.name for f in fields(Block))
 
 
 async def request(data: bytes) -> dict[str, Any]:
@@ -18,7 +20,9 @@ async def request(data: bytes) -> dict[str, Any]:
         if obj.keys() - {"history", "task", "input_budget", "instructions", "tools"}:
             raise ValueError
         history = obj.pop("history")
-        if not isinstance(history, list):
+        if not isinstance(history, list) or any(
+            not isinstance(row, dict) or row.keys() - _FIELDS for row in history
+        ):
             raise ValueError
         result = await compact([Block(**item) for item in history], **obj)
         return {"ok": True, "result": result.to_dict()}

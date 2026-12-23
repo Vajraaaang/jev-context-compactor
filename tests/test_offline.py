@@ -92,6 +92,16 @@ def test_stream_continues_across_bad_rows_and_never_shares_history(tmp_path):
     assert json.loads(cli(tmp_path, "compact", data=rows[2], expected=2)) == responses[2]
 
 
+def test_worker_cannot_supply_internal_decode_state(tmp_path):
+    data = {
+        "history": [{"id": "n", "text": "x", "_decode_into": {}}],
+        "task": "q",
+        "input_budget": 300,
+    }
+    reply = json.loads(cli(tmp_path, "worker", data=json.dumps(data).encode()))
+    assert reply == {"ok": False, "error": {"code": "invalid_request"}}
+
+
 @pytest.mark.parametrize("raw", [b"", b"bogus"])
 def test_invalid_asset_never_enters_downloader(monkeypatch, tmp_path, raw):
     root = tmp_path / "data"

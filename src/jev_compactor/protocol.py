@@ -4,7 +4,7 @@ import json
 import math
 import re
 from collections.abc import Iterator, Mapping
-from dataclasses import KW_ONLY, dataclass, field
+from dataclasses import KW_ONLY, InitVar, dataclass, field
 from typing import Any, Literal
 
 Role = Literal["user", "assistant", "call", "result"]
@@ -57,7 +57,11 @@ class Block:
     pinned: bool = False
     unresolved: bool = False
 
-    def __post_init__(self) -> None:
+    # A broker can consume the same strict decode without caching mutable arguments
+    # in a frozen transcript record. Never supplied by the JSONL interface.
+    _decode_into: InitVar[dict[str, Any] | None] = None
+
+    def __post_init__(self, _decode_into: dict[str, Any] | None) -> None:
         _identifier(self.id)
         if not isinstance(self.text, str) or self.role not in (
             "user",
@@ -71,7 +75,9 @@ class Block:
             raise ValueError("protection flags must be booleans")
         if self.role == "call":
             _identifier(self.name)
-            load_object(self.text)
+            arguments = load_object(self.text)
+            if _decode_into is not None:
+                _decode_into.update(arguments)
         elif self.name is not None:
             raise ValueError("only calls have names")
         if self.role == "result":

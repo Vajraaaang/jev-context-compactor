@@ -190,9 +190,14 @@ class Arm:
         # Validate the entire batch before a single mutation. No tool search or retry loop.
         batch: list[tuple[str, dict, str]] = []
         mapped = []
+        calls = []
         for i, action in enumerate(actions):
             name = action["name"]
-            args = load_object(action["arguments_json"])
+            call_id = f"d{self.decisions}c{i}"
+            args: dict = {}
+            calls.append(
+                Block(call_id, action["arguments_json"], "call", name=name, _decode_into=args)
+            )
             if name not in self.schemas or not Draft202012Validator(
                 self.schemas[name], registry=Registry()
             ).is_valid(args):
@@ -202,7 +207,6 @@ class Arm:
                 if key in self.mutations:
                     raise Stop("duplicate mutation")
                 self.mutations.add(key)
-            call_id = f"d{self.decisions}c{i}"
             batch.append((name, args, call_id))
             mapped.append(
                 {
@@ -211,9 +215,6 @@ class Arm:
                     "function": {"name": name, "arguments": action["arguments_json"]},
                 }
             )
-        calls = tuple(
-            Block.call(m["id"], m["function"]["name"], m["function"]["arguments"]) for m in mapped
-        )
         results = []
         claimed = False
         for name, args, call_id in batch:

@@ -279,3 +279,31 @@ def test_fake_timeout_and_quota_are_terminal(tmp_path):
         fake_cli(tmp_path, asyncio.run(compact([], "timeout", 300)), timeout=0.1)
     with pytest.raises(Stop):
         fake_cli(tmp_path, asyncio.run(compact([], "quota", 300)))
+
+
+def test_action_is_decoded_once_and_kept_verbatim(monkeypatch):
+    from jev_compactor import protocol
+
+    wire = '{ "name" : "☾", "n": 2 }'
+    decoded = []
+    original = json.loads
+
+    def spy(raw, *args, **kwargs):
+        if raw == wire:
+            decoded.append(raw)
+        return original(raw, *args, **kwargs)
+
+    monkeypatch.setattr(protocol.json, "loads", spy)
+    arm = Arm({"send": {"type": "object"}})
+    arm.begin()
+    seen = []
+
+    def tool(name, args, call_id):
+        seen.append(dict(args))
+        args.clear()
+        return "ok", True
+
+    data = stream(events({"kind": "actions", "actions": [action("send", wire)], "final": None}))
+    arm.finish(data, tool, forbidden)
+    assert decoded == [wire] and seen == [{"name": "☾", "n": 2}]
+    assert arm.history[0].text == wire
