@@ -4,12 +4,13 @@
 
 | Evidence | Coverage | Supported conclusion |
 | --- | --- | --- |
-| [Independent public benchmarks](research/PUBLIC.md) | 19 candidates reviewed, **0 tasks executed** | No external accuracy, competitive ranking or commercial-readiness claim |
+| [Independent public benchmarks](research/PUBLIC.md) | 19 candidates screened, no scores distributed | No external accuracy, competitive ranking or commercial-readiness claim |
 | [Recorded Jev, v1](#replay-the-jev-run) | 12 internal cases, 66 real scoring requests | 11/12 all clues retained vs 4/12 for recency and 10/12 for word overlap |
 | [Local alternatives, v2](#offline-v2) | Same 12 cases, 7 local policies, 6 budget settings | A lexical query window reached 11/12 at the original caps. Its failure differed from Jev's. |
 | [New stress tests, v3 and v4](research/RESULTS.md) | 48 paired cases, 68 valid window placements, six orderings | Sparse methods beat overlap by two cases at the primary cap. Moving the middle window hurt joint coverage. |
 | [Changing objectives](research/RESULTS.md#v3--repeated-selection-under-excerpt-pressure) | 1,800 timed decisions under a 512-token cap | Reusing rejected anchor costs improved warm selection. Stateless query selection regressed. |
 | [Application performance](#local-processing-cost) | 3,600 timed selections and three 256-step growth traces | Reuse reduces local rendering and counting work on repeated tool logs |
+| [Native sparse ranking](research/RESULTS.md#distinct-logs-under-a-768-token-ceiling) | Phase profile and 576 timed selections on distinct logs | One-pass TF-IDF matched the earlier control. Scan throughput improved, with mixed memory effects. |
 | [LOCA](#loca-feasibility) | Synthetic grader components only | Unqualified, no independent implementation clearance or scored rollouts |
 
 <picture>
@@ -93,7 +94,7 @@ Eight source families group the three position variants, the two task switches a
 
 <!-- end sensitivity -->
 
-The apparent lead over lexical ranking disappears if the single adversarial family is omitted. The comparison with the local query window can change sign. A new study needs unseen data and a fixed independent grader. No external benchmark has been run to resolve that uncertainty.
+The apparent lead over lexical ranking disappears if the single adversarial family is omitted. The comparison with the local query window can change sign. A new study needs unseen data and a fixed independent grader. No independent comparison of Jev against these local controls has resolved that uncertainty.
 
 ## Local processing cost
 

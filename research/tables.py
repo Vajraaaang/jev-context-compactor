@@ -229,6 +229,22 @@ def diagnostics():
         ],
     )
 
+    yield (
+        "ranking",
+        [
+            row(
+                r["groups"],
+                r["mode"],
+                r["version"],
+                pair(r["prep_ms"]),
+                f"{r['select_ms']:.3f}",
+                f"{r['verify_ms']:.3f}",
+                r["peak_mib"],
+            )
+            for r in read("local-rank-v6.1")["summary"]
+        ],
+    )
+
 
 def generated():
     files = {}
@@ -237,7 +253,7 @@ def generated():
             "README.md"
             if key == "recorded"
             else "research/RESULTS.md"
-            if key in ("outcomes", "paired", "pressure", "windows")
+            if key in ("outcomes", "paired", "pressure", "windows", "ranking")
             else "BENCHMARKS.md"
         )
         files[path] = section(files.get(path, path.read_text(encoding="utf-8")), key, rows)

@@ -68,13 +68,23 @@
         "research/attribution.py",
         "evidence/offline-v5-plan.json"
       ]
+    },
+    {
+      "id": "v6.1",
+      "implementation": "f0afde8b0e05b856be4e8e84821bd7b9099324d6",
+      "library_sha256": "31885f91a87f4176c5c00dc241a95bc66e288cca7b1552625f02c5ab5c816e94",
+      "sources": [
+        "research/rank_cost.py",
+        "evidence/offline-v6-plan.json",
+        "evidence/offline-v6.1-plan.json"
+      ]
     }
   ],
   "sha256": {
-    "AGENTS.md": "sha256:c7bba6de07bee400b958927a4e970a1d8e6df4a1e94a25949deb348962135648",
-    "ARCHITECTURE.md": "sha256:43a4a5daf21d44bd91dff2c7c527a6aa9fe1c2196e86df3d04ab7b4e61814b97",
-    "BENCHMARKS.md": "sha256:82b2a739fa5a079cd1e47f5678fbb624d094d6df603fb83da6ddb33576105368",
-    "README.md": "sha256:b4ef5a5c20e94a3981c866e541e42a07a4aa66172e18875d572cbeb4177de9ed",
+    "AGENTS.md": "sha256:0456f9c0aa020b94f81adb0ab594bc0f75e6d3d45a199ac29c5f7b065d6c14fc",
+    "ARCHITECTURE.md": "sha256:c9965a65f9811ced367bfbcbe628584c2a121c19c4afb4e94c0e8e9235866c87",
+    "BENCHMARKS.md": "sha256:d273e970c512b623f67872a048c3d10d99d219d37a021e1166bc625c958c7604",
+    "README.md": "sha256:85068d068e9f5a1966bd6a2ebbd2d4f15c6e067caf5c398fa3a6f2d84228ed56",
     "evidence/boundary-mobile.svg": "sha256:945bb3ae9aed2cfe61191d798ca8833952828087d76b19a568382971dcdfe28d",
     "evidence/boundary.svg": "sha256:ce3b7e353090a996bff96b1ad960ae3bf475b797aca18a83d855b9f6fbae25ce",
     "evidence/eligibility.json": "sha256:9ef839df03df222e7329b83d51deb66e177fd5b22d0230abfdbeed7ffcf6350a",
@@ -89,6 +99,7 @@
     "evidence/local-pressure-v3.json": "sha256:fec8921a7237b7332b272c456ff56c0c59134170193e5f4ee39224ef73c3e38f",
     "evidence/local-quality-v2.json": "sha256:b391dcd64ff9fc08e2c302c6caf673d3699c574c1c7fd053723a7ffd195ab47d",
     "evidence/local-quality-v3.json": "sha256:200e589ff07f2b5667f3aaa94fc6517019aab7435d001bbba1e0ff66760e89bd",
+    "evidence/local-rank-v6.1.json": "sha256:e2e25fa70462c900af67f4078debce293c1d193c257f3cb30d256f7aaf81bed3",
     "evidence/local-systems-v2.json": "sha256:9033b924838dd33778f6e65979cba0a0ff65d67d6958562df4a580613edb620d",
     "evidence/log-gap-mobile.svg": "sha256:81adef7dc0abbb8a6bfa2f2ca66333b16cb0caa9221fdc56f18325909ee8da8a",
     "evidence/log-gap.svg": "sha256:cd6ec734f546f09242a5369313f719c683fbaf908cc9d7e44c5c3faf012bed30",
@@ -99,7 +110,7 @@
     "evidence/offline-v6-plan.json": "sha256:e6463e0643dfed4edc15b65fb57b2669452b2405382c3255f545b02eba8e31c8",
     "evidence/offline-v6.1-plan.json": "sha256:04350b9179396c5d7d96a524af1c9385ca44aff08db21267801cc4dd3f435cf0",
     "evidence/offline.json": "sha256:77e53b67075d0ce31d6a31b1e9823fcb1ad5598533fe33335c22d7ae1079e5a6",
-    "evidence/public-screen.json": "sha256:59405787a76fa9560dc473f27c5594b2bb451ed7563e3f01c672a518358a76c8",
+    "evidence/public-screen.json": "sha256:09539b9bddaf2849734b6f1f476726fdbd162c1e71cbdc7312e9a09a3d69ed78",
     "evidence/quality-v2-mobile.svg": "sha256:f6c3a9f4dae5ae1f876ddcafebf71755006b54167e1f9862595e95a2da31df75",
     "evidence/quality-v2.svg": "sha256:ded22438df9a74d17d424cbb6c2130516d41861dc065f25d32cf8bff240bbe4c",
     "evidence/retention-mobile.svg": "sha256:3f3a4e8a0efa4f18b30d0a18f9a01f48896e340ac293afda8da2f0d23c1d9444",
@@ -123,11 +134,11 @@
     "pilot/study.py": "sha256:92c9ba1d753c7aa6c36bfd81ba052a9ea7396f67551f6feb3fe4b1b521b55aa1",
     "pilot/wire.py": "sha256:b0536be284fef03324c8b855f2f9350acd95b71403b575d95476c9c04aec7e2f",
     "pyproject.toml": "sha256:943af8223d03b9225bc9a259d8687d5d05479985d88dbb688f55693b87a1eead",
-    "research/ADOPTION.md": "sha256:3c358f34836465069101df5472c01e4bb1a1fa24b87f9c8d9b717c05210a7a4c",
+    "research/ADOPTION.md": "sha256:554c47977b989d44f84e9da282aca9df79481bc5166eb63f620fba63f3e18dae",
     "research/FRONTIER.md": "sha256:73c2c0e82fecc7a905dff3edcfd40ccbe7157c80fb41693c00f30bd7fd445c56",
     "research/NEXT.md": "sha256:2ee698a1c6efae1a3bdc709020b58cfa70a62f8db85c6cfddb6cb7c3a94b2184",
-    "research/PUBLIC.md": "sha256:80241e4a2202d9a5a3f246fa148b5676390211aaa81b734290368dd0f606fb35",
-    "research/RESULTS.md": "sha256:23089b771948861b4a8bb19cac808d238d31476e549fcf39009541833e082533",
+    "research/PUBLIC.md": "sha256:35d65eeac51d8355932db05a2990abce37439502779a339901b2ee99feb33b26",
+    "research/RESULTS.md": "sha256:c0e72293b0604f4cc6d676df94d8ad4510c7f0c734faea0b63c116c68421ea5d",
     "research/ablation.py": "sha256:25889277f7d5f555e3daa7bab93a32c2d870c86b462ef0cafc54b3278fac9242",
     "research/attribution.py": "sha256:0a7ae92cee3252e82a06a10286380d5173e5101b52591b27473a48853fadb381",
     "research/boundaries.py": "sha256:e25089da0e074bd94f65cc6ee3b80db096044fce9bc98970073725d31180c7fc",
@@ -142,7 +153,7 @@
     "research/pressure.py": "sha256:425e69638ad8558c1d8e38d5690fbec753e53153289366ed1a4379e59d5efa31",
     "research/provenance.py": "sha256:251b8b3318a9d737cb12ddd13ce0e365840e22c8e27115b3801ae19cfbf47c45",
     "research/rank_cost.py": "sha256:de6c6009e84767fe81c3193b26b950224d721c4f6dbe6ce7d53fa56b8288d245",
-    "research/tables.py": "sha256:977e300b3c5aacef1c207ec60d962746a277955110a06ac4644a58464171883f",
+    "research/tables.py": "sha256:b4cda8a1cc505409c1af9f27515de1c0f91ab5e6c597a426c0faacb0da3130de",
     "src/jev_compactor/__init__.py": "sha256:9970726b4ffe140ff6250f7aadd1fc0d722e032aab0f33e45c174eaaae127e57",
     "src/jev_compactor/cli.py": "sha256:ba2f51eb7dce2f6b0a4719656821623c36aa3a9ca3566fe667ad7a6abb4c76a7",
     "src/jev_compactor/evaluation.py": "sha256:cfb668b91bfb55b1ffa8e8c72c789840fd631edbbc396f05ac134ecf4b023252",

@@ -53,7 +53,7 @@ Each row has 48 assignments. “All” counts complete cases, “spans” counts
 
 The suffix preserves the longest recent run of whole groups plus protected material. The mask preserves every call and all prose, replacing the oldest optional observations in order with an explicit marker in a control copy. The marker earns no evidence credit. At 480, even maximum masking needed 547–595 tokens. **All 48 mask outputs were infeasible.** No score comparison against that cell is informative. A raw token cut breaks the wire contract. The 820 and 1,400 caps admit all eight methods. All valid selections passed verification and protected-group checks.
 
-Sparse controls use the exposed candidate content. BM25 follows the [v2 specification](../BENCHMARKS.md#does-a-local-baseline-match-jev). TF-IDF uses Unicode word terms, log term frequency, smoothed inverse document frequency and cosine similarity. Both use two local passes to fit corpus weights. The public overlap function uses a simpler English vocabulary. The controls remain research-only. These results do not justify a more complex default.
+Sparse controls use the exposed candidate content. BM25 follows the [v2 specification](../BENCHMARKS.md#does-a-local-baseline-match-jev). TF-IDF uses Unicode word terms, log term frequency, smoothed inverse document frequency and cosine similarity. Both use two local passes to fit corpus weights. The public overlap function uses a simpler English vocabulary. BM25 remains a research control. The later native TF-IDF option keeps greedy recency as the default.
 
 ### Paired differences at 480
 
@@ -73,7 +73,7 @@ Word overlap with query windows minus each control. Counts are wins / losses / t
 
 <!-- end paired -->
 
-Resample the eight families as intact pairs 10,000 times with seed 42. Use nearest-rank percentiles. These describe sensitivity to this construction, with neither population inference nor a claim of statistical significance. Withholding the paraphrase family eliminates the entire sparse advantage. The 1,152 policy assignments are repeated views of 48 cases, not independent observations.
+Resample the eight families as intact pairs 10,000 times with seed 42. Use nearest-rank percentiles. These describe sensitivity to this construction, with neither population inference nor a claim of statistical significance. Withholding the paraphrase family eliminates the entire sparse advantage. The 1,152 policy assignments reuse the same 48 cases.
 
 ## V4 · A tempting fix failed
 
@@ -142,14 +142,47 @@ Three warmups, then 50 observations per process in two fresh processes per cell,
 
 ## Replication
 
-Run from a complete checkout after `uv sync --locked`. Reproduction computes every selection and compares the entire sanitized result byte for byte. No timing rerun is needed. The records and plans are separate from the frozen fixture run.
+Run from a complete checkout after `uv sync --locked`. The provenance command loads the exact original diagnostic trees, recomputes every selection and compares the entire sanitized result byte for byte. No timing rerun is needed. The records and plans are separate from the frozen fixture run.
 
 ```sh
 .venv/bin/python -m research.provenance
-.venv/bin/python -m research.challenge | cmp evidence/local-quality-v3.json -
-.venv/bin/python -m research.boundaries | cmp evidence/local-boundaries-v4.json -
 .venv/bin/python -m research.tables --check
 .venv/bin/python -m research.plot --check
 ```
 
-For fresh timing only, use `.venv/bin/python -m research.pressure /tmp/jev-pressure-new` with a new directory. Each completed worker writes a separate file. The combined file appears only after all workers and validation succeed. Keep interrupted directories as incomplete. Never pool repeat measurements with the released record.
+For fresh v3 timing only, use a checkout of `7f9f66d` and `.venv/bin/python -m research.pressure /tmp/jev-pressure-new` with a new directory. Each completed worker writes a separate file. The combined file appears only after all workers and validation succeed. Keep interrupted directories as incomplete. Never pool repeat measurements with the released record.
+
+## V5 and v6 · Where the time goes
+
+The [v5 plan](../evidence/offline-v5-plan.json) and [profiler](attribution.py) instrument 64 distinct log results, 300 rows each. Three rotating tasks use a 768-token cap. In the old prepared overlap-plus-query path, 12 selections accumulated **1,060.0 ms in line matching** and 51.0 ms in tokenization under cProfile. The selection audit created 1,536 decision records with 1.35 ms of instrumented self time. [Full attribution](../evidence/local-attribution-v5.json) includes preparation, serialization, candidate construction, ranking, packing inside the selector, audit and verification. Timings are nested and instrumentation penalizes Python callbacks. Do not sum them or compare them with wall-clock medians.
+
+The [next protocol](../evidence/offline-v6-plan.json) tested two changes. Ordinary short ASCII lines can be case-folded before extracting all words. Long and Unicode lines keep streaming over individual matches. Separately, the library can now build the TF-IDF corpus directly from eligible candidate views. The research control needed a first pass to collect them, then a second selection with the resulting weights. The [parity test](../tests/test_sparse.py) checks every score, range, reason and payload on all 144 v3 case-and-budget pairs. These are repetitions of the original decisions. No new quality observations were counted.
+
+**The initial v6 worker stopped before measuring.** A macOS temporary-directory alias failed the source-path assertion. [V6.1](../evidence/offline-v6.1-plan.json) canonicalizes the temporary path before loading either tree, retains the identity check and starts a new run. No timing from the first attempt was included.
+
+### Distinct logs under a 768-token ceiling
+
+[Workers](rank_cost.py) compare `1599b83` and `7842f85` with the same source as v5. Two fresh processes per cell, reversing order, three warmups each and 24 timed decisions per process. Preparation shows both processes. Select and verify are nearest-rank medians in milliseconds. Peak RSS is the larger process peak. The 24-worker median cold tokenizer cost was 117.3 ms. [All 576 samples](../evidence/local-rank-v6.1.json) include input and audit identities per task. No tail claim from 48 decisions per cell.
+
+<!-- begin ranking -->
+
+| Groups | Mode | Version | Prep ms | Select ms | Verify ms | Peak MiB |
+| ---: | --- | --- | ---: | ---: | ---: | ---: |
+| 16 | overlap+query | prior | 7.116 / 7.048 | 10.518 | 0.803 | 105.28 |
+| 16 | overlap+query | native | 7.075 / 7.072 | 7.116 | 0.578 | 122.83 |
+| 16 | tfidf+query | prior | 7.178 / 7.043 | 21.219 | 0.806 | 114.52 |
+| 16 | tfidf+query | native | 6.967 / 6.916 | 7.376 | 0.570 | 119.06 |
+| 16 | tfidf | prior | 7.058 / 7.165 | 3.031 | 0.231 | 111.19 |
+| 16 | tfidf | native | 7.004 / 6.918 | 1.753 | 0.232 | 111.81 |
+| 64 | overlap+query | prior | 27.317 / 27.154 | 42.443 | 1.114 | 120.34 |
+| 64 | overlap+query | native | 27.609 / 27.216 | 28.103 | 0.892 | 113.52 |
+| 64 | tfidf+query | prior | 27.451 / 27.351 | 84.094 | 1.102 | 123.61 |
+| 64 | tfidf+query | native | 27.284 / 27.296 | 29.144 | 0.862 | 117.3 |
+| 64 | tfidf | prior | 27.179 / 27.190 | 11.208 | 0.527 | 114.48 |
+| 64 | tfidf | native | 27.555 / 27.944 | 6.479 | 0.524 | 104.0 |
+
+<!-- end ranking -->
+
+Overlapping words with query windows fell from 10.518 to 7.116 ms at 16 groups and from 42.443 to 28.103 ms at 64. This exceeded the 15% threshold at both sizes. At 64 groups (269,965–269,967 source tokens), TF-IDF plus query windows took 29.144 ms versus 84.094 ms for its two-pass control. That comparison includes both the scan improvement and elimination of repeated work. With anchors alone, TF-IDF took 6.479 versus 11.208 ms. The earlier method is an adapter built to expose the same corpus for a diagnostic. A well-engineered single-pass alternative might do as well. Peak memory did not consistently improve.
+
+Reproduce fresh profiles with `.venv/bin/python -m research.attribution` at `1599b83` and `.venv/bin/python -m research.rank_cost /tmp/jev-rank-new` at `f0afde8`. Give each worker series a new directory. Results vary with system load. The measurements describe local CPU work with synthetic logs and no reader or tool latency.

@@ -15,6 +15,8 @@ uv sync --locked
 .venv/bin/python -m pilot.replay
 .venv/bin/python -m pilot.study
 .venv/bin/python -m research.ablation | cmp evidence/local-quality-v2.json -
+.venv/bin/python -m research.provenance
+.venv/bin/python -m research.tables --check
 .venv/bin/python -m research.plot --check
 uv build --offline
 ```
@@ -35,3 +37,5 @@ uv build --offline
 - Use the current fixture recording only with its original views and budgets. Keep experimental comparisons separately versioned. Never promote a local diagnostic to a public benchmark score.
 - Regenerate figures with `.venv/bin/python -m research.plot`. Check both sizes, both themes and fallback fonts. Keep scripts and fonts outside the runtime package.
 - See [the scorecard](BENCHMARKS.md) for fresh local CPU measurements. Do not replace recorded results with numbers from a different version or machine.
+- Use complete Git history for provenance. The pinned v3 and v4 replays run with a process and network guard. The current tree has a different runtime fingerprint. Never rewrite a historical record to make the fingerprint match.
+- Rebuild measured Markdown rows with `.venv/bin/python -m research.tables`. Review evidence, docs and the diff of `research.provenance.inventory()` against `evidence/integrity.json` before deliberately updating the inventory. Keep the measured revision and source mappings intact.

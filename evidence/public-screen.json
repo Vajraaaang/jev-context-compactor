@@ -1,6 +1,6 @@
 {
   "as_of_utc": "2026-12-23",
-  "scope": "Public source and metadata review only. No official task execution, integration or leaderboard submissions. License signals describe repositories and dataset cards, not clearance. Null means not established or not applicable.",
+  "scope": "Pre-execution snapshot. Public source and metadata review only. Excludes the later separate private LongMemEval-S study. No official task execution, integration or leaderboard submissions. License signals describe repositories and dataset cards, not clearance. Null means not established or not applicable.",
   "candidates": [
     {
       "name": "LongMemEval",

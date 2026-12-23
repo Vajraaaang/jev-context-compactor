@@ -6,7 +6,7 @@ A debugging agent can keep the log and still lose the line that explains the fai
 
 [Scorecard](BENCHMARKS.md) · [Performance](research/RESULTS.md#v3--repeated-selection-under-excerpt-pressure) · [Reproduce](#reproduce) · [Alternatives](research/FRONTIER.md) · [Public benchmarks](research/PUBLIC.md)
 
-**Start locally.** On 12 internal fixtures, recorded Jev scores kept every clue in 11 cases, recency in 4 and a later local lexical method in 11. The failures differed. In a [separate stress test](research/RESULTS.md), two sparse controls beat the local method. **No paid advantage, public benchmark result or improvement in agent decisions has been demonstrated.**
+**Start with local TF-IDF for retrieval.** On 12 internal fixtures, recorded Jev scores and a later local word-matching method each kept every clue in 11 cases. Recency kept them in 4. The failures differed. In a [second synthetic test](research/RESULTS.md), TF-IDF and BM25 beat simple overlap by two cases, both on the word “to”. **No paid advantage, downstream task improvement or savings have been demonstrated.**
 
 <picture>
   <source media="(max-width: 700px)" srcset="evidence/history-mobile.svg">
@@ -68,7 +68,7 @@ Use Python 3.11+ with `python -m pip install .` from the checkout, or use the en
 
 ```python
 import asyncio
-from jev_compactor import Block, Transcript, compact, word_overlap
+from jev_compactor import Block, Transcript, compact
 
 
 async def main():
@@ -82,7 +82,7 @@ async def main():
     )
     task = "Why is the clock an hour behind?"
     prefix = history.snapshot()
-    selected = await compact(prefix, task, 260, scorer=word_overlap, excerpts="query")
+    selected = await compact(prefix, task, 260, scorer="tfidf", excerpts="query")
     selected.verify(prefix, task, required_ranges=[("r1", 0, 20)])
     print(selected.ids, selected.before, selected.after)
 
@@ -103,7 +103,7 @@ Pass `selected.stdin` and `selected.schema` to the downstream adapter. Keep `sel
 ### Selection behavior
 
 - **Protect.** Pass trusted `instructions=` and `tools=` separately. Mark a record `pinned=True` or `unresolved=True` to keep its whole exchange. Incomplete tool batches, duplicate IDs and orphan results raise `ValueError`. An oversized mandatory input raises `BudgetError` with `required` and `budget` before scoring.
-- **Rank.** Full inputs bypass scoring when they fit. Otherwise the default is greedy recency. `word_overlap` is a small English lexical heuristic. A custom async `scorer(task, candidate)` returns a finite 0–3 score. It sees only the task and candidate JSON Lines. The highest sibling score ranks an exchange. Ties favor newer groups. The final payload stays chronological.
+- **Rank.** Full inputs bypass scoring when they fit. Otherwise the default is greedy recency. `scorer="tfidf"` uses only eligible content in this request. It favors distinctive shared words and cannot infer meaning without word matches. `word_overlap` is a small English lexical heuristic. A custom async `scorer(task, candidate)` returns a finite 0–3 score. It sees only the task and candidate JSON Lines. The highest sibling score ranks an exchange. Ties favor newer groups. The final payload stays chronological.
 - **Excerpt.** Only oversized optional tool results may be clipped. The default uses start, middle and end windows. `excerpts="query"` can add a fourth window around a matching line. On a line longer than 2,048 bytes the first matched word is the focus. The extra window can narrow the other windows. All ranges are half-open UTF-8 byte offsets.
 - **Recover.** Only a fully accounted `ScoringUnavailable` triggers whole-selection fallback to recency. All other exceptions propagate. No automatic retry is added.
 - **Measure.** The default counts ordinary `o200k_base` tokens in the complete UTF-8 stdin and response schema. A custom `measure: str -> int` counts each separately. Use the same measure, task, tools and instructions for verification.
@@ -111,11 +111,11 @@ Pass `selected.stdin` and `selected.schema` to the downstream adapter. Keep `sel
 ## CLI and JSONL
 
 ```sh
-echo '{"history":[{"id":"n1","text":"Port 8080"}],"task":"Which port?","input_budget":240,"ranking":"overlap"}' |
+echo '{"history":[{"id":"n1","text":"Port 8080"}],"task":"Which port?","input_budget":240,"ranking":"tfidf"}' |
   .venv/bin/jev-compact compact
 ```
 
-Use `.venv/bin/jev-compact worker` for a stream. Frames above 16 MiB return `request_too_large` and the worker drains that line. Each line is independent. The worker flushes one `{"ok":true,"result":...}` or `{"ok":false,"error":...}` reply and continues after bad input. Choose `ranking` of `recency` or `overlap`, and `excerpts` of `anchors` or `query`. Calls have `role="call"`, `name` and JSON object text. Results have `role="result"` and `call_id` referencing a call's unique ID.
+Use `.venv/bin/jev-compact worker` for a stream. Frames above 16 MiB return `request_too_large` and the worker drains that line. Each line is independent. The worker flushes one `{"ok":true,"result":...}` or `{"ok":false,"error":...}` reply and continues after bad input. Choose `ranking` of `recency`, `overlap` or `tfidf`, and `excerpts` of `anchors` or `query`. Calls have `role="call"`, `name` and JSON object text. Results have `role="result"` and `call_id` referencing a call's unique ID.
 
 ## What changed when a clue was lost?
 
@@ -149,25 +149,25 @@ Jev used **5.3% more packed tokens** than recency under the same caps. There wer
 
 `Blocks → complete exchanges → protected and optional views → ranking → packing → verified bytes`
 
-The package has no credential lookup, network client, persistent store or agent runtime. Scorers are injected. Treat candidate text as untrusted, protect JSONL output like the source, and never forward sensitive evidence to an unapproved scorer. The separate research collector is outside the wheel.
+The package has no credential lookup, network client, persistent store or agent runtime. Custom scorers are injected. Treat candidate text as untrusted, protect JSONL output like the source, and never forward sensitive evidence to an unapproved scorer. The separate research collector is outside the wheel.
 
 The selector cannot infer truth, resolve contradictory claims or guarantee sufficient evidence. In [48 new synthetic cases](research/RESULTS.md) at 480 tokens, local overlap plus query windows kept all required spans in 42 cases. BM25 and TF-IDF each kept 44. Their extra matches came from a single incidental word. Every feasible method retained all nine marked stale or malicious spans.
 
-In a [repeated-log CPU test](research/RESULTS.md#v3--repeated-selection-under-excerpt-pressure), median warm query selection fell from 48.889 to 30.066 ms across revisions at about 128k source tokens. Preparing the transcript took about 13 ms and the first selection with verification about 51 ms, plus tokenizer initialization. Stateless selection got slightly slower. There is no measurement of provider cache hits or end-to-end savings.
+The [distinct-log profile](research/RESULTS.md#distinct-logs-under-a-768-token-ceiling) compares the native TF-IDF option with a two-pass research adapter. With 64 logs and query windows, median warm selection took 29.144 ms versus 84.094 ms for the adapter, at identical payloads and audit decisions. Median verification took 0.862 ms for the native path. Those figures exclude preparation and cold vocabulary initialization.
+
+In an earlier [repeated-log CPU test](research/RESULTS.md#v3--repeated-selection-under-excerpt-pressure), median warm query selection fell from 48.889 to 30.066 ms across revisions at about 128k source tokens. Preparing the transcript took about 13 ms and the first selection with verification about 51 ms, plus tokenizer initialization. Stateless selection got slightly slower. There is no measurement of provider cache hits or end-to-end savings.
 
 ## Reproduce
 
-After `uv sync --locked`, use the complete Git checkout. These checks run locally. [The original recording](BENCHMARKS.md#replay-the-jev-run) stays tied to its exact synthetic views and caps.
+After `uv sync --locked`, use the complete Git checkout. These checks run locally. The provenance command verifies the [integrity inventory](evidence/integrity.json) and replays the v3 and v4 experiments from the measured source trees. [The original recording](BENCHMARKS.md#replay-the-jev-run) stays tied to its exact synthetic views and caps.
 
 ```sh
 .venv/bin/python -m pilot.replay
 .venv/bin/python -m research.ablation | cmp evidence/local-quality-v2.json -
-.venv/bin/python -m research.challenge | cmp evidence/local-quality-v3.json -
-.venv/bin/python -m research.boundaries | cmp evidence/local-boundaries-v4.json -
 .venv/bin/python -m research.provenance
 .venv/bin/python -m research.tables --check
 .venv/bin/python -m research.plot --check
 .venv/bin/python -m pytest -q
 ```
 
-[Development](AGENTS.md) · [Adoption and economics](research/ADOPTION.md) · [Next proposed study](research/NEXT.md) · [MIT](LICENSE) · [Tokenizer notice](NOTICE) · [Geist font license](research/fonts/OFL.txt)
+[Development](AGENTS.md) · [Adoption and economics](research/ADOPTION.md) · [External study protocol](research/NEXT.md) · [MIT](LICENSE) · [Tokenizer notice](NOTICE) · [Geist font license](research/fonts/OFL.txt)

@@ -1,12 +1,12 @@
 # Public benchmark readiness
 
-**23 December 2026 · 19 candidates reviewed · zero public tasks run.** This is a source review and proposed design. All current measurements come from the [internal scorecard](../BENCHMARKS.md). No public benchmark has been integrated, and no leaderboard submission is implied.
+**23 December 2026 · 19 candidates reviewed.** This screen predates a separate, private LongMemEval-S retrieval pass. Its data, integration and scores are outside this distribution. The other 18 suites remain unexecuted. The [published-format measurements](../BENCHMARKS.md) cover internal diagnostics only. No leaderboard submission or downstream evaluation is implied.
 
-[Ranked portfolio and proposed first run](NEXT.md) · [Provider, research and source comparison](FRONTIER.md)
+[Ranked portfolio and retrieval protocol](NEXT.md) · [Provider, research and source comparison](FRONTIER.md)
 
 ## The next decision
 
-Start with **LongMemEval-S evidence retrieval** after separate approval. It supplies independently labeled evidence, later corrections and a no-answer subset. A selector can be evaluated against its labels entirely locally, before introducing reader or judge variance. This is the cheapest falsification test for the claim that the local selector preserves useful evidence beyond its own examples.
+The first recommendation was **LongMemEval-S evidence retrieval**. It supplies independently labeled evidence, later corrections and a no-answer subset. A selector can be evaluated against its labels entirely locally, before introducing reader or judge variance. This is the cheapest falsification test for the claim that the local selector preserves useful evidence beyond its own examples.
 
 It cannot establish agent success. The next complementary tests would be **BFCL long context** for stateful tools, **Compact-Bench task preservation** for coding continuations, and **CompactBench Practice** for repeated replacement. Each requires its own authorization, eligibility checks and frozen design. The original LOCA pilot stays closed. No candidate below replaces a failed LOCA template.
 
@@ -77,7 +77,7 @@ Some long-horizon tests tolerate radical history loss while silently dropping co
 
 ## Proposed evaluation contract
 
-No tasks are assigned. A new launch must approve the suite, license boundary, compute, model route, time and spending before integration. A change of judge or missing official control disqualifies an official result.
+The screen itself assigned no tasks. A new launch must approve the suite, license boundary, compute, model route, time and spending before integration. A change of judge or missing official control disqualifies an official result.
 
 1. **Predeclare the population.** Pin harness, dataset and tokenizer revisions, splits, image digests, cap grid, exclusions and stopping conditions. Use development-only controls to test no-op, known-good, missing, contradictory, wrong-recipient and duplicate-state outcomes. Exclude a broken family across seeds. Keep grader failures distinct. Never patch a grader or replace a failed case.
 2. **Start without inference if approved.** For LongMemEval-S, separate at most 470 potential evidence-location items from 30 no-answer controls. The [official runner](https://github.com/xiaowu0162/LongMemEval/blob/9e0b455f4ef0e2ab8f2e582289761153549043fc/src/retrieval/run_retrieval.py#L370-L384) also excludes items with no positive user-side target. Keep all original turns and timestamps in order, remap IDs to neutral positions and strip all answer fields. The scorer sees only the active question and allowed evidence. Measure turn coverage and all-required-session coverage against labels held outside the selector. Grade official retrieval only where the upstream contract matches. A turn hit does not prove clause retention, and no-answer cases have no positive span. Keep M paired by question ID. Never tune against the test set.
@@ -100,7 +100,7 @@ For an economic test, compare **total incremental cost per completed task** on i
 
 ### What a run would require
 
-These estimates are planning units from the sources linked above. **All 19 have zero assignments.** “Reader” means a separate, authorized long-context model with enough room for the rendered input and generation reserve. Each additional policy multiplies reader work. Uncached prefill, output, cache writes, judges, rollouts, resets and sandbox time all cost resources. Exact dollar forecasts for model-based suites require a fixed model, rate, cache regime, trigger count and output budget. A CPU-only metric does not imply a CPU-only official score.
+These estimates are planning units from the sources linked above. **Assignment counts describe the initial screen.** “Reader” means a separate, authorized long-context model with enough room for the rendered input and generation reserve. Each additional policy multiplies reader work. Uncached prefill, output, cache writes, judges, rollouts, resets and sandbox time all cost resources. Exact dollar forecasts for model-based suites require a fixed model, rate, cache regime, trigger count and output budget. A CPU-only metric does not imply a CPU-only official score.
 
 | Suite | Independent target available to a grader | Minimum practical execution boundary and dominant exposure |
 | --- | --- | --- |
