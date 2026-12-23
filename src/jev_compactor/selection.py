@@ -1,0 +1,253 @@
+"""Task-local ranking and deterministic whole-group packing."""
+
+import asyncio
+import json
+import math
+from collections.abc import Awaitable, Callable, Iterable, Mapping
+from dataclasses import asdict, dataclass
+from hashlib import sha256
+from typing import Any
+
+from .protocol import DEFAULT_INSTRUCTIONS, SCHEMA, Block, envelope, exchanges
+from .tokens import MODE, count_tokens
+from .views import Candidate, Group, Ranges, gaps, view
+
+Measure = Callable[[str], int]
+Scorer = Callable[[str, Candidate], Awaitable[float]]
+_WINDOW_WIDTHS = (2048, 1024, 512, 256, 128, 64, 32, 16, 8)
+
+
+class BudgetError(ValueError):
+    def __init__(self, required: int, budget: int):
+        self.required, self.budget = required, budget
+        super().__init__(f"protected input needs {required} units, budget is {budget}")
+
+
+class ScoringUnavailable(Exception):
+    """Raise only for a recoverable, fully accounted failure. Other errors propagate."""
+
+
+@dataclass(frozen=True, slots=True)
+class Coverage:
+    eligible: int
+    requested: int
+    attempted: int
+    scored: int
+
+
+@dataclass(frozen=True, slots=True)
+class Decision:
+    id: str
+    group: str
+    reason: str
+    source_bytes: int
+    retained: Ranges
+    gaps: Ranges
+    unexamined: Ranges
+    score: float | None
+    group_score: float | None
+
+
+@dataclass(frozen=True, slots=True)
+class Selection:
+    """Send stdin and schema only. All other fields are local audit information."""
+
+    stdin: bytes
+    schema: bytes
+    stdin_sha256: str
+    schema_sha256: str
+    before: int
+    after: int
+    budget: int
+    counting_mode: str
+    policy: str
+    coverage: Coverage
+    audit: tuple[Decision, ...]
+    fallback_reason: str | None
+
+    @property
+    def blocks(self) -> tuple[dict[str, Any], ...]:
+        """Decode a fresh copy, so caller edits cannot mutate the selected payload."""
+        return tuple(map(json.loads, self.stdin.splitlines()[1:-1]))
+
+    @property
+    def ids(self) -> tuple[str, ...]:
+        return tuple(d.id for d in self.audit if d.retained)
+
+    @property
+    def omitted_ids(self) -> tuple[str, ...]:
+        return tuple(d.id for d in self.audit if not d.retained)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            **asdict(self),
+            "stdin": self.stdin.decode(),
+            "schema": self.schema.decode(),
+            "stdin_bytes": len(self.stdin),
+            "schema_bytes": len(self.schema),
+            "ids": self.ids,
+            "omitted_ids": self.omitted_ids,
+        }
+
+
+def _count(measure: Measure, text: str) -> int:
+    n = measure(text)
+    if type(n) is not int or n < 0:
+        raise ValueError("measure must return a nonnegative integer")
+    return n
+
+
+def _wire(head: str, tail: str, groups: Iterable[Group]) -> str:
+    return head + "".join(g.lines for g in sorted(groups, key=lambda g: g.index)) + tail
+
+
+async def _rank(
+    task: str, candidates: list[Candidate], scorer: Scorer
+) -> tuple[dict[str, float], int]:
+    """At most four in flight. Stop at the first incomplete batch. No retries."""
+    scores: dict[str, float] = {}
+
+    async def one(candidate: Candidate) -> None:
+        try:
+            score = await scorer(task, candidate)
+        except ScoringUnavailable:
+            return
+        if type(score) not in (int, float) or not 0 <= score <= 3 or not math.isfinite(score):
+            raise ValueError("score must be a finite number from 0 to 3")
+        scores[candidate.id] = float(score)
+
+    for start in range(0, len(candidates), 4):
+        batch = [asyncio.create_task(one(c)) for c in candidates[start : start + 4]]
+        try:
+            await asyncio.gather(*batch)
+        finally:
+            for pending in batch:
+                pending.cancel()
+            await asyncio.gather(*batch, return_exceptions=True)
+        if len(scores) != start + len(batch):
+            return scores, start + len(batch)
+    return scores, len(candidates)
+
+
+async def compact(
+    history: Iterable[Block],
+    task: str,
+    input_budget: int,
+    *,
+    measure: Measure = count_tokens,
+    scorer: Scorer | None = None,
+    instructions: str = DEFAULT_INSTRUCTIONS,
+    tools: Mapping[str, object] | None = None,
+) -> Selection:
+    """Fit an immutable history into a complete input budget. Default to offline recency."""
+    if type(input_budget) is not int or input_budget < 0:
+        raise ValueError("input_budget must be a nonnegative integer")
+    head, tail = envelope(instructions, tools, task)
+    groups = [
+        Group(i, tuple(map(view, batch))) for i, batch in enumerate(exchanges(tuple(history)))
+    ]
+    schema_cost = _count(measure, SCHEMA.decode())
+
+    def cost(rows: Iterable[Group]) -> int:
+        return _count(measure, _wire(head, tail, rows)) + schema_cost
+
+    before = cost(groups)
+    chosen = [g for g in groups if g.protection]
+    minimum = cost(chosen)
+    if minimum > input_budget:
+        raise BudgetError(minimum, input_budget)
+
+    # o200k cannot merge over the boundary between our closing '}\n' and opening '{'.
+    # Arbitrary caller measures have no such guarantee. Always recount the final wire.
+    def adding(current: int, g: Group) -> int:
+        if measure is count_tokens:
+            return current + count_tokens(g.lines)
+        return cost([*chosen, g])
+
+    policy = "full"
+    scores: dict[str, float] = {}
+    weights: dict[int, float] = {}
+    reasons = {g.index: g.protection or "full" for g in groups}
+    eligible: list[Group] = []
+    requested = attempted = 0
+    if before <= input_budget:
+        chosen = groups
+        used = before
+    else:
+        policy = "recency"
+        for original in groups:
+            if original.protection:
+                continue
+            group = original
+            if adding(minimum, group) > input_budget and group.views[0].block.role == "call":
+                for width in _WINDOW_WIDTHS:
+                    group = original.excerpts(width)
+                    if adding(minimum, group) <= input_budget:
+                        break
+            if adding(minimum, group) <= input_budget:
+                eligible.append(group)
+                groups[group.index] = group
+            else:
+                reasons[group.index] = "too_large"
+
+        candidates = [c for group in eligible for c in group.candidates()]
+        if scorer is not None and candidates:
+            requested = len(candidates)
+            scores, attempted = await _rank(task, candidates, scorer)
+            if len(scores) == requested:
+                policy = "ranked"
+                weights = {g.index: max(scores[c.id] for c in g.candidates()) for g in eligible}
+            else:
+                policy = "fallback"
+
+        used = minimum
+        for g in sorted(eligible, key=lambda g: (-weights.get(g.index, 0), -g.index, g.id)):
+            new_cost = adding(used, g)
+            if new_cost <= input_budget:
+                chosen.append(g)
+                used = new_cost
+                reasons[g.index] = policy
+            else:
+                reasons[g.index] = "budget"
+
+    selected = {g.index for g in chosen}
+    audit = []
+    for g in groups:
+        result_ids = {v.block.call_id: v.block.id for v in g.views if v.block.call_id}
+        for v in g.views:
+            b = v.block
+            size = len(b.text.encode())
+            kept = v.ranges if g.index in selected else ()
+            score = scores.get(result_ids.get(b.id, b.id))
+            audit.append(
+                Decision(
+                    b.id,
+                    g.id,
+                    reasons[g.index],
+                    size,
+                    kept,
+                    gaps(size, kept),
+                    gaps(size, v.ranges if score is not None else ()),
+                    score,
+                    weights.get(g.index),
+                )
+            )
+
+    stdin = _wire(head, tail, chosen).encode()
+    after = _count(measure, stdin.decode()) + _count(measure, SCHEMA.decode())
+    if after != used or after > input_budget:
+        raise ValueError("final input count changed")
+    return Selection(
+        stdin,
+        SCHEMA,
+        sha256(stdin).hexdigest(),
+        sha256(SCHEMA).hexdigest(),
+        before,
+        after,
+        input_budget,
+        MODE if measure is count_tokens else "custom",
+        policy,
+        Coverage(sum(len(g.candidates()) for g in eligible), requested, attempted, len(scores)),
+        tuple(audit),
+        "scorer_unavailable" if policy == "fallback" else None,
+    )
