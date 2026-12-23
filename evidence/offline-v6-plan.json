@@ -1,0 +1,14 @@
+{
+  "study": "offline-v6-local-rank",
+  "date": "2026-12-23",
+  "base": "1599b83f92f0790d36c06219f9c78b3ecd92d51e",
+  "reference": "23c515060bd4e92e80b66e31663dd69e2894650c",
+  "scope": "Engineering parity after earlier exploratory studies. No public data, no model, no retries, no new labels, no external charge or infrastructure. Do not change the scoring rule. Never transfer previously recorded scores to new inputs.",
+  "questions": [
+    "Does a single-pass integration of the v3 TF-IDF control preserve the research implementation's scores and decisions, including Unicode, ties, eligible-only corpora and parallel calls? Reject on any discrepancy.",
+    "Does avoiding per-match Python objects for ordinary lines reduce warm latency on distinct, changing tool results? H0: less than 15 percent lower prepared median at either size. Keep only if at least 15 percent lower at both sizes with exact audit parity. Test unchanged input as well as changed tasks and guard long lines with a streaming path."
+  ],
+  "checks": "All 48 v3 synthetic cases at 480, 820 and 1400 local tokens with query windows. One deterministic comparison per case and budget. Verify both outputs. Compare with original research control and v3 payload digests. Include non-study property, cancellation and fallback tests. All cases required. No quality inference from these repetitions.",
+  "timing": "Use first 16 and all 64 exchanges from research.attribution, 768-token ceiling. Prepare by extending a group at a time. Use three tasks in fixed rotating order. Compare the pre-change implementation to the new implementation in separate processes. Reference TF-IDF uses the measured two-pass research adapter. Compare overlap+query, TF-IDF+query and TF-IDF+anchors. Two workers per mode and size, reverse launch order on repetition 2. Prewarm vocabulary and report startup and preparation separately. Three warmups followed by 24 timed select+verify decisions per worker. Record raw nanosecond timings for selection and verification, process peak RSS and exact task output and audit digests. Compare nearest-rank selection medians. No p99 claim. These observations are not quality samples.",
+  "controls": "Freeze source in Git before timing. Record script, library and environment fingerprints. CPU only. Stop at 20 minutes or any mismatched, incomplete or missing output. New directories only. Preserve partial workers separately. No automatic rerun or overwrite."
+}
