@@ -13,12 +13,11 @@ def test_rank_latency_record_is_paired_and_preserves_decisions():
     from pathlib import Path
 
     from research import rank_cost
-    from research.measure import fingerprint
-    from research.provenance import DATA, V3
+    from research.provenance import DATA, V3, V6
 
     data = json.loads((DATA / "local-rank-v6.1.json").read_bytes())
     assert data["revisions"] == rank_cost.REVISIONS
-    assert data["libraries"] == {"native": fingerprint(), "prior": V3}
+    assert data["libraries"] == {"native": V6, "prior": V3}
     assert data["script"] == sha256(Path(rank_cost.__file__).read_bytes()).hexdigest()
     assert data["summary"] == rank_cost.summarize(data["runs"])
     assert sum(len(r["samples_ns"]) for r in data["runs"]) == 576

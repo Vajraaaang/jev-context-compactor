@@ -3,9 +3,7 @@
 import asyncio
 from pathlib import Path
 
-from jev_compactor import compact
-from jev_compactor.fixtures import cases
-from jev_compactor.synthetic import overlap
+from jev_compactor import Block, compact
 
 
 def arguments(schema: Path) -> list[str]:
@@ -23,9 +21,10 @@ def arguments(schema: Path) -> list[str]:
 
 
 async def main() -> None:
-    case = cases()[0]
-    result = await compact(case.history, case.task, case.budget, scorer=overlap)
-    result.verify(case.history, case.task)
+    history = [Block("rule", "Review the failing run. No writes.", pinned=True)]
+    task = "What is permitted?"
+    result = await compact(history, task, 300)
+    result.verify(history, task)
     print("Offline preview only. No subprocess or inference.")
     print("CLI arguments", arguments(Path("response.schema.json")))
     print("Schema bytes", result.schema_bytes, result.schema_sha256)

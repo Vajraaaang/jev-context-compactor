@@ -6,8 +6,7 @@ import json
 
 import pytest
 
-from jev_compactor import Block, BudgetError, count_tokens
-from research.controls import compact
+from jev_compactor import Block, BudgetError, JevSession, compact, count_tokens
 
 
 def run(history, task="Check build 901", budget=800, **kwargs):
@@ -21,7 +20,7 @@ def must_skip(*_):
 def test_complete_input_is_measured_as_sent():
     task = "Fix #91 — e\u0301, not é."
     history = [Block("log", "a\r\n<|endoftext|>"), Block("todo", "⛵", pinned=True)]
-    out = run(history, task, scorer=must_skip, tools={"read": {"type": "object"}})
+    out = run(history, task, jev=JevSession(must_skip), tools={"read": {"type": "object"}})
     head, *rows, tail = map(json.loads, out.stdin.splitlines())
     assert head["tools"] == {"read": {"type": "object"}}
     assert tail == {"task": task} and out.stdin.decode().count(task) == 1
@@ -39,7 +38,10 @@ def test_complete_input_is_measured_as_sent():
     assert out.blocks == tuple(rows)
     assert out.omitted_ids == ()
     assert out.ids == ("log", "todo")
-    assert run(history, task, out.after, scorer=must_skip, tools=head["tools"]).stdin == out.stdin
+    assert (
+        run(history, task, out.after, jev=JevSession(must_skip), tools=head["tools"]).stdin
+        == out.stdin
+    )
 
 
 def test_minimum_and_exact_budget():
@@ -47,7 +49,7 @@ def test_minimum_and_exact_budget():
     whole = [Block("x", "drop"), *protected, Block("y", "drop")]
     budget = run(protected).after
     with pytest.raises(BudgetError) as exc:
-        run(whole, budget=budget - 1, scorer=must_skip)
+        run(whole, budget=budget - 1, jev=JevSession(must_skip))
     assert exc.value.required == budget
     assert exc.value.budget == budget - 1
     out = run(whole, budget=budget)
@@ -83,7 +85,7 @@ def test_tool_calls_are_atomic_even_when_siblings_finish_out_of_order():
     assert out.blocks[2]["call_id"] == "c2"
     assert out.blocks[0]["name"] == "read"
     with pytest.raises(BudgetError):
-        run(group, budget=full.after - 1, scorer=must_skip)
+        run(group, budget=full.after - 1, jev=JevSession(must_skip))
 
 
 @pytest.mark.parametrize(
@@ -104,7 +106,7 @@ def test_tool_calls_are_atomic_even_when_siblings_finish_out_of_order():
 )
 def test_bad_exchanges_rejected_even_when_history_fits(bad):
     with pytest.raises(ValueError):
-        run(bad, scorer=must_skip)
+        run(bad, jev=JevSession(must_skip))
 
 
 @pytest.mark.parametrize(

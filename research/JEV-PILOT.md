@@ -1,0 +1,38 @@
+# Jev-only pilot for approval
+
+**Unsent. No inference or spending grant.** The proposal is one private, synthetic integration study of `jev-1.16.0`. The expected usage charge is about **$0.00444** at the published introductory price, or **$0.00889** at the standard price. The proposed **hard ceiling is $0.05 including unresolved reservations**. The app must refuse further requests before exceeding it, even if that leaves the experiment incomplete.
+
+## Decision to make
+
+Does sending several Score questions over a shared state change the evidence selected for a single decision? Does Jev outperform the fixed controls on conflicting and superseded records? A positive answer could justify testing larger independent tasks. It cannot demonstrate accuracy on real traffic, safety against prompt injection, competitive superiority or commercial return.
+
+### Fixed before any live work
+
+- [Protocol](../evidence/jev-pilot-v8-plan.json) at `6ac7bc3`, [generator and analysis inputs](jev_pilot.py) at `d8a5503`, [unsent manifest](../evidence/jev-pilot-v8.json) SHA-256 `d38c36b6b60144f36265aaccf36c70a42648f33cab6a3626af3309c6112e13b4`. Validate the source and every serialized request against that list. No substitutions.
+- Eight constructed domains × eight variants = 64 assignments. Each has eight complete tool exchanges and one mandatory rule. The target moves through every position. A stale entry and an untrusted instruction compete with a current decision. Each cap, 270–283 local tokens including the schema, admits any one exchange and excludes every pair. Preserve the same chronological order, task, full source, tool arguments, exact views, protections and downstream cap across arms. No reader, judge or other model.
+- Primary Jev arm has 64 requests with eight named Score questions each. In the fixed subset where the zero-based family and variant indexes coincide, also send each candidate by itself. Eight matched subset histories × eight requests adds 64 requests. **128 physical requests maximum, 576 questions, no retries, one trial per body.** Separate the subset analysis. It is not another 64 independent quality observations.
+- The singleton ablation shares each exact candidate string, task and rubric. Its state lacks competing candidates and its local slot name can differ. A change measures the combined effect of packing and slot assignment. The model sees other candidates in shared state, so batching cannot be assumed score-equivalent. Charge every request even when the selection is unchanged.
+
+### Controls and analysis
+
+The exact same candidate strings were checked against the research-only TF-IDF, BM25, overlap and recency arms. At the same caps **each lexical method chose the target in 16/64 cases**, all on the literal half. Recency chose it in 8/64. The lexical methods failed every paraphrased case, and the two strongest sparse methods disagree on 32 selected exchanges. This deliberately adversarial construction is unusually hostile to word matching. An explicit status parser could exploit the repeated templates. Neither a Jev win nor a loss estimates general performance. Keep these controls fixed and report the literal and indirect halves even if unfavorable.
+
+The primary endpoint is all required evidence retained. Compare Jev minus TF-IDF, with BM25, overlap and recency secondary. Report wins, losses, both successes, both failures, adverse bounds for missing cases, relative and absolute differences, actual tokens, stale and injected choices, latency, score usage and liabilities. Use the eight whole domains as resampling clusters. Use 10,000 paired resamples with seed 42, nearest-rank marginal 95% and Bonferroni-adjusted 98.75% intervals for four contrasts. Show every leave-one-domain-out change. These are descriptive sensitivity estimates under shared templates.
+
+Advance only with at least five percentage points over **both** sparse controls, positive adjusted lower bounds, no reversal when a domain is omitted, complete primary outcomes and no integrity defect. Report every selection flip and direction of harm across the eight batching pairs. Even a clean result is insufficient to endorse batching as equivalent. Record per-arm request count and cost, mean and median latency and ranges for the small subset. No p99 claim.
+
+## Cost and stop conditions
+
+The outgoing synthetic JSON totals 342,774 bytes. The local ordinary-token count is 67,755 for grouped requests plus 10,542 for singleton requests. The old 66-request recording measured 25,222 actual input tokens for 9,334 local request tokens. Applying that historical ratio to 78,297 gives approximately 211,571 billed inputs. **This extrapolates across different question layouts and is uncertain.** The [published prices](https://docs.typesafe.ai/models) checked 23 December 2026 are $0.021 per million input tokens through 31 December UTC, $0.042 afterward, free outputs.
+
+The maximum proposed grant is intentionally lower than the unconstrained 128-call reservation envelope of $0.352321536. An isolated parent must use a fresh, exclusive, durable ledger with integer nanodollar accounting. Reserve **$0.002752512** before each send (65,536 × 42 nanodollars), with at most one outstanding request. Require settled usage plus all reservations plus the new reservation to stay within $0.05 and available existing credit after a $0.01 floor. Require independent confirmation of billing rates and credit sufficiency, no automatic top-ups or overage, and no change of pricing window during the attempt. No billing access or funding is authorized by this proposal.
+
+Use only the official TypeSafe HTTPS endpoint, verified TLS, pinned model, no redirects, proxies, compression, implicit retries or alternate gateways. Use only the existing Keychain item in the isolated parent. Never give it to the library, examples, CLI, tests, child arguments, environment, logs or artifacts. Limit each attempt to 60 seconds and the run to 30 minutes. Halt on changed bytes, unknown account state, invalid usage, ambiguous transport, unexpected status, invalid distribution, rate limiting, cancellation or an interruption. Preserve every liability until reconciled. Never retry, restart automatically or replace a missing outcome. Freeze the independent launch code and demonstrate these gates offline before sending anything. The old fixture-only transport and ledger remain closed and cannot be repurposed.
+
+**Excluded** are any public benchmark inputs, user or customer data, live production tools, Codex, OpenAI Platform, alternative providers and publication of private results. No payment, execution, credential reuse for other services or infrastructure change is implied.
+
+## Benchmark implications
+
+The previous single-use [LongMemEval-S protocol](NEXT.md) allowed only local retrieval. That pass is closed. It grants no right to forward any of the histories, questions or derived candidate text to Jev. Reopening it would require separate approval and a new third-party data-use review. The earlier local methods remain scientific controls only.
+
+A future Jev evaluation on independent data needs an approved, exportable population, pinned source rights, a per-request disclosure register and exact matched native tool views. Prefer an independently authored test with unambiguous state changes and ephemeral observations. Check first whether the local controls already reach the attainable ceiling. Then compare exact upstream tool continuations on restored environments, measuring verified completion, source integrity, cumulative input, score traffic, cache disruption and task cost. Keep the [other benchmark candidates](PUBLIC.md) review-only. LOCA remains closed.

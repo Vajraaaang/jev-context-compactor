@@ -143,3 +143,17 @@ async def demo() -> str:
             "Synthetic scores only. Downstream task success: unverified.",
         )
     )
+
+
+if __name__ == "__main__":
+    import argparse
+    import asyncio
+    from dataclasses import asdict
+
+    from jev_compactor.protocol import dumps
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--json", action="store_true")
+    opts = parser.parse_args()
+    rows = asyncio.run(evaluate())
+    print("[\n" + ",\n".join(dumps(asdict(r)) for r in rows) + "\n]" if opts.json else table(rows))

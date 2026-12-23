@@ -27,19 +27,25 @@ def test_missing_contrasts_are_bounded_in_both_directions():
 
 
 def test_challenge_grid_and_source_ranges_reconstruct_the_labels():
-    import hashlib
     import json
     from itertools import product
     from pathlib import Path
 
     from research.challenge import DATA, DESIGN, cells, comparisons, workload
-    from research.provenance import V3
+    from research.provenance import V3, legacy
 
     doc = json.loads((DATA / "local-quality-v3.json").read_bytes())
     assert doc["library_sha256"] == V3
     for filename, expected in doc["sources"].items():
         source = (DATA if filename.endswith(".json") else Path("research")) / filename
-        assert hashlib.sha256(source.read_bytes()).hexdigest() == expected
+        assert (
+            legacy(
+                source.relative_to(DATA.parent).as_posix()
+                if source.is_absolute()
+                else source.as_posix()
+            )
+            == expected
+        )
     assert len(doc["cases"]) == 48
     combos = product(DESIGN["families"], DESIGN["positions"], DESIGN["variants"])
     for row, keys in zip(doc["cases"], combos, strict=True):

@@ -61,14 +61,23 @@ def test_codex_preview_does_not_invoke_a_process(tmp_path):
 
 def test_demo_and_evaluation_same_in_empty_environment(tmp_path):
     demo = cli(tmp_path, "demo").decode()
-    assert "Synthetic" in demo and "Orra at 03:17 UTC" in demo and "clue is gone" in demo
-    assert "unverified" in demo
+    assert "Offline Jev plan" in demo and "0 sent" in demo
+
+    def controls(*args):
+        return run(
+            tmp_path,
+            "-c",
+            f"import runpy,sys;sys.path.insert(0,{str(ROOT)!r});"
+            "runpy.run_module('research.controls.evaluation',run_name='__main__')",
+            *args,
+        )
+
     assert demo in (ROOT / "README.md").read_text(encoding="utf-8")
-    summary = cli(tmp_path, "evaluate").decode()
+    summary = controls().decode()
     assert "synthetic" in summary and "log-gap" in summary
     assert summary in (ROOT / "BENCHMARKS.md").read_text(encoding="utf-8")
     recorded = (ROOT / "evidence/offline.json").read_bytes()
-    assert cli(tmp_path, "evaluate", "--json") == recorded
+    assert controls("--json") == recorded
     assert "Correction:" not in recorded.decode()
 
 

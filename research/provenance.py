@@ -16,6 +16,16 @@ PLAN = json.loads((DATA / "offline-v3-plan.json").read_bytes())
 V3 = "a8f12d903ef401b5dafad9a392bed4ecc7581c395387b1fd4470c71ab6375dda"
 
 
+LEGACY = "65f850fd83060072dee28e33435fd8a0ae01355c"
+V6 = "31885f91a87f4176c5c00dc241a95bc66e288cca7b1552625f02c5ab5c816e94"
+
+
+def legacy(name):
+    return json.loads((DATA / "integrity.json").read_bytes())["sha256"][name].removeprefix(
+        "sha256:"
+    )
+
+
 def git(*args):
     return subprocess.check_output(
         ["git", *args],
@@ -59,22 +69,35 @@ def inventory():
         *ROOT.glob("*.md"),
     ]
     for folder in ("src/jev_compactor", "research", "examples", "pilot"):
-        paths.extend((ROOT / folder).glob("*.py"))
-        paths.extend((ROOT / folder).glob("*.md"))
+        paths.extend((ROOT / folder).rglob("*.py"))
+        paths.extend((ROOT / folder).rglob("*.md"))
     return {
         p.relative_to(ROOT).as_posix(): "sha256:" + hashlib.sha256(p.read_bytes()).hexdigest()
         for p in sorted(paths)
-        if p.is_file() and p.name != "integrity.json" and not p.name.startswith(".")
+        if p.is_file() and p.name != "jev-integrity.json" and not p.name.startswith(".")
     }
 
 
 def replay():
     """Execute only pinned project code, without SDKs, model calls or network."""
-    for revision, module, expected in (
-        ("23c515060bd4e92e80b66e31663dd69e2894650c", "challenge", "local-quality-v3.json"),
-        ("42909af75d63cc31a49703579ac0585782967588", "boundaries", "local-boundaries-v4.json"),
+    for revision, module, expected, library in (
+        (PLAN["base"], "ablation", "local-quality-v2.json", PLAN["base_library_sha256"]),
+        ("23c515060bd4e92e80b66e31663dd69e2894650c", "challenge", "local-quality-v3.json", V3),
+        ("42909af75d63cc31a49703579ac0585782967588", "boundaries", "local-boundaries-v4.json", V3),
+        (
+            "124d0c275ba6f4e97afffa529dfbcd9e31aaa168",
+            "jev_only",
+            "jev-only-v7.json",
+            "65aad5172e5c4a05b0d7b964420984c2d02ecc3b5014840f7aef274d2a801058",
+        ),
+        (
+            "d8a5503d2c20e7f59cf8f3f6e3c4dd062c68d700",
+            "jev_pilot",
+            "jev-pilot-v8.json",
+            "fbfd5e6a38aece45f58366e59781fb2e0d73339d5dfcd99b3f49d720c2db3449",
+        ),
     ):
-        if digest(source_files(revision)) != V3:
+        if digest(source_files(revision)) != library:
             raise ValueError("unexpected historical implementation")
         archive = git(
             "archive",
@@ -120,9 +143,15 @@ def replay():
 
 def verify():
     data = json.loads((DATA / "integrity.json").read_bytes())
-    fresh = inventory()
-    if data["sha256"] != fresh:
-        raise ValueError("release files changed relative to integrity.json")
+    if (DATA / "integrity.json").read_bytes() != git("show", f"{LEGACY}:evidence/integrity.json"):
+        raise ValueError("historical manifest changed")
+    frozen = data["sha256"]
+    current = json.loads((DATA / "jev-integrity.json").read_bytes())
+    if current["sha256"] != inventory():
+        raise ValueError("Jev release inventory changed")
+    for path, expected in frozen.items():
+        if path.startswith("evidence/") and current["sha256"].get(path) != expected:
+            raise ValueError(f"historical evidence changed: {path}")
     for item in data["studies"]:
         revision = item["implementation"]
         if digest(source_files(revision)) != item["library_sha256"]:
@@ -130,7 +159,7 @@ def verify():
         for name in item["sources"]:
             if (
                 "sha256:" + hashlib.sha256(git("show", f"{revision}:{name}")).hexdigest()
-                != fresh[name]
+                != frozen[name]
             ):
                 raise ValueError(f"measured source changed: {name}")
         print(item["id"], revision)

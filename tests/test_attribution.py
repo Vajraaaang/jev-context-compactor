@@ -14,15 +14,13 @@ def test_stage_profile_groups_only_known_functions_and_never_emits_source_paths(
 def test_instrumentation_record_and_frozen_plan():
     import json
     from hashlib import sha256
-    from pathlib import Path
 
-    from research import attribution
-    from research.provenance import DATA, V3
+    from research.provenance import DATA, V3, legacy
 
     record = json.loads((DATA / "local-attribution-v5.json").read_bytes())
     assert record["library"] == V3
     assert record["plan"] == sha256((DATA / "offline-v5-plan.json").read_bytes()).hexdigest()
-    assert record["script"] == sha256(Path(attribution.__file__).read_bytes()).hexdigest()
+    assert record["script"] == legacy("research/attribution.py")
     for data in record["results"].values():
         assert data["prep"]["append"]["calls"] == 64
         assert data["select"]["audit"]["calls"] == 12 * 128

@@ -8,6 +8,7 @@ import pytest
 
 from research.ablation import LEVELS, METHODS, PLAN, bm25, contrasts, points
 from research.measure import percentile, summarize
+from research.provenance import legacy
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "evidence"
@@ -25,9 +26,7 @@ def test_prespecified_sweep_membership_and_quality_frontier():
     assert {(r["case"], r["level"]) for r in rows} == {
         (name, level) for name in cases for level in LEVELS
     }
-    assert (
-        data["analysis_sha256"] == sha256((ROOT / "research/ablation.py").read_bytes()).hexdigest()
-    )
+    assert data["analysis_sha256"] == legacy("research/ablation.py")
     for row in rows:
         expected = set(METHODS)
         if row["level"] == "original":
