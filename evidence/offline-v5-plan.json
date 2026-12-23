@@ -1,0 +1,11 @@
+{
+  "study":"offline-v5-attribution",
+  "library":"c7e731151c63ea5b65795bd10757da83d3465e4b",
+  "question":"Which work remains after preparation when observations have distinct content and tasks change? Does line matching or tokenization dominate warm query selection?",
+  "hypotheses":"Compare aggregate instrumented cumulative time in _focus versus count_tokens during warm prepared overlap+query. H0: no greater time in _focus. H1: _focus accounts for more. Diagnostic, no statistical test or performance guarantee.",
+  "inputs":"64 distinct synthetic tool results of 300 timestamped lines, IDs and numeric fields vary deterministically. Append each completed exchange. Three queries rotate over different terms and positions. Use all steps, no labels or model grader.",
+  "policies":["recent","overlap","overlap+query"],
+  "cap":768,
+  "protocol":"One local Python process, prewarm vocabulary, profile preparation once. Three untimed warmups per policy with a fresh transcript per policy. Measure twelve complete selections, each followed by verification. Deterministic inputs, no sampling seed, no provider or inference. Use cProfile with the standard clock. Attribute by named functions, report call counts, cumulative and self times separately. Never add nested totals. Only compare instrumented components in a pass, never compare these times to uninstrumented p50 measurements. Verify each payload and require equality to the stateless path per task. Repeated passes are not additional quality observations.",
+  "limits":"One run, 5 minutes, local CPU only, USD 0. Abort on time limit, missing functions, digest mismatch, verification error or incomplete series. No network. Keep any partial result outside the published evidence. Record source and host fingerprints. Freeze implementation before profiling. A future optimization requires its own comparison."
+}
