@@ -95,6 +95,17 @@ def serialize(plan: dict) -> bytes:
     return (json.dumps(plan, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode()
 
 
+def frozen_ids() -> frozenset[str]:
+    data = FREEZE.read_bytes()
+    if sha256(data).hexdigest() != FREEZE_SHA256:
+        raise ValueError("untrusted allowlist")
+    return frozenset(
+        digest
+        for item in load_object(data.decode())["cases"]
+        for digest in item["candidates"].values()
+    )
+
+
 async def frozen() -> dict[str, tuple[str, Candidate]]:
     """Fail closed on changed source data, labels, schema, budget, request or protocol."""
     plan, requests = await build()

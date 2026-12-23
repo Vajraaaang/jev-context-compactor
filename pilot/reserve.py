@@ -1,4 +1,4 @@
-"""Crash-safe accounting exercised only on synthetic attempts. Units are nanodollars."""
+"""Crash-safe admission and accounting in integer nanodollars."""
 
 import fcntl
 import os
@@ -45,6 +45,7 @@ class Ledger:
         self._state = state
         self._lock = threading.RLock()
         self._owner = os.getpid()
+        self._dispatched: set[str] = set()
 
     def totals(self, group: str | None = None) -> tuple[int, int]:
         with self._lock:
@@ -102,6 +103,24 @@ class Ledger:
             attempts[attempt] = [group, MAX_SEND, None]
             self._persist()
 
+    def dispatch_fixture(self, attempt: str) -> None:
+        """Consume a durable reservation once. A reopened record cannot send pending work."""
+        with self._lock:
+            self._check()
+            state = self._state
+            if (
+                state["halted"]
+                or time.time() >= state["valid_until"]
+                or state["hard_limit"] > 5 * DOLLAR
+                or state["rate"] != 21
+                or set(state["limits"]) != {"fixtures"}
+                or state["limits"]["fixtures"] > 66 * MAX_SEND
+                or state["attempts"].get(attempt) != ["fixtures", MAX_SEND, None]
+                or attempt in self._dispatched
+            ):
+                self.stop("no fresh fixture reservation")
+            self._dispatched.add(attempt)
+
     def settle(self, attempt: str, tokens: int) -> None:
         with self._lock:
             self._check()
@@ -125,10 +144,13 @@ def record(
     rate: int,
     valid_until: int,
     create: bool = False,
+    hard_limit: int = 10 * DOLLAR,
 ):
     """Freeze allocations on creation. Only explicit, matching resumes are readable."""
     if (
-        type(balance) is not int
+        type(hard_limit) is not int
+        or not 0 < hard_limit <= 10 * DOLLAR
+        or type(balance) is not int
         or balance < FLOOR
         or type(rate) is not int
         or rate not in (21, 42)
@@ -151,7 +173,8 @@ def record(
     plan = dict(
         version=1,
         balance=balance,
-        ceiling=min(10 * DOLLAR, balance - FLOOR),
+        hard_limit=hard_limit,
+        ceiling=min(hard_limit, balance - FLOOR),
         limits=dict(limits),
         rate=rate,
         valid_until=valid_until,
