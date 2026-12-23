@@ -5,7 +5,7 @@ build-backend = "uv_build"
 [project]
 name = "jev-context-compactor"
 version = "0.1.0"
-description = "Keep the evidence that fits. Auditable context selection for Python agents."
+description = "Auditable context selection for Python agents under a local token budget."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
@@ -35,7 +35,6 @@ dev = [
 addopts = "-ra --strict-markers"
 testpaths = ["tests"]
 pythonpath = ["."]
-
 
 [tool.ruff]
 line-length = 100

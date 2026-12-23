@@ -1,0 +1,25 @@
+# Development
+
+Use Python 3.11+ and uv. Run these commands from the repository root.
+
+```sh
+uv sync --locked
+.venv/bin/ruff format --check .
+.venv/bin/ruff check .
+.venv/bin/mypy
+.venv/bin/python -m pytest -q
+.venv/bin/jev-compact demo
+.venv/bin/jev-compact evaluate --json | cmp evidence/offline.json -
+.venv/bin/python examples/codex_stdin.py
+.venv/bin/python -m pilot.study
+uv build --offline
+```
+
+## Invariants
+
+- After dependency setup, keep tests, examples, demo, reproduction and CI offline. Use dummy credentials only. Never spawn a real model process or construct a network scorer.
+- Keep `src/jev_compactor` independent of `pilot`, the TypeSafe SDK, Codex and Docker. Maintain a single renderer, selector and response schema.
+- Keep trusted controls separate from text. Never split a parallel exchange, truncate protected content, mutate the source or put audit data in the agent input.
+- Recount exact UTF-8 stdin plus schema before use. Verify ranges against source bytes. A missing vocabulary is a local error.
+- Keep labels outside the scorer. Review the record diff and update README output alongside deliberate fixture or counting changes. Preserve tied, adverse, missed-clue and no-trigger controls.
+- The pilot remains offline. Keep failures, liabilities and exclusions visible. Never insert real credentials, ledgers, transcripts, submissions, grader data or upstream workspaces into Git.

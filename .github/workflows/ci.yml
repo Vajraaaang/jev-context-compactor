@@ -1,0 +1,60 @@
+name: Offline checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Python ${{ matrix.python }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.14"]
+    env:
+      UV_HTTP_RETRIES: "0"
+      UV_PYTHON_DOWNLOADS: never
+      PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.3"
+          enable-cache: false
+      - name: Install locked dependencies and tokenizer data
+        run: uv sync --locked --python "$(command -v python)"
+      - name: Test and reproduce offline
+        env:
+          UV_OFFLINE: "true"
+          PIP_NO_INDEX: "1"
+        run: |
+          .venv/bin/ruff format --check .
+          .venv/bin/ruff check .
+          .venv/bin/mypy
+          .venv/bin/python -m pytest -q
+          .venv/bin/jev-compact evaluate --json | cmp evidence/offline.json -
+          .venv/bin/python -m pilot.study
+      - name: Verify a clean wheel install outside the checkout
+        env:
+          UV_OFFLINE: "true"
+          PIP_NO_INDEX: "1"
+        run: |
+          uv build
+          uv venv --python "$(command -v python)" "$RUNNER_TEMP/clean"
+          uv export --locked --no-dev --no-emit-project -o "$RUNNER_TEMP/requirements.txt" > /dev/null
+          uv pip install --python "$RUNNER_TEMP/clean/bin/python" --no-deps -r "$RUNNER_TEMP/requirements.txt" dist/*.whl
+          cd "$RUNNER_TEMP"
+          export PYTHONPATH="$GITHUB_WORKSPACE/tests/guard"
+          clean/bin/jev-compact demo
+          clean/bin/jev-compact evaluate --json | cmp "$GITHUB_WORKSPACE/evidence/offline.json" -

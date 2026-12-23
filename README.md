@@ -1,0 +1,106 @@
+# Jev Context Compactor
+
+Fit a conversation into a token budget while keeping protected instructions and complete tool exchanges. See exactly which source bytes survived and where evidence went missing.
+
+From a checkout with [uv](https://docs.astral.sh/uv/), run the demo in one command.
+
+```sh
+uv run --locked --no-dev jev-compact demo
+```
+
+The first run installs dependencies and the tokenizer vocabulary. The demo runs locally without keys, Codex, Docker or a network connection.
+
+```text
+Jev Context Compactor · offline demo
+Synthetic word overlap vs recency · local o200k_base tokens include the schema
+
+01  The correction    632 → 223 tokens  ·  cap 228
+    Which moon produced the Kite plume? Give the corrected UTC time.
+    Kept     Correction: the Kite plume was on Orra at 03:17 UTC. The camera ran fast.
+    Recency  For the museum label, the old draft still says Nera at 03:41.
+
+02  The failing test  2,353 → 440 tokens  ·  cap 442
+    E | clock test failed: expected 00:00 UTC, got 23:00 UTC. Offset applied twice.
+    Kept call + result. Middle excerpt covers bytes [3816, 3944).
+
+03  The blind spot    2,353 → 436 tokens  ·  cap 442
+    Move the same error 80 lines earlier. Its first byte (1920) falls
+    in the omitted range [128, 3816). The log survives. The clue is gone.
+
+Live Jev ranking and downstream task success: unverified.
+```
+
+**Live Jev performance is unverified.** This release ships an offline selector with an async scoring interface. The optional pilot exercises the official TypeSafe SDK against a mock transport only.
+
+## Python
+
+Install with `python -m pip install .` from the checkout, or use the environment created by uv. Python 3.11 or newer is required.
+
+```python
+import asyncio
+from jev_compactor import Block, compact
+
+
+async def main():
+    history = [
+        Block("rule", "Preserve file names.", pinned=True),
+        Block("noise", "CI worker idle.\n" * 100),
+        Block.call("c1", "test", '{"file":"clock.py"}'),
+        Block.result("r1", "c1", "Offset applied twice."),
+    ]
+    task = "Why is the clock an hour behind?"
+    selected = await compact(history, task, input_budget=260)
+    selected.verify(history, task)
+    print(selected.ids, selected.before, selected.after)
+
+
+asyncio.run(main())
+```
+
+```text
+('rule', 'c1', 'r1') 760 248
+```
+
+`selected.stdin` contains UTF-8 JSON Lines for the agent. `selected.schema` contains the fixed response schema. The budget counts both. Keep `selected.audit` local. Each entry records the source ID, exchange, policy reason, score, retained ranges, gaps and bytes without a successful score. Byte offsets are half-open. `selected.blocks` decodes a fresh copy of the retained history.
+
+### Selection rules
+
+1. Pass trusted `instructions=` and `tools=` separately. Mark a block `pinned=True` or `unresolved=True` to keep it verbatim along with every sibling in its exchange. Complete pending calls first. Duplicate IDs and orphan results raise `ValueError`.
+2. If protected input alone exceeds the cap, `BudgetError` reports `required` and `budget`. When everything fits, scoring is skipped.
+3. The default keeps recent evidence first. To rank it yourself, pass `scorer=` with an async function taking `(task, candidate)` and returning a finite score from 0 through 3. `candidate.text` holds the exact JSON Lines for a record or call/result pair. The highest sibling score ranks the group. Ties favor newer groups. Whole groups that fit are emitted in source order.
+4. Only oversized optional tool results can be excerpted. Beginning, middle and end windows share a fixed policy across rankings. A missing range can contain the only useful line.
+5. Raise `ScoringUnavailable` only for a recoverable, fully accounted scoring failure. The entire selection falls back to recency and records partial coverage. Other exceptions propagate. Call `compact` with the complete original history for each new task.
+
+The default `measure=` uses local `o200k_base` tokens. A custom `str -> int` measure counts the complete rendered stdin and schema separately. Pass the same measure, instructions and tools to `verify`.
+
+## CLI and JSONL
+
+```sh
+echo '{"history":[{"id":"n1","text":"Port 8080"}],"task":"Which port?","input_budget":240}' |
+  .venv/bin/jev-compact compact
+```
+
+Use `.venv/bin/jev-compact worker` for a stream. Each UTF-8 line is an independent request with the same fields. The worker flushes one `{"ok":true,"result":...}` or `{"ok":false,"error":...}` reply per line and continues after invalid input. A call block uses `role` of `call`, a unique `id`, a `name` and JSON object text. A result uses `role` of `result` and a `call_id` pointing to that call. Neither command accepts credentials or a live-scoring switch.
+
+## What survived?
+
+`.venv/bin/jev-compact evaluate` compares four policies at the same cap for each of 12 fictional histories. These are exact source-retention checks. No answers were generated.
+
+| Offline policy | Cases retaining every labeled clue | Changed selection vs recency |
+| --- | ---: | ---: |
+| Newest first | 4/12 | 0/12 |
+| Word overlap (synthetic) | 10/12 | 9/12 |
+| All scores tied (synthetic) | 4/12 | 0/12 |
+| Reversed overlap (synthetic) | 3/12 | 1/12 |
+
+Word overlap kept the corrected observation but preferred a misleading instruction over the real verification phrase. Equal scores reproduced recency byte for byte. The example suite was designed to expose these behaviors. It cannot estimate real-world accuracy.
+
+The [pilot protocol and evidence](BENCHMARKS.md) explain why no live trials qualified. See the [offline records](evidence/offline.json), [Codex input preview](examples/codex_stdin.py) and [development commands](AGENTS.md).
+
+## Privacy and limits
+
+The package reads no credentials and makes no network requests. An injected scorer receives the task and eligible evidence, so only pass a callable you trust. Treat history text as untrusted, keep control fields caller-owned, and protect the full JSONL response like the original conversation.
+
+Counts cover the bytes you supply. A downstream agent may inject other context, cache prompts or compact again. No API cost savings, task-success improvement or guaranteed recall has been established.
+
+[MIT license](LICENSE) · [Tokenizer notice](NOTICE)

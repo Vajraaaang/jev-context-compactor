@@ -1,5 +1,6 @@
 import asyncio
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -60,8 +61,10 @@ def test_demo_and_evaluation_same_in_empty_environment(tmp_path):
     demo = cli(tmp_path, "demo").decode()
     assert "Synthetic" in demo and "Orra at 03:17 UTC" in demo and "clue is gone" in demo
     assert "unverified" in demo
+    assert demo in (ROOT / "README.md").read_text(encoding="utf-8")
     summary = cli(tmp_path, "evaluate").decode()
     assert "synthetic" in summary and "log-gap" in summary
+    assert summary in (ROOT / "BENCHMARKS.md").read_text(encoding="utf-8")
     recorded = (ROOT / "evidence/offline.json").read_bytes()
     assert cli(tmp_path, "evaluate", "--json") == recorded
     assert "Correction:" not in recorded.decode()
@@ -138,3 +141,24 @@ def test_paired_controls_and_negative_cases():
             assert reverse.hits < a.hits
         if case.name == "correction":
             assert b.hits > a.hits
+
+
+def test_readme_example_and_table_are_reproducible(tmp_path):
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    code = readme.split("```python\n")[1].split("```")[0]
+    output = run(tmp_path, "-c", code).decode()
+    assert output.strip() and f"```text\n{output}```" in readme
+    rows = asyncio.run(evaluate())
+    table = re.findall(r"^\| [^|]+ \| (\d+/\d+) \| (\d+/\d+) \|$", readme, re.M)
+    assert len(table) == 4
+    for name, (all_clues, changed) in zip(
+        ("recency", "overlap", "tied", "reversed"), table, strict=True
+    ):
+        data = [r for r in rows if r.policy == name]
+        assert all_clues == f"{sum(r.hits == r.required for r in data)}/{len(data)}"
+        assert changed == f"{sum(r.changed for r in data)}/{len(data)}"
+
+
+def test_process_spy_rejects_inference_without_launching_anything():
+    with pytest.raises(AssertionError, match="unexpected child"):
+        sys.audit("subprocess.Popen", "codex", ["codex", "exec"], None, {})
