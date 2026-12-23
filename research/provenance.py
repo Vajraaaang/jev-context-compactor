@@ -66,9 +66,13 @@ def inventory():
         *(ROOT / "research/fonts").glob("*"),
         ROOT / "uv.lock",
         ROOT / "pyproject.toml",
+        ROOT / "src/jev_compactor/py.typed",
+        ROOT / ".github/workflows/ci.yml",
+        ROOT / "LICENSE",
+        ROOT / "NOTICE",
         *ROOT.glob("*.md"),
     ]
-    for folder in ("src/jev_compactor", "research", "examples", "pilot"):
+    for folder in ("src/jev_compactor", "research", "examples", "pilot", "tests"):
         paths.extend((ROOT / folder).rglob("*.py"))
         paths.extend((ROOT / folder).rglob("*.md"))
     return {
@@ -78,31 +82,114 @@ def inventory():
     }
 
 
+REPLAYS = (
+    (PLAN["base"], "ablation", "local-quality-v2.json", PLAN["base_library_sha256"]),
+    ("23c515060bd4e92e80b66e31663dd69e2894650c", "challenge", "local-quality-v3.json", V3),
+    ("42909af75d63cc31a49703579ac0585782967588", "boundaries", "local-boundaries-v4.json", V3),
+    (
+        "124d0c275ba6f4e97afffa529dfbcd9e31aaa168",
+        "jev_only",
+        "jev-only-v7.json",
+        "65aad5172e5c4a05b0d7b964420984c2d02ecc3b5014840f7aef274d2a801058",
+    ),
+    (
+        "d8a5503d2c20e7f59cf8f3f6e3c4dd062c68d700",
+        "jev_pilot",
+        "jev-pilot-v8.json",
+        "fbfd5e6a38aece45f58366e59781fb2e0d73339d5dfcd99b3f49d720c2db3449",
+    ),
+    (
+        "e332860cc3371c2d7e00e949646cc47aea0c9b78",
+        "preflight",
+        "jev-preflight-v9.json",
+        "f48b46b7390019ebcfb056e8b183f51c70cfedc1d193ae003de114a11e78aaa8",
+    ),
+    (
+        "3c46b5255fe699afd782a60aa354a72d919f63f5",
+        "page_pairs",
+        "jev-pages-v12.json",
+        "4f067b6d13428a4fa5b06357b6141b4c5b2b99e2dade0a76030a8a2edd25b7bc",
+    ),
+)
+
+# Record-producing code, then the commit which checked in its immutable output.
+STUDIES = {
+    "jev-only-v7.json": (
+        "124d0c275ba6f4e97afffa529dfbcd9e31aaa168",
+        "d8a5503d2c20e7f59cf8f3f6e3c4dd062c68d700",
+    ),
+    "jev-pilot-v8.json": (
+        "d8a5503d2c20e7f59cf8f3f6e3c4dd062c68d700",
+        "06664e3ca80b64c9a9ede75b524bd47c0ab9d219",
+    ),
+    "jev-preflight-v9.json": (
+        "e332860cc3371c2d7e00e949646cc47aea0c9b78",
+        "8e58c0b07878b9b38402d27e0aaf6847f5397758",
+    ),
+    "jev-planning-v10.2.json": (
+        "c046c08b6d174e98541f0963ed6df687c3907ce0",
+        "1511f4c9893ae6cdd37b54d8a28c6675e9251492",
+    ),
+    "jev-workflows-v11.json": (
+        "f27db6f205ab08dd255ebc95f50c11d3315ec361",
+        "1511f4c9893ae6cdd37b54d8a28c6675e9251492",
+    ),
+    "jev-pages-v12.json": (
+        "3c46b5255fe699afd782a60aa354a72d919f63f5",
+        "a51f0c23a5296aa6b75fe63b8076568303c75d7d",
+    ),
+}
+
+
+def studies():
+    result = {}
+    for name, (implementation, recorded) in STUDIES.items():
+        record = (DATA / name).read_bytes()
+        if record != git("show", f"{recorded}:evidence/{name}"):
+            raise ValueError(f"changed study record: {name}")
+        data = json.loads(record)
+        library = digest(source_files(implementation))
+        if "library" in data and library != data["library"]:
+            raise ValueError(f"unexpected library: {name}")
+        if "versions" in data:
+            if data["driver"] != implementation or data["libraries"] != {
+                k: digest(source_files(v)) for k, v in data["versions"].items()
+            }:
+                raise ValueError("CPU implementation mismatch")
+            for path, key in (
+                ("research/planning.py", "script"),
+                ("uv.lock", "lock"),
+                ("evidence/jev-planning-v10.2-plan.json", "protocol"),
+            ):
+                if hashlib.sha256(git("show", f"{implementation}:{path}")).hexdigest() != data[key]:
+                    raise ValueError("CPU driver inputs changed")
+        result[name] = dict(implementation=implementation, recorded=recorded, library=library)
+    return result
+
+
+def _offline(root, module):
+    with tempfile.TemporaryDirectory() as home:
+        worker = subprocess.run(
+            [sys.executable, "-P", "-m", module],
+            cwd=root,
+            timeout=120,
+            env={
+                "HOME": home,
+                "PYTHONPATH": os.pathsep.join(map(str, (ROOT / "tests/guard", root / "src", root))),
+                "PYTHONNOUSERSITE": "1",
+                "PATH": "/usr/bin:/bin",
+            },
+            check=True,
+            capture_output=True,
+        )
+        if worker.stderr != b"offline guard active\n":
+            raise ValueError(f"missing offline guard or unexpected stderr: {module}")
+        return worker.stdout
+
+
 def replay():
     """Execute only pinned project code, without SDKs, model calls or network."""
-    for revision, module, expected, library in (
-        (PLAN["base"], "ablation", "local-quality-v2.json", PLAN["base_library_sha256"]),
-        ("23c515060bd4e92e80b66e31663dd69e2894650c", "challenge", "local-quality-v3.json", V3),
-        ("42909af75d63cc31a49703579ac0585782967588", "boundaries", "local-boundaries-v4.json", V3),
-        (
-            "124d0c275ba6f4e97afffa529dfbcd9e31aaa168",
-            "jev_only",
-            "jev-only-v7.json",
-            "65aad5172e5c4a05b0d7b964420984c2d02ecc3b5014840f7aef274d2a801058",
-        ),
-        (
-            "d8a5503d2c20e7f59cf8f3f6e3c4dd062c68d700",
-            "jev_pilot",
-            "jev-pilot-v8.json",
-            "fbfd5e6a38aece45f58366e59781fb2e0d73339d5dfcd99b3f49d720c2db3449",
-        ),
-        (
-            "e332860cc3371c2d7e00e949646cc47aea0c9b78",
-            "preflight",
-            "jev-preflight-v9.json",
-            "f48b46b7390019ebcfb056e8b183f51c70cfedc1d193ae003de114a11e78aaa8",
-        ),
-    ):
+    for revision, module, expected, library in REPLAYS:
         if digest(source_files(revision)) != library:
             raise ValueError("unexpected historical implementation")
         archive = git(
@@ -127,27 +214,38 @@ def replay():
                             raise ValueError("invalid project tree")
                         path.parent.mkdir(parents=True, exist_ok=True)
                         path.write_bytes(tree.extractfile(entry).read())
-            worker = subprocess.run(
-                [sys.executable, "-P", "-m", f"research.{module}"],
-                cwd=root,
-                timeout=120,
-                env={
-                    "HOME": tmp,
-                    "PYTHONPATH": os.pathsep.join(
-                        map(str, (ROOT / "tests/guard", root / "src", root))
-                    ),
-                    "PYTHONNOUSERSITE": "1",
-                    "PATH": "/usr/bin:/bin",
-                },
-                check=True,
-                capture_output=True,
-            )
-            if (
-                worker.stderr != b"offline guard active\n"
-                or worker.stdout != (DATA / expected).read_bytes()
-            ):
+            if _offline(root, f"research.{module}") != (DATA / expected).read_bytes():
                 raise ValueError(f"replay mismatch: {module}")
             print("byte-identical", expected)
+
+
+def compatibility():
+    """Compare current behavior separately, preserving both true code identities."""
+    from .measure import fingerprint
+
+    for module, name, key in (
+        ("ablation", "local-quality-v2.json", "analysis_sha256"),
+        ("jev_only", "jev-only-v7.json", "library"),
+        ("jev_pilot", "jev-pilot-v8.json", "library"),
+        ("preflight", "jev-preflight-v9.json", "library"),
+        ("page_pairs", "jev-pages-v12.json", "library"),
+    ):
+        original = json.loads((DATA / name).read_bytes())
+        fresh = json.loads(_offline(ROOT, f"research.{module}"))
+        current = (
+            fingerprint()
+            if key == "library"
+            else hashlib.sha256((ROOT / "research/ablation.py").read_bytes()).hexdigest()
+        )
+        if fresh.get(key) != current or fresh != {**original, key: current}:
+            raise ValueError(f"current behavior differs: {module}")
+        print("current outputs match", name, key, current)
+
+    recorded = json.loads((DATA / "jev-workflows-v11.json").read_bytes())
+    for module in ("debugging", "incident", "researcher", "support"):
+        if json.loads(_offline(ROOT, f"examples.{module}")) != recorded[module]:
+            raise ValueError(f"workflow drift: {module}")
+        print("workflow matches", module)
 
 
 def verify():
@@ -156,7 +254,7 @@ def verify():
         raise ValueError("historical manifest changed")
     frozen = data["sha256"]
     current = json.loads((DATA / "jev-integrity.json").read_bytes())
-    if current["sha256"] != inventory():
+    if current["studies"] != studies() or current["sha256"] != inventory():
         raise ValueError("Jev release inventory changed")
     for path, expected in frozen.items():
         if path.startswith("evidence/") and current["sha256"].get(path) != expected:
@@ -178,3 +276,4 @@ if __name__ == "__main__":
     print("v2", PLAN["base"], digest(reference()))
     verify()
     replay()
+    compatibility()

@@ -1,9 +1,10 @@
 # Benchmark scorecard
 
-**Experimentally promising on internal fixtures. Competitive performance and downstream task success are unverified.** The local method tied the paid ranker on total cases retained. Neither method found every clue.
+**Competitive performance and downstream task success are unverified.** The local method tied the paid ranker on total cases retained. Neither method found every clue.
 
 | Evidence | Coverage | Supported conclusion |
 | --- | --- | --- |
+| [Jev-only engineering](research/JEV-RESULTS.md) | 432 joint range checks, 126 CPU workers, four workflows and two rejected page designs | Earlier refusals and faster local planning. No new inference or delivery outcomes. |
 | [Independent public benchmarks](research/PUBLIC.md) | 19 candidates screened, no scores distributed | No external accuracy, competitive ranking or commercial-readiness claim |
 | [Recorded Jev, v1](#replay-the-jev-run) | 12 internal cases, 66 real scoring requests | 11/12 all clues retained vs 4/12 for recency and 10/12 for word overlap |
 | [Local alternatives, v2](#offline-v2) | Same 12 cases, 7 local policies, 6 budget settings | A lexical query window reached 11/12 at the original caps. Its failure differed from Jev's. |
@@ -22,7 +23,7 @@ The matrix compares **whole-case evidence retention**. Each column uses the same
 
 [Public benchmark selection, licensing and grading](research/PUBLIC.md) · [Machine-readable screening record](evidence/public-screen.json) · [Scoring and safety](#usage-and-safety)
 
-The original measurements on this page were made on 23 December 2026, on an Apple M3 Max, 14 logical CPUs, 36 GiB RAM, macOS 26.3.1 arm64, CPython 3.13.5. The only external model was `jev-1.16.0` for v1 scoring. No downstream executor, embeddings, summary model or judge ran. Task completion, response accuracy, cache effects and downstream execution time are unavailable. Measured inputs cover the local renderer and fixed output schema only.
+The V1 through V6 measurements on this page were made on 23 December 2026, on an Apple M3 Max, 14 logical CPUs, 36 GiB RAM, macOS 26.3.1 arm64, CPython 3.13.5. The only external model was `jev-1.16.0` for v1 scoring. No downstream executor, embeddings, summary model or judge ran. Task completion, response accuracy, cache effects and downstream execution time are unavailable. Measured inputs cover the local renderer and fixed output schema only.
 
 ## Offline v2
 
@@ -53,7 +54,7 @@ The full transcript exceeded the original cap in 11 cases. Full retention there 
 - **Lexical controls.** Word overlap uses the original content-only scorer. [BM25](research/ablation.py) uses casefolded Unicode word tokens from candidate content, unique query terms, positive log IDF, k1 = 1.2 and b = 0.75. It normalizes by the highest score for the case. The corpus contains only candidates exposed at that cap. At the original caps, both methods returned the same payloads. Across the sweep they had identical all-clue counts, sometimes with different selected bytes. BM25 stays in the research code.
 - **Window ablation.** On oversized optional results, `excerpts="query"` finds the earliest line matching the largest number of distinct casefolded query terms. It adds a fourth non-overlapping range centered on that line when possible. All three anchors remain. They can narrow to fit. If necessary, try the minimum anchors alone before rejecting the group. Ranking, protection, packing and budgets remain fixed within each comparison.
 
-**The tie has a specific explanation.** Word overlap and BM25 each recovered the omitted log clue with the extra range. Neither resisted the injected instruction. Jev did the reverse. At the original cap, adding a query window to recency alone recovered nothing because recency omitted the entire older log. The content policy and the group selection policy both matter. A separate [negative unit test](tests/test_query.py) shows a query match can squeeze a useful word out of an anchor. This is why query windows are opt-in.
+**The tie has a specific explanation.** Word overlap and BM25 each recovered the omitted log clue with the extra range. Neither resisted the injected instruction. Jev did the reverse. At the original cap, adding a query window to recency alone recovered nothing because recency omitted the entire older log. The content policy and the group selection policy both matter. A separate [negative unit test](tests/test_query.py) shows a query match can squeeze a useful word out of an anchor. This is why the historical method made query windows optional. They are now research controls only.
 
 ### Quality versus input size
 
@@ -125,10 +126,10 @@ Each row pools 100 timed decisions in each of three fresh processes after three 
 
 ### Reproduce the engineering checks
 
-For new v2 **timings**, use a separate checkout of `974492b` with complete Git history so both the measured implementation and local reference commit are available. The current code can still reproduce the v2 quality record and figures. After `uv sync --locked`, all commands below operate offline. Each performance invocation writes new observations to stdout. Hardware, allocator state and concurrent activity affect those measurements. CI verifies the stored measurements and hashes without enforcing machine-specific times.
+For new v2 **timings**, use a separate checkout of `974492b` with complete Git history so both the measured implementation and local reference commit are available. The current provenance command reproduces the v2 quality record at its measured revision. Run the first two commands on this branch and the final two only in that separate checkout. After `uv sync --locked`, all commands below operate offline. Each performance invocation writes new observations to stdout. Hardware, allocator state and concurrent activity affect those measurements. CI verifies the stored measurements and hashes without enforcing machine-specific times.
 
 ```sh
-.venv/bin/python -m research.ablation | cmp evidence/local-quality-v2.json -
+.venv/bin/python -m research.provenance
 .venv/bin/python -m research.plot --check
 .venv/bin/python research/measure.py > /tmp/jev-fixed.json
 .venv/bin/python -m research.growth > /tmp/jev-growing.json
@@ -222,7 +223,7 @@ All 66 requests yielded HTTP 200, validated scores and usage. There were zero re
 
 At the [published Jev rate](https://docs.typesafe.ai/models) for the run date, 25,222 × $0.021 per million inputs plus 1,254 free output tokens gives **$0.000529662**. This is usage-priced spend. Provider statement rounding was not independently reconciled. The SDK request reservation used the higher standard rate, $0.002752512 per physical request. The resulting maximum across the entire allowlist was $0.181665792.
 
-Only the separate trusted parent can opt into collection. It requires a matching freeze, explicit account attestations, a fresh verified price, sufficient existing credit after a one-cent floor, an exclusive private record and an in-process credential reader. It does not load secrets from the repository. The [wire guard](pilot/wire.py) checks the serialized input and destination, consumes one reservation and inhibits resends. The [ledger](pilot/reserve.py) persists the maximum before transport and settles once against verified usage. An interrupted run cannot silently start over. This recorded experiment is closed. The product CLI, worker, examples, CI and replay remain offline.
+The original collection required a separately authorized, isolated parent. It requires a matching freeze, explicit account attestations, a fresh verified price, sufficient existing credit after a one-cent floor, an exclusive private record and an in-process credential reader. It does not load secrets from the repository. The [wire guard](pilot/wire.py) checks the serialized input and destination, consumes one reservation and inhibits resends. The [ledger](pilot/reserve.py) persists the maximum before transport and settles once against verified usage. An interrupted run cannot silently start over. This recorded experiment is closed. The product CLI, worker, examples, CI and replay remain offline.
 
 <details>
 <summary>Original synthetic controls and counting rules</summary>
@@ -233,13 +234,13 @@ After `uv sync --locked`, these commands need no network, accounts or containers
 
 ```sh
 .venv/bin/jev-compact demo
-.venv/bin/jev-compact evaluate
-.venv/bin/jev-compact evaluate --json | cmp evidence/offline.json -
+.venv/bin/python -m research.controls.evaluation
+.venv/bin/python -m research.controls.evaluation --json | cmp evidence/offline.json -
 .venv/bin/python -m pytest -q
 .venv/bin/python -m pilot.study
 ```
 
-The last command explains why the separate downstream LOCA pilot remains closed. The [48 records](evidence/offline.json) include case, policy, exact budget, input counts, source byte ranges, evidence hits and payload hashes. The [fixtures and labels](src/jev_compactor/fixtures.py) are fictional. The [synthetic scorers](src/jev_compactor/synthetic.py) see the active task and one candidate. They have no access to the labels.
+The last command explains why the separate downstream LOCA pilot remains closed. The [48 records](evidence/offline.json) include case, policy, exact budget, input counts, source byte ranges, evidence hits and payload hashes. The [fixtures and labels](research/controls/fixtures.py) are fictional. The [synthetic scorers](research/controls/synthetic.py) see the active task and one candidate. They have no access to the labels.
 
 ```text
 Offline fixtures · exact evidence retained at identical caps
@@ -271,7 +272,9 @@ A hit requires the entire labeled UTF-8 substring at its original source ID insi
 - **Sensitivity to ranking.** Word overlap scores the fraction of distinct task terms found in candidate content, scaled to 0–3. The tied control always returns 1.5. The adverse control subtracts overlap from 3. Word overlap loses the injection case to recency. Both rankings miss the off-center error. These controls test the selection mechanism independently of the recorded Jev run.
 - **Downstream success.** No model answered a task. An included clue could be ignored, a stale observation could be believed, or an omitted clue could be recovered later.
 
-### Counting and selection
+### Historical counting and selection
+
+These are the original trial rules. The [current product contract](ARCHITECTURE.md) uses pages and fails on any missing required score. The following historical control behavior is available only in offline research.
 
 The renderer writes one UTF-8 header containing trusted instructions, format, tool definitions and output contract, then history lines, then the active task once. The response schema is a second byte sequence. Sum ordinary tokens of the two decoded sequences separately, without normalization. Use `tiktoken==0.14.0`, `o200k_base` and the offline rank data installed by `puretiktoken==0.2.1`. The [loader](src/jev_compactor/tokens.py) verifies the vocabulary digest locally. The schema SHA-256 is `4c5b455133be0e4962eafd455ad2f681f0f41903a7dcc7b206d2c1d23cb406ee`.
 

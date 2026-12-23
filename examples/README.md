@@ -1,17 +1,55 @@
-# Four local integration workflows
+# Four offline agent workflows
 
-Each command runs the library, prints a sanitized JSON report and exits. Run from a checkout after `uv sync --locked`. No model, server, network or customer data is involved. The operations are scripted, and all business events are fictional. The research example reads this project's published-format local measurements.
+Run these from a checkout after `uv sync --locked`. Each command performs real local operations, uses the same production Python API and emits sanitized JSON. All business events and customers are fictional. No model, server, secret, external tool, container or customer record is used.
 
-| Investigation | Command | What to inspect |
+| Task | Run | Failure to look for |
 | --- | --- | --- |
-| [Debug an import](debugging.py) | `.venv/bin/python -m examples.debugging` | A real regression log and an objective switch |
-| [Investigate an incident](incident.py) | `.venv/bin/python -m examples.incident` | Concurrent tools, recovery, failed probes and an explicit correction |
-| [Prepare a support handoff](support.py) | `.venv/bin/python -m examples.support` | Two customers, the same IDs and a stale response |
-| [Revisit a research claim](researcher.py) | `.venv/bin/python -m examples.researcher` | Source provenance, competing conclusions and a reversible task switch |
+| [Debug the CSV importer](debugging.py) | `.venv/bin/python -m examples.debugging` | A surviving log ID can hide a missing failure row. |
+| [Correlate an incident](incident.py) | `.venv/bin/python -m examples.incident` | Two events can be separately visible without fitting together. |
+| [Prepare a support handoff](support.py) | `.venv/bin/python -m examples.support` | A late decision can be well-formed and obsolete. |
+| [Reconsider a research claim](researcher.py) | `.venv/bin/python -m examples.researcher` | A change in objective can require a previously omitted source. |
 
-## Read a decision
+## Reading a report
 
-The [shared reporting code](decisions.py) runs three policies with identical source, instructions, protections and cap. Each entry shows the source hash, original and actual token counts, kept byte ranges, omitted IDs and missing dependencies. `ready` means the nominated spans survived. `hold` means discard the draft and request more evidence. Neither status authorizes an external action. The caller supplies trusted obligations. The examples use known spans to check outputs after packing. The scorer never sees this checklist.
+[Shared code](decisions.py) runs two distinct integration paths.
+
+1. **Fixed-cap preview.** The host supplies a real pressure case. The plan needs Jev. Without approved responses, `pressure.status` is `jev_required`. There is no selected output, no substitute ranking and no reader action. `requests` and `questions` describe what would be required. `overflow` shows the minimum cost when a protection exceeds a cap.
+2. **Known commitments.** A separate application request pins specific existing evidence and allows exactly the mandatory token floor. It verifies source bytes and reports retained ranges and omissions. These calls use **different protections and caps** and say nothing about ranking quality. No failed request automatically falls back to a mandatory handoff. In an application the host must explicitly define the new request and check its available budget.
+
+<!-- begin handoffs -->
+
+| Workflow | First input | Preview cap | Unsent batches | Questions | Separate verified handoffs, tokens |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| debugging | 15,516 | 620 | 9 | 66 | 3,156 → 314 |
+| incident | 20,464 | 690 | 11 | 85 | 19,713 → 377 |
+| researcher | 1,081 | 365 | 4 | 28 | 287 → 285 → 287 → 384 |
+| support | 691 | 390 | 2 | 10 | 306 → 306 |
+
+<!-- end handoffs -->
+
+The support row shows the first customer's preview and both independent reviews. The last column lists separate decisions in execution order, never cumulative compression of an earlier selection. All counts include the output schema. [V11 plan](../evidence/jev-workflows-v11-plan.json) · [Measured reports](../evidence/jev-workflows-v11.json) · [Tests](../tests/test_workflows.py) · [Jev integration](../README.md#connecting-jev) · [Host safety](../ARCHITECTURE.md#security-and-migration)
+
+### Debugging
+
+The host lists a temporary project, reads its [parser](readers.py), inspects three implementations, and writes and rereads real CSV files. Four runs observe two failures, then one, then none twice. Quoted delimiters and embedded newlines distinguish the producer hypothesis from a parsing defect. The first review requires the failing row in the second log. The next asks for the newline fix and the larger run's outcome. A host can take required test IDs from a trusted runner. Never execute code from an observation. No model authored the patch.
+
+### Incident and multi-tool orchestration
+
+One read finishes early. The host rejects an incomplete parallel batch and a duplicate observation, accepts the complete out-of-order results, and cancels an uncommitted speculative read. A truncated health response becomes an explicit error record. A cancelled operation does not prove a remote side effect was absent.
+
+The 1,200 synthetic events span three services. A billing event for request `r684` and a later gateway timeout cannot share one page at the initial cap. The separate full-log review needs a much larger budget. A real local join creates a new, explicit observation. The later handoff includes that pair, the failed probe, the correction and the unresolved restriction. The timeout alone cannot establish settlement. In production, reconcile active operations and require human authorization before any write.
+
+### Support
+
+Two customers use the same record IDs. An asynchronous review is delayed while a shipping request changes and a manager's approval remains pending. Each session rejects a duplicate request number and the older handoff. The final payload contains the original and revised requests, the approval state and a previous commitment. The retrieved article has no authority. Its omission in a mandatory-only payload demonstrates host controls, not injection resistance. Bind delivery to the live tenant and revision with a durable idempotency check outside this single-loop example.
+
+### Research
+
+The host reads the project's two independent local records and fingerprints them. Tool results are derived tabulations, while assistant entries contain interpretations. The outstanding question about decisions stays protected. A request for the first source, then the second, then the first again produces the same first and third bytes. The joint review records both sources and a revised interpretation. This checks recoverability from the canonical transcript. It does not certify the scientific interpretation.
+
+## Matched historical controls
+
+Run `.venv/bin/python -m research.demos.debugging`, `.venv/bin/python -m research.demos.incident`, `.venv/bin/python -m research.demos.support` or `.venv/bin/python -m research.demos.researcher` to inspect [V3](../evidence/workflows-v3.json). The [comparison code](../research/demos/decisions.py) runs only in research. Each policy uses the same source, protections, cap and instructions. An asterisk means a required span was absent. Tests match each initial V11 preview to the corresponding V3 source hash, obligations and budget. No matched V11 Jev result exists.
 
 <!-- begin workflows -->
 
@@ -31,23 +69,3 @@ The [shared reporting code](decisions.py) runs three policies with identical sou
 | support 4 | 760 | 410 | 402 | 402 | 402 |
 
 <!-- end workflows -->
-
-Counts include the schema. An asterisk means at least one required span is absent. Each report also records an intentional mandatory overflow. [Complete records](../evidence/workflows-v3.json) · [Regression tests](../tests/test_workflows.py) · [Concurrency and privacy](../ARCHITECTURE.md)
-
-### Debugging
-
-The session lists and reads a temporary copy of the [example parser](readers.py), inspects the actual Python implementations and writes and rereads CSV files. Four test passes first find two defects, then one, then zero twice. A quoted comma and a quoted newline distinguish delimiter handling from a producer change. Check the entire failing row in `log1` rather than looking for a surviving tool ID. Recency and anchored overlap both miss it. Query matching recovers the row. The final review requires the new code and last run result. Use structured test IDs from a trusted runner in an application. The example executes only repository-owned parser functions, never code from an observation. No model found or authored the fix.
-
-### Incident and tool orchestration
-
-One task waits while another finishes. The host refuses partial or duplicated observations, commits the validated parallel group and cancels an uncommitted speculative read. Only a complete, successful read or an explicit observed error belongs in history. A truncated response is recorded as a failed probe. A cancelled read proves nothing about a side effect.
-
-The trace contains 1,200 structured events across three services. Search for request `r684`. The useful billing event lies beyond the fixed windows. A local join with the gateway timeout challenges a stale rejection hypothesis. The first comparison must retain the diagnostic line, the second must carry the correlated result, unavailable check and revised interpretation. Marking the entire log mandatory exceeds the budget. Stop there instead of dropping the read-only restriction. In a deployment, isolate tool processes and reconcile outstanding operations before retrying.
-
-### Support
-
-Two tasks reuse identical record IDs. The initial request and prior commitment are preserved. While scoring is suspended, each customer changes delivery instructions. The old output verifies against the old snapshot and fails against the live transcript. The new handoff binds the original request, change, approval and Friday commitment. All three policies meet this checklist because the caller identified the required state. The retrieved article has no authority. In a real application, compare the full request revision atomically with handoff acceptance, keep tenants isolated and delegate decisions to the designated approver.
-
-### Research
-
-The source hashes identify the measured v3 and v4 records. Tool results are derived tabulations. Assistant entries are hypotheses. The research question stays unresolved. The first decision retrieves evidence retention, the second retrieves dependency loss, the third returns to the first source. Inspect that the first and last payload digests agree and the middle selection actually changes. The final combined review pins both sources and the revision. Verification preserves the recorded observations. It does not validate the analysis, establish causality or make unlike endpoints comparable.

@@ -1,5 +1,7 @@
 # Where the selector loses evidence
 
+This page covers historical controls through v6.1. See [Jev-only results](JEV-RESULTS.md) for the current architecture.
+
 **Exploratory, local and deterministic.** In the [original study](../BENCHMARKS.md) a later lexical method tied the recorded scorer. In a new stress test two cheap sparse controls beat that method. The difference came from an incidental two-letter word. Neither study establishes the correct next action or a reason to pay for ranking.
 
 [Paired records](../evidence/local-quality-v3.json) · [Window placements](../evidence/local-boundaries-v4.json) · [Timing samples](../evidence/local-pressure-v3.json) · [Replication](#replication)

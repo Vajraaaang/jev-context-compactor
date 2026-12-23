@@ -449,6 +449,91 @@ def boundary(small, grid):
     return f.finish()
 
 
+def joint(small, record):
+    """A feasibility result, not a recall estimate. Show all four related families."""
+    from .preflight import summary
+
+    cases = record["cases"]
+    counts = summary(cases)
+    if counts != record["summary"] or counts["false_refusal"] or counts["missed_infeasible"]:
+        raise ValueError("preflight result inconsistent")
+    rows = [r for c in cases for r in c["rows"]]
+    if not all(r["marginal"] for r in rows):
+        raise ValueError("individual visibility changed")
+    total, failed = len(rows), counts["marginal_only"]
+    f = Figure(
+        small,
+        465 if small else 330,
+        "Visible separately, missing together",
+        f"All {total} constructed pairs are individually visible. {failed} pairs cannot fit in one legal handoff.",
+    )
+    m, r = f.m, f.right
+    f.text(
+        m,
+        30,
+        "V9  /  RANGE CHECKS" if small else "V9   /   CONSTRUCTED RANGE CHECKS",
+        14,
+        SUB,
+        mono=True,
+    )
+    f.text(r, 30, "0 SENT" if small else "NO INFERENCE", 14, SUB, "end", True)
+    f.text(
+        m, 64, "When two facts won't fit" if small else "Visible separately, missing together", 25
+    )
+    if small:
+        f.text(m, 94, f"All {total} pairs visible separately.", 16, SUB)
+        f.text(m, 117, f"{failed} cannot fit together.", 16, LOST)
+    else:
+        f.text(
+            m,
+            92,
+            f"All {total} pairs have both spans in view. For {failed}, no single legal handoff can carry both.",
+            16,
+            SUB,
+        )
+    y = 147 if small else 124
+    for x, color, label in [(m, KEPT, "Can fit"), (m + 115, LOST, "Cannot fit")]:
+        f.rect(x, y - 11, 12, 12, color)
+        f.text(x + 20, y, label, 15)
+    if not small:
+        f.text(r, y, "FIT  /  TOTAL", 14, SUB, "end", True)
+    for i, (key, title) in enumerate(
+        (
+            ("same", "One log"),
+            ("parallel", "Parallel results"),
+            ("separate", "Separate tools"),
+            ("protected", "Rule and log"),
+        )
+    ):
+        items = [row for row in rows if row["family"] == key]
+        n = len(items)
+        accepted = sum(row["accepted"] for row in items)
+        if n != 108:
+            raise ValueError("family grid changed")
+        y = (185 + 61 * i) if small else (162 + 37 * i)
+        x = m if small else 215
+        width = (r - x) if small else (r - x - 137)
+        fit = width * accepted / n
+        f.text(m, y, title, 16)
+        f.text(r, y, f"{accepted} / {n}", 15, TEXT, "end", True)
+        top = y + 10 if small else y - 13
+        f.rect(x, top, fit, 16, KEPT)
+        if fit < width:
+            f.rect(x + fit, top, width - fit, 16, LOST)
+            f.line(x + fit, top, x + fit, top + 16, BG, 2)
+    f.line(m, 414 if small else 294, r, 414 if small else 294)
+    f.text(
+        m,
+        444 if small else 317,
+        "Feasibility only. No ranking tested."
+        if small
+        else "Even when both spans fit, the ranking and final packing can leave one out.",
+        15,
+        SUB,
+    )
+    return f.finish()
+
+
 async def generate():
     v1 = await report(recording())
     data = json.loads((DATA / "local-quality-v2.json").read_bytes())
@@ -471,6 +556,7 @@ async def generate():
             raise ValueError("recording mismatch")
         if row["case"] == log.name and row["methods"]["overlap+query"][2] != enhanced.stdin_sha256:
             raise ValueError("log payload changed")
+    preflight = json.loads((DATA / "jev-preflight-v9.json").read_bytes())
     figures = {}
     for small in (False, True):
         version = "-mobile" if small else ""
@@ -480,6 +566,7 @@ async def generate():
             ("log-gap", log_gap(small, log, original["log-gap"]["policies"]["jev"], enhanced)),
             ("quality-v2", quality(small, data["points"])),
             ("boundary", boundary(small, grid)),
+            ("joint", joint(small, preflight)),
         ):
             figures[f"{name}{version}.svg"] = figure
     return figures

@@ -246,6 +246,148 @@ def diagnostics():
     )
 
 
+def jev_tables():
+    from statistics import median
+
+    from .planning import summarize
+    from .preflight import summary
+
+    v7 = read("jev-only-v7")
+    comparisons = []
+    for method in ("tfidf", "bm25", "overlap", "recency", "tied", "reversed"):
+        result = v7["original"]["summary"][method]
+        pair = result["paired"]
+        wins, losses, both, neither = pair["counts"]
+        comparisons.append(
+            row(
+                method,
+                result["complete"],
+                result["packed"],
+                wins,
+                losses,
+                both,
+                neither,
+                f"{pair['delta_pp']:+.2f}",
+                interval(pair["interval_pp"]),
+                interval(pair["omit_pp"]),
+            )
+        )
+    yield "jev-comparisons", comparisons
+    requests = []
+    for cap in (480, 820, 1400):
+        grid = [r for r in v7["planning"] if r["cap"] == cap]
+        for size in ("1", "8"):
+            cells = [r["plans"][size] for r in grid]
+            n = sum(c["requests"] for c in cells)
+            t = sum(c["local_tokens"] for c in cells)
+            requests.append(
+                row(
+                    cap,
+                    size,
+                    sum(c["questions"] for c in cells),
+                    n,
+                    f"{sum(c['body_bytes'] for c in cells):,}",
+                    f"{t:,}",
+                    f"{t * 21 / 1e9:.5f} / {t * 42 / 1e9:.5f}",
+                    f"{n * 65536 * 42 / 1e9:.4f}",
+                )
+            )
+    yield "jev-requests", requests
+    v8 = read("jev-pilot-v8")
+    controls = []
+    for name in ("tfidf", "bm25", "overlap", "recency"):
+        records = [r["baseline"][name] for r in v8["rows"]]
+        cells = [
+            sum(r["outcome"] == kind for r in records)
+            for kind in ("hit", "stale", "injection", "other")
+        ]
+        controls.append(row(name, *cells, f"{sum(r['tokens'] for r in records):,}"))
+    yield "jev-pilot", controls
+
+    v9 = read("jev-preflight-v9")
+    costs = []
+    for cap in (512, 896, 1600):
+        cases = [c for c in v9["cases"] if c["cap"] == cap]
+        stats = summary(cases)
+        separate = sum(r["minimum"] is None for c in cases for r in c["rows"])
+        costs.append(
+            row(
+                cap,
+                stats["both"],
+                separate,
+                stats["marginal_only"] - separate,
+                stats["cold_bodies"],
+                stats["avoided"],
+            )
+        )
+    yield "jev-joint", costs
+
+    timing = read("jev-planning-v10.2")
+    if summarize(timing["runs"], timing["steps"]) != timing["summary"]:
+        raise ValueError("timing summary changed")
+    cpu, growth = [], []
+    for item in timing["summary"]["rows"]:
+        n, cap, mode, version = item["key"]
+        if cap is None:
+            values = [f"{median(col):.3f}" for col in zip(*item["totals_ms"], strict=True)]
+            growth.append(row(mode, version, *values, sum(item["subtick_appends"])))
+        else:
+            times = [item["prep_ms"], item["first_ms"], *item["percentile_ms"]]
+            cpu.append(
+                row(
+                    n,
+                    cap,
+                    mode,
+                    version,
+                    *(f"{t:.4f}" for t in times),
+                    f"{item['plans_per_second']:,.1f}",
+                    f"{item['rss_mib']:.2f}",
+                )
+            )
+    yield "jev-cpu", cpu
+    yield "jev-growth", growth
+
+    from .page_pairs import summarize as pair_summary
+
+    v12 = read("jev-pages-v12")
+    comparison = pair_summary(v12["cases"], v9["cases"])
+    if comparison != v12["summary"]:
+        raise ValueError("V12 summary changed")
+    costs = []
+    for name in ("pair", "narrow"):
+        r = comparison[name]
+        for cap in ("512", "896", "1600", "all"):
+            stats = r["stats"][cap]
+            costs.append(
+                row(
+                    name,
+                    cap,
+                    *stats["counts"],
+                    f"{stats['delta_pp']:+.2f}",
+                    f"{stats['relative_pct']:+.2f}%",
+                )
+            )
+    yield "jev-pairs", costs
+
+
+def handoffs():
+    records = read("jev-workflows-v11")
+    lines = []
+    for name, data in records.items():
+        p = data["pressure"]
+        lines.append(
+            row(
+                name,
+                f"{p['before']:,}",
+                p["budget"],
+                p["requests"],
+                p["questions"],
+                " → ".join(f"{d['after']:,}" for d in data["decisions"]),
+            )
+        )
+    return lines
+
+
 def generated():
     files = {}
     for key, rows in [*historical(), *diagnostics()]:
@@ -268,6 +410,12 @@ def generated():
                 sizes.append(str(outcome["after"]) + ("\\*" if outcome["missing"] else ""))
             rows.append(row(f"{name} {i}", f"{step['before']:,}", step["budget"], *sizes))
     files[path] = section(path.read_text(encoding="utf-8"), "workflows", rows)
+    files[path] = section(files[path], "handoffs", handoffs())
+    path = ROOT / "research/JEV-RESULTS.md"
+    text = path.read_text(encoding="utf-8")
+    for key, rows in jev_tables():
+        text = section(text, key, rows)
+    files[path] = text
     return files
 
 

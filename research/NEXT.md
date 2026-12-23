@@ -1,6 +1,6 @@
-# First external test proposed for approval
+# Closed LongMemEval-S retrieval protocol
 
-**LongMemEval-S, cleaned release. Retrieval only. No approval or execution is implied.** This can falsify a local evidence-selection claim without model inference. It cannot establish a correct next action, a win over native compaction or an advantage for a paid scorer.
+**Historical design. The one private local retrieval pass is closed.** No new work, distribution, scorer access or repeat is authorized. Use the [current portfolio](PUBLIC.md#ranked-recommendation-for-the-jev-only-product) for future decisions. The remainder is the original proposal. This can falsify a local evidence-selection claim without model inference. It cannot establish a correct next action, a win over native compaction or an advantage for a paid scorer.
 
 ## What the source audit changed
 

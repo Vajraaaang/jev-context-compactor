@@ -2,7 +2,7 @@ name: Offline checks
 
 on:
   push:
-    branches: [main, "validation/*"]
+    branches: [main, "validation/*", "jev-only/*"]
   pull_request:
 
 permissions:
@@ -44,20 +44,22 @@ jobs:
           .venv/bin/ruff check .
           .venv/bin/mypy
           .venv/bin/python -m pytest -q
-          .venv/bin/jev-compact evaluate --json | cmp evidence/offline.json -
+          .venv/bin/python -m research.provenance
+          export PYTHONPATH="$PWD/tests/guard"
+          .venv/bin/jev-compact demo
+          .venv/bin/python examples/codex_stdin.py
+          .venv/bin/python -m research.controls.evaluation --json | cmp evidence/offline.json -
           .venv/bin/python -m pilot.study
           .venv/bin/python -m pilot.fixture_plan
           .venv/bin/python -m pilot.replay > "$RUNNER_TEMP/replayed.txt"
-          .venv/bin/python -m research.provenance
-          PYTHONPATH="$PWD/tests/guard" .venv/bin/python -m research.ablation | cmp evidence/local-quality-v2.json -
-          PYTHONPATH="$PWD/tests/guard" .venv/bin/python -m research.plot --check
-          PYTHONPATH="$PWD/tests/guard" .venv/bin/python -m research.tables --check
+          .venv/bin/python -m research.plot --check
+          .venv/bin/python -m research.tables --check
       - name: Verify a clean wheel install outside the checkout
         env:
           UV_OFFLINE: "true"
           PIP_NO_INDEX: "1"
         run: |
-          uv build
+          uv build --offline
           # A cold locked sync caches wheels without populating the registry index.
           UV_PROJECT_ENVIRONMENT="$RUNNER_TEMP/clean" uv sync --locked --no-dev --no-install-project --python "$(command -v python)"
           uv pip install --python "$RUNNER_TEMP/clean/bin/python" --no-deps dist/*.whl
@@ -65,9 +67,17 @@ jobs:
           cd "$RUNNER_TEMP"
           export PYTHONPATH="$GITHUB_WORKSPACE/tests/guard"
           clean/bin/jev-compact demo
-          clean/bin/jev-compact evaluate --json | cmp "$GITHUB_WORKSPACE/evidence/offline.json" -
+          clean/bin/python -P "$GITHUB_WORKSPACE/tests/wheel_smoke.py"
           cd "$GITHUB_WORKSPACE"
           "$RUNNER_TEMP/clean/bin/python" -m pilot.replay | cmp "$RUNNER_TEMP/replayed.txt" -
+          "$RUNNER_TEMP/clean/bin/python" -m research.controls.evaluation --json | cmp evidence/offline.json -
           for workflow in debugging incident support researcher; do
             "$RUNNER_TEMP/clean/bin/python" -m "examples.$workflow" > "$RUNNER_TEMP/$workflow.json"
           done
+          "$RUNNER_TEMP/clean/bin/python" - "$RUNNER_TEMP" <<'PY'
+          import json, pathlib, sys
+          expected = json.loads(pathlib.Path("evidence/jev-workflows-v11.json").read_bytes())
+          for name, record in expected.items():
+              if json.loads((pathlib.Path(sys.argv[1]) / f"{name}.json").read_bytes()) != record:
+                  raise SystemExit(f"workflow mismatch: {name}")
+          PY

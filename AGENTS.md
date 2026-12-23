@@ -9,12 +9,14 @@ uv sync --locked
 .venv/bin/mypy
 .venv/bin/python -m pytest -q
 .venv/bin/jev-compact demo
-.venv/bin/jev-compact evaluate --json | cmp evidence/offline.json -
+.venv/bin/python -m research.controls.evaluation --json | cmp evidence/offline.json -
 .venv/bin/python examples/codex_stdin.py
 .venv/bin/python -m pilot.fixture_plan
 .venv/bin/python -m pilot.replay
 .venv/bin/python -m pilot.study
-.venv/bin/python -m research.ablation | cmp evidence/local-quality-v2.json -
+for workflow in debugging incident support researcher; do
+  PYTHONPATH="$PWD/tests/guard" .venv/bin/python -m "examples.$workflow"
+done
 .venv/bin/python -m research.provenance
 .venv/bin/python -m research.tables --check
 .venv/bin/python -m research.plot --check
@@ -23,6 +25,8 @@ uv build --offline
 
 ## Invariants
 
+- Jev alone judges relevance in the product. No lexical prefilter, hybrid router, recency fallback or generic scorer injection. Only the research controls and historical replays may compare other rankers. Resolve every necessary Jev response or fail. Never score a full input that fits.
+- Keep mandatory IDs and required byte ranges separate. A required range can veto an impossible plan or incomplete result. It must never influence scores, Jev request contents or packing order.
 - After dependency setup, keep tests, examples, demo, reproduction and CI offline. Use dummy credentials only. Never start real inference or use a network-backed scorer from any of them.
 - Keep `src/jev_compactor` independent of `pilot`, the TypeSafe SDK, Codex and Docker. Maintain a single renderer, selector and response schema.
 - Keep trusted controls separate from text. Never split a parallel exchange, truncate protected content, mutate the source or put audit data in the agent input.
@@ -37,5 +41,6 @@ uv build --offline
 - Use the current fixture recording only with its original views and budgets. Keep experimental comparisons separately versioned. Never promote a local diagnostic to a public benchmark score.
 - Regenerate figures with `.venv/bin/python -m research.plot`. Check both sizes, both themes and fallback fonts. Keep scripts and fonts outside the runtime package.
 - See [the scorecard](BENCHMARKS.md) for fresh local CPU measurements. Do not replace recorded results with numbers from a different version or machine.
-- Use complete Git history for provenance. The pinned v3 and v4 replays run with a process and network guard. The current tree has a different runtime fingerprint. Never rewrite a historical record to make the fingerprint match.
-- Rebuild measured Markdown rows with `.venv/bin/python -m research.tables`. Review evidence, docs and the diff of `research.provenance.inventory()` against `evidence/integrity.json` before deliberately updating the inventory. Keep the measured revision and source mappings intact.
+- Use complete Git history for provenance. The pinned v2, v3, v4, V7, V8, V9 and V12 replays run with a process and network guard. The current tree has a different runtime fingerprint. Never rewrite a historical record to make the fingerprint match.
+- Rebuild measured Markdown rows with `.venv/bin/python -m research.tables`. Review evidence, docs and the diff of `research.provenance.inventory()` against both inventories before deliberately updating `evidence/jev-integrity.json`. Leave `evidence/integrity.json` immutable. Keep the measured revision and source mappings intact.
+- The provenance command includes the original v2 ablation comparison from its own Git tree. The current script carries a different analysis digest. Use [the Jev measurement guide](research/JEV-RESULTS.md) for a fresh CPU profile and keep all original timing records. The V8 manifest remains unsent. No live calls or funding are authorized by this file.

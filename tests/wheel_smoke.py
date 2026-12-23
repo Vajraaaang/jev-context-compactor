@@ -1,0 +1,66 @@
+"""Run outside the source tree in a runtime-only environment under the offline guard."""
+
+import asyncio
+import json
+import sys
+from importlib import metadata, util
+from pathlib import Path
+
+import jev_compactor as jc
+from jev_compactor.cli import request
+
+
+def installation():
+    if not Path(jc.__file__).resolve().is_relative_to(Path(sys.prefix).resolve()):
+        raise RuntimeError("library imported outside the clean installation")
+    dist = metadata.distribution("jev-context-compactor")
+    package = {
+        Path(f).name
+        for f in dist.files
+        if str(f).startswith("jev_compactor/") and not str(f).endswith(".pyc")
+    }
+    expected = {
+        "__init__.py",
+        "cli.py",
+        "engine.py",
+        "jev.py",
+        "protocol.py",
+        "py.typed",
+        "selection.py",
+        "tokens.py",
+        "views.py",
+    }
+    if package != expected or any(
+        util.find_spec(k) for k in ("pilot", "research", "typesafe_sdk", "httpx2", "pytest")
+    ):
+        raise RuntimeError("unexpected installation contents")
+    return dist.version
+
+
+async def check():
+    history = jc.Transcript([jc.Block("rule", "No deployment", pinned=True)])
+    history.extend([jc.Block.call("ci", "test", "{}"), jc.Block.result("r", "ci", "clock failure")])
+    task = "Prepare review."
+    out = await jc.compact(history, task, 500)
+    out.verify(history, task, required_ranges=[("r", 0, 5)])
+    if out.policy != "full" or out.after != out.before or out.receipts:
+        raise RuntimeError("unexpected full-history decision")
+    data = dict(
+        task=task,
+        history=[dict(id=f"id{i}", text=f"Inspect job {i}") for i in range(10)],
+        input_budget=250,
+    )
+    for expected_code, override in (
+        ("jev_required", {}),
+        ("invalid_request", {"ranking": "recency"}),
+        ("budget", {"input_budget": 1}),
+    ):
+        result = await request(json.dumps({**data, **override}).encode())
+        if result["ok"] or result["error"]["code"] != expected_code:
+            raise RuntimeError("worker no longer fails closed")
+
+
+if __name__ == "__main__":
+    version = installation()
+    asyncio.run(check())
+    print(f"wheel {version} · verified UTF-8 handoff and offline refusals")
