@@ -1,0 +1,33 @@
+item	purpose	clearance	readiness	yes	no	ready	blocked
+Amber	open the new footbridge	board	surveyor	The board voted to open it.	The board withheld permission.	The physical inspection is complete and passed.	The final inspection still needs repairs.
+Beryl	display the restored manuscript	lender	curator	The owner permits display for this season.	The owner wants it kept out of public view.	The case is installed and tested.	The exhibit case has no lock.
+Coral	issue the course certificates	registrar	printshop	The registrar authorized the award list.	The registrar returned the award list unsigned.	All names have been printed correctly.	The printer skipped the final page.
+Denim	publish the quarterly catalog	editor	production	The editor signed off on this edition.	The editor declined to sign off.	The press proof matches the source.	Several pages in the proof are blank.
+Elm	start the ferry schedule	coordinator	dispatch	The proposed timetable has formal consent.	The proposed timetable was declined.	The required crew and boat are available.	The assigned boat is still unavailable.
+Fable	release an audiobook	licensor	mastering	The license extends to this recording.	The license excludes this recording.	The master passed the audio checks.	The last chapter is clipped.
+Garnet	open the festival stage	organizer	stagehand	The organizer gave permission to open.	The organizer refused permission to open.	Setup is finished and the crew is ready.	The stage setup is still incomplete.
+Hazel	activate a transit pass program	committee	validator	The committee ratified the program.	The committee voted the program down.	The terminals recognize the new passes.	The terminals still reject the new passes.
+Indigo	ship a collection of prints	artist	packing	The artist authorized shipment.	The artist asked us to withhold shipment.	Every print is packed and labeled.	Three pieces are awaiting protective cases.
+Juniper	install a garden sculpture	patron	installer	The design has the patron's approval.	The patron rejected this design.	Assembly and foundation checks passed.	The foundation has not been prepared.
+Kestrel	distribute the teaching kit	principal	warehouse	The principal agreed to distribution.	The principal refused distribution.	The kits are complete and boxed.	The lesson cards are missing.
+Lilac	start a training event	director	venue	The director ratified the event plan.	The director has not authorized this plan.	The rooms are furnished and unlocked.	The building is not available.
+Mica	launch a gallery tour	docent	audio	The lead docent approved the script.	The lead docent declined the script.	All headsets passed playback.	The tour recording will not load.
+Nimbus	roll out a timetable update	planner	platform	The planner signed this change.	The planner withheld authorization.	The display system accepted all entries.	The displays failed to import the changes.
+Olive	start a workshop series	sponsor	workshop	The sponsor formally endorsed this series.	The sponsor withdrew its authorization.	Every workbench is supplied.	The workbenches still lack materials.
+Pebble	send a newsletter	publisher	mailer	Publication permission was granted.	Permission to publish was refused.	The final delivery list is verified.	The list contains unresolved duplicates.
+Quartz	book the rehearsal hall	manager	booking	The manager approved this reservation.	The manager refused the reservation.	The hall is available for the requested slot.	The hall is occupied during the requested slot.
+Reed	publish a field guide	author	layout	The author approved this manuscript.	The author wants another editorial review first.	The final pages passed layout checks.	The figure captions do not fit.
+Sable	send a product sample	client	quality	The client authorized this sample.	The client rejected this sample.	Quality inspection passed.	The material failed inspection.
+Topaz	open a digital exhibit	archive	hosting	The archive cleared the materials for public use.	The archive denied public use.	All exhibit pages are accessible.	The exhibit pages fail to load.
+Umber	distribute a concert recording	ensemble	sound	The ensemble permits this distribution.	The ensemble vetoed this distribution.	The recording passed listening checks.	The left channel is missing.
+Violet	display a window installation	designer	assembly	The designer approved the installation.	The designer declined this installation.	All mounting parts are in place.	The support brackets are absent.
+Willow	send invitations to a reading	host	events	The host authorized inviting the guests.	The host has withheld consent.	The invitation list has been checked.	The invitation list is incomplete.
+Xenon	begin a warehouse transfer	owner	shipping	The owner signed the transfer authorization.	The owner declined the transfer.	All items are labeled for loading.	The loading documents are missing.
+Yarrow	open a reading room	trustee	facilities	The trustee approved reopening.	The trustee postponed approval.	The space passed the readiness inspection.	The room still needs cleaning.
+Zephyr	launch a mobile exhibit	museum	transport	The museum consented to this tour.	The museum withheld consent for this tour.	The van is loaded and available.	The van has not arrived.
+Aster	issue a print run	producer	press	The producer released the order for printing.	The producer has not permitted printing.	The plates passed alignment tests.	The plates are misaligned.
+Birch	open enrollment for an evening class	dean	roster	The dean authorized enrollment.	The dean denied enrollment.	The signup system is operational.	The signup system is offline.
+Cedar	deliver a commissioned model	customer	builder	The customer accepted the proposed delivery.	The customer declined the proposed delivery.	The model is assembled and tested.	The model still needs parts.
+Dune	release a map edition	cartographer	checker	The lead cartographer signed this edition.	The lead cartographer refused this edition.	The coordinate checks passed.	Several landmarks have incorrect positions.
+Ember	open an exhibition booth	partner	crew	The partner approved this booth.	The partner withdrew permission.	The display has been assembled.	The display has not been assembled.
+Flint	start a film screening	distributor	projection	The distributor authorized this showing.	The distributor did not authorize this showing.	The projector passed a playback test.	The projection test failed.
