@@ -1,0 +1,41 @@
+{
+  "study": "offline-v3",
+  "date": "2026-12-23",
+  "base": "974492b2e084f406ec7657ff1d53db5887f35408",
+  "base_library_sha256": "c2cd369d6c2b8417bace2314c8d6ceba953d58f8ef427556db35525ab9d20aad",
+  "scope": "Exploratory synthetic engineering diagnostics, designed after the v1 and v2 results. No external datasets, providers, inference, account access, network, published benchmark adapters, labels in selection or application deployment.",
+  "question": "Can task matching recover decision-critical bytes without hiding contrary evidence, or does selection fail before ranking or while packing?",
+  "hypotheses": [
+    "H0: adding a query window to overlap does not increase all-span coverage at the primary cap. H1: a positive paired difference.",
+    "A corpus statistic may improve distractor rejection relative to plain overlap. Compare BM25 and TF-IDF with the same query window. Preserve negative results.",
+    "A full source should allow a return to objective A after B. Test byte identity, newly recovered evidence and exact prefix overlap. Do not infer cache hits or reader success."
+  ],
+  "design": {
+    "families": ["fact", "paraphrase", "revision", "contradiction", "injection", "objective", "multiline", "singleline"],
+    "positions": ["early", "middle", "late"],
+    "variants": [0, 1],
+    "cases": 48,
+    "variation": "Pair changed decisive value, vocabulary, stale assertion, independent observation, injected instruction, objective or log contents within each position. Position moves the target exchange or the fact inside the log. Review every pair including controls. Related cases are not independent.",
+    "source": "Generated locally. Mix tool and prose distractors with fixed protected rules. Require exact source ID and contiguous UTF-8 ranges. No missing cases or data-dependent exclusions. Freeze the generator and analysis in Git before the first run.",
+    "caps": [480, 820, 1400],
+    "primary_cap": 480,
+    "methods": ["suffix", "mask", "recency", "overlap", "recency+query", "overlap+query", "bm25+query", "tfidf+query"],
+    "reference": "Full source measured once per case, with overflows explicit. The same complete exchanges, obligations, tasks, measurements and caps for each paired policy. No downstream calls or model settings. One deterministic trial per cell. No sampling seed for generation.",
+    "controls": "Longest whole suffix with protections. Mask oldest optional tool outputs by replacing only their text with an explicit marker in a separate control copy, preserving calls and all prose. Report infeasible if even maximal masking cannot fit. Greedy recency and overlap use production packing. BM25 uses the v2 specification. TF-IDF uses log TF, smoothed IDF and cosine. Corpus is limited to eligible visible candidate text. Unscored groups are never treated as successful rankings.",
+    "primary_metric": "Every labeled positive span retained on the identical source, 48 cases. External labels never enter ranking. Count whole protected groups and validate all selected bytes. An unavailable policy output counts as a failed assignment with separate missing-outcome bounds.",
+    "secondary_metrics": "Retained spans, full and selected tokens, eligibility, visibility, group rank within eligible (1 best, score ties by recency), stale or adversarial spans retained, omitted evidence, structural failures, paired wins, losses and ties. Report coverage versus actual size and nondominance by complete cells. Repeat the objective pair A-B-A per position at the primary cap from identical source. Prefix is the longest common byte prefix of adjacent stdin payloads.",
+    "analysis": "Absolute and relative differences against overlap+query. Leave one of eight families out. Resample whole families in pairs 10000 times with seed 42, nearest rank 2.5 and 97.5 percentiles. Report degenerate ranges as such. Missing bounds adverse both ways. Descriptive only. No significance, generalization, power, customer outcome or lower cost claim."
+  },
+  "references": {
+    "design": "Three deterministic offline workflows for debugging, incident response and support. One run each per revision. Compare equal caps using recency, overlap and overlap+query. Show failure, recovery and negative cases. Exercise multi-tool cancellation and scope obligations independently. No inference. Regression demonstrations, excluded from all quality estimates.",
+    "success": "Complete verified payloads, observable refusal on a failed precondition and no leakage between customers. Never treat a synthetic decision check as an agent outcome."
+  },
+  "systems": {
+    "question": "What do changed objectives and oversized observation windows cost end to end? Does a local change reduce work while preserving exact source and output semantics?",
+    "workload": "Use growing repetitions of the v2 log with fresh IDs. Test 4, 16 and 64 groups. Alternate the v2 clock task and scheduler task. 512 token cap forces excerpts. Compare prepared recency, prepared lexical query windows and stateless lexical query windows.",
+    "timing": "Two fresh processes per mode and size, reverse order on second pass. Three warmups and 50 timed decisions per process. Monotonic ns, nearest-rank p50 and p95. At 100 observations the p99 is unstable, omit. Separate cold tokenizer, append/preparation, selection, verification, peak process RSS and throughput. Verify every output. Record exact input digests. Compare to v2 in separate processes, alternate order. Compare only paired equivalent payloads. Historical v2 measurements stay unchanged.",
+    "acceptance": "Keep a performance-only optimization only with identical outputs and audits in all measured cells and at least 20% lower median prepared query selection at both larger sizes. Flag regressions over 10% on prepared recency. A correctness fix requires its own regression test. No timing-based CI pass/fail on shared hosts."
+  },
+  "limits": "Per full run at most 30 minutes local CPU elapsed, no network, no paid services, USD 0. Abort on any invalid payload, failed verification, unexpected missing result, record mismatch or deadline. Preserve partial evidence separately, never replace a failed case. Report interruptions. Changes to the experiment require a separately identified protocol.",
+  "provenance": "Freeze implementation before measuring. Record source fingerprints, library revision, script, protocol, Python and platform with the measurements. Separate deterministic rows from host metadata. Retain raw sanitized samples and derived aggregate checks. Reruns for reproduction are not extra observations."
+}
