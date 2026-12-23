@@ -89,9 +89,10 @@ class Sender:
         self.peak = 0
         self._loop = asyncio.get_running_loop()
 
-    async def diagnose(self, req):
+    async def diagnose(self, req, *, observe=False):
         check(self._journal.diagnostic)
-        await self._send(req)
+        diagnostic = await self._send(req)
+        return diagnostic if observe else None
 
     async def __call__(self, req):
         check(not self._journal.diagnostic)
@@ -239,4 +240,4 @@ class Sender:
         if self._loop.time() >= deadline or self._journal.halted:
             self._journal.halt()
             raise Stop("late delivery or sibling failure")
-        return reply
+        return diagnostic if self._journal.diagnostic else reply

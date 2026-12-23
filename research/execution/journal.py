@@ -27,6 +27,8 @@ V8_MANIFEST = "d38c36b6b60144f36265aaccf36c70a42648f33cab6a3626af3309c6112e13b4"
 V8_REJECTION = "1fb039671a3346a4d36a999ba44bb0254fc3b68accd193503deedf1ec8f128bb"
 V14 = "jev-contract-v14"
 V14_MANIFEST = "d3d826dcb2bcb00a324ce9ec10c75502b7bd95ccbc25e1e67ea2659f87defdae"
+V15 = "jev-precision-v15"
+V15_MANIFEST = "04512afdc6cc8365502bcba1668d184d2d269a62c1cf094054ef27ef83cf37a8"
 MAX_LINE = 8192
 MAX_EVENTS = MAX_ATTEMPTS * 3 + 128
 HEX = re.compile("[0-9a-f]{64}")
@@ -99,6 +101,11 @@ class Study:
         check(isinstance(self.manifest, str) and HEX.fullmatch(self.manifest))
         check(integer(self.cap, 1, HARD) and integer(self.count, 1, MAX_ATTEMPTS))
         check(integer(self.parallel, 1, 4) and integer(self.duration, 1, 7200))
+        if self.name == V15:
+            check(
+                (self.manifest, self.cap, self.count, self.parallel, self.duration)
+                == (V15_MANIFEST, 10_000_000, 32, 1, 600)
+            )
         if self.name == V14:
             check(
                 (self.manifest, self.cap, self.count, self.parallel, self.duration)
@@ -353,7 +360,7 @@ class Journal:
                     check(
                         integer(inputs, 1, 65_536) and integer(stats["output_tokens"], 0, 2**63 - 1)
                     )
-                    if spec.name == V14:
+                    if spec.name in (V14, V15):
                         check(
                             set(stats)
                             == {
@@ -429,7 +436,7 @@ class Journal:
 
     @property
     def diagnostic(self):
-        return self._active is not None and self._active.name == V14
+        return self._active is not None and self._active.name in (V14, V15)
 
     def reserve(self, req):
         with self._lock:

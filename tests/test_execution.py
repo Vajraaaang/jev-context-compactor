@@ -499,3 +499,44 @@ def test_diagnostic_does_not_emit_unknown_provider_strings():
     observed = inspect(req, replace(raw, body=json.dumps(obj).encode()))
     assert observed["usage_valid"] and observed["stage"] == "envelope"
     assert "sensitive" not in str(observed)
+
+
+def test_distribution_bins_are_constrained_and_precision_sensitive():
+    from research.execution.precision import feasible
+
+    assert feasible([0.66, 0.21, 0.09, 0.04], 0.52)
+    assert not feasible([0.66, 0.21, 0.09, 0.04], 0.60, residual=True)
+    assert not feasible([0.25, 0.25, 0.25, 0.20], 1.45)
+    assert not feasible([0.25, 0.25, 0.25, 0.25], 1.501)
+    assert feasible([1, 0, 0, 0], 0.02)  # Closed bins intersect exactly at 0.015.
+    assert not feasible([1, 0, 0, 0], 0.03)
+    assert not feasible([0, 0, 0, 1], 2.97)
+    for x in [True, float("nan"), float("inf"), 1.1, -0.01]:
+        assert not feasible([x, 0, 0, 0], 0)
+
+
+def test_diagnostic_refuses_corrupt_reports():
+    import copy
+    import json
+
+    from research.execution.v15 import acceptable, prepare
+    from research.provenance import DATA
+
+    observed = json.loads((DATA / "jev-v14-measured.json").read_bytes())["attempts"][0]["result"][
+        "diagnostic"
+    ]
+    assert acceptable(observed)
+    for key in ("keys_match", "usage_valid", "fields_match", "model_match"):
+        assert not acceptable(dict(observed, **{key: False}))
+    for k, v in (
+        ("score", None),
+        ("mass_error", 0.04),
+        ("mean_error", 0.06),
+        ("kind", False),
+        ("confidence", 2),
+    ):
+        data = copy.deepcopy(observed)
+        data["cells"][0][k] = v
+        assert not acceptable(data)
+    spec, reqs, _ = prepare()
+    assert len(reqs) == spec.count == len({j.binding(r)[0] for r in reqs})
