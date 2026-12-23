@@ -1,7 +1,7 @@
 {
   "scope": "Offline Jev-only development snapshot. No grant for inference, publication or benchmark integration. Historical evidence and source revisions remain separate.",
   "sha256": {
-    ".github/workflows/ci.yml": "sha256:4eb28bd941bef30106f3b1139ae92ec31851a632458cb9e780d15645f6b6c690",
+    ".github/workflows/ci.yml": "sha256:97c4a356b5490e139906840b1aef6ae76a2507109e106798e81c3531f7726f02",
     "AGENTS.md": "sha256:ad280597a97899f5f25b212dfd524568e8f4b00e2cc386e4d3b45ab39a5b93c2",
     "ARCHITECTURE.md": "sha256:84d7a13dc3e4837bc472e3f0cc286e05e2c113caf438de91827e5c2be9bcb875",
     "BENCHMARKS.md": "sha256:e26fe39f21a910bf80bdf64eed4c7c2a4ee4ea9d299b9c77366c5b631f5cf452",
