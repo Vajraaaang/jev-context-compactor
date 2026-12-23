@@ -51,6 +51,11 @@ def test_guard_detects_attempts_without_doing_io(tmp_path, signal):
     run(tmp_path, "-c", f"import sys; sys.audit({signal!r})", expected=91)
 
 
+def test_codex_preview_does_not_invoke_a_process(tmp_path):
+    out = run(tmp_path, str(ROOT / "examples/codex_stdin.py"))
+    assert b"Offline preview" in out and b"--ephemeral" in out
+
+
 def test_demo_and_evaluation_same_in_empty_environment(tmp_path):
     demo = cli(tmp_path, "demo").decode()
     assert "Synthetic" in demo and "Orra at 03:17 UTC" in demo and "clue is gone" in demo

@@ -54,6 +54,8 @@ class Selection:
 
     stdin: bytes
     schema: bytes
+    stdin_bytes: int
+    schema_bytes: int
     stdin_sha256: str
     schema_sha256: str
     before: int
@@ -78,13 +80,64 @@ class Selection:
     def omitted_ids(self) -> tuple[str, ...]:
         return tuple(d.id for d in self.audit if not d.retained)
 
+    def verify(
+        self,
+        history: Iterable[Block],
+        task: str,
+        *,
+        instructions: str = DEFAULT_INSTRUCTIONS,
+        tools: Mapping[str, object] | None = None,
+        measure: Measure = count_tokens,
+    ) -> None:
+        """Rebuild selected bytes from the originals and verify both payloads before use."""
+        head, tail = envelope(instructions, tools, task)
+        original = tuple(history)
+        if tuple(d.id for d in self.audit) != tuple(b.id for b in original):
+            raise ValueError("history or audit order changed")
+        decisions = {d.id: d for d in self.audit}
+        full: list[Group] = []
+        selected = []
+        for i, batch in enumerate(exchanges(original)):
+            group = Group(i, tuple(map(view, batch)))
+            full.append(group)
+            desired = tuple(decisions[b.id].retained for b in batch)
+            for b, kept in zip(batch, desired, strict=True):
+                d = decisions[b.id]
+                size = len(b.text.encode())
+                if d.source_bytes != size or d.group != group.id or gaps(size, kept) != d.gaps:
+                    raise ValueError("invalid audit provenance")
+            if desired == tuple(v.ranges for v in group.views):
+                selected.append(group)
+            elif group.protection or self.policy == "full":
+                raise ValueError("lost protected input")
+            elif any(desired):
+                for width in _WINDOW_WIDTHS:
+                    excerpt = group.excerpts(width)
+                    if desired == tuple(v.ranges for v in excerpt.views):
+                        selected.append(excerpt)
+                        break
+                else:
+                    raise ValueError("invalid excerpt or partial tool exchange")
+        schema_cost = _count(measure, SCHEMA.decode())
+        if (
+            self.schema != SCHEMA
+            or self.stdin != _wire(head, tail, selected).encode()
+            or self.stdin_bytes != len(self.stdin)
+            or self.schema_bytes != len(SCHEMA)
+            or sha256(self.stdin).hexdigest() != self.stdin_sha256
+            or sha256(SCHEMA).hexdigest() != self.schema_sha256
+            or self.before != _count(measure, _wire(head, tail, full)) + schema_cost
+            or self.after != _count(measure, self.stdin.decode()) + schema_cost
+            or self.counting_mode != (MODE if measure is count_tokens else "custom")
+            or self.after > self.budget
+        ):
+            raise ValueError("controlled input verification failed")
+
     def to_dict(self) -> dict[str, Any]:
         return {
             **asdict(self),
             "stdin": self.stdin.decode(),
             "schema": self.schema.decode(),
-            "stdin_bytes": len(self.stdin),
-            "schema_bytes": len(self.schema),
             "ids": self.ids,
             "omitted_ids": self.omitted_ids,
         }
@@ -240,6 +293,8 @@ async def compact(
     return Selection(
         stdin,
         SCHEMA,
+        len(stdin),
+        len(SCHEMA),
         sha256(stdin).hexdigest(),
         sha256(SCHEMA).hexdigest(),
         before,
