@@ -1,0 +1,25 @@
+domain	question	cause	disputed
+subtitle	Why did viewers see dialogue after each actor had finished speaking?	Caption timeline loaded with a positive offset.	The producer blamed a late delivery.
+parcel	How could the same box get charged twice at pickup?	Retry persisted after the first payment succeeded.	The invoice printer was blamed.
+shader	Why did every preview show the old shade after the artist changed it?	Renderer kept a cached material from yesterday.	The artist chose the wrong paint.
+mixer	Why did the voice become inaudible whenever a jingle played?	Music sidechain suppressed the narration track.	A guest leaned away from the microphone.
+seating	How could two customers show up holding identical chair assignments?	Concurrent checkouts both claimed the last vacancy.	Two guests exchanged tickets.
+search	Why did a newly listed book fail to appear in results?	Catalog index refresh was disabled last evening.	The author misspelled the title.
+appliance	Why was the food still cold after the timer sounded?	Heater relay opened before the cook cycle.	The serving plates sat in the refrigerator.
+labels	How did the names get cut off on the right side of the stickers?	Output used the narrow roll template.	A longer surname exceeded the limit.
+calendar	Why was the remote class empty when the teacher joined?	Invitation times were sent in the wrong zone.	The teacher skipped the first session.
+captions	Why did the screen display boxes instead of foreign letters?	Active font lacks Cyrillic glyphs.	A translator omitted the second paragraph.
+playback	Why did motion judder at regular intervals in the exported clip?	Encoder discarded every fifth frame.	The camera was mounted on a loose tripod.
+hydration	How could one garden bed remain dry while the rest were damp?	A kink stopped flow through the eastern hose.	The gardener canceled all watering.
+broadcast	What explains the audience seeing a frozen image but hearing the speaker?	Video worker stalled while audio continued.	The audience had turned off the projector.
+checkout	Why couldn't returning shoppers see what they had already chosen?	Cart records expired on browser restart.	The store removed discontinued items.
+photos	Why did portraits appear sideways on the website?	Image processor ignored orientation metadata.	The photographer rotated the camera.
+storage	Why were yesterday's changes absent when the document reopened?	Restore job replaced newer edits with a backup.	The editor closed the wrong window.
+venue	Why did the orchestra start without the expected announcement?	Stage manager skipped the introduction cue.	The announcer left the building.
+cleanup	How did a closed support request reappear in the active queue?	Importer replayed a stale ticket snapshot.	A manager asked to reopen the case.
+sorter	Why did mail for the coast get delivered inland?	Postal prefix table pointed to the wrong depot.	The driver missed an exit.
+fulfillment	What made the packing station show more units than physically present?	Stock counter ignored three damaged returns.	A buyer canceled the bulk order.
+transfers	Why did the destination file end in the middle of a sentence?	Copy job hit the size quota before completion.	The author wrote an unfinished draft.
+tablet	Why did a tap register on a button farther down the screen?	Touch calibration used outdated panel dimensions.	The user selected the wrong option.
+admission	Why were valid season passes refused at the gate?	Turnstile loaded only the daily ticket list.	The holders arrived on the wrong day.
+maps	Why did the suggested route send walkers through a closed park?	Path planner retained last summer's opening hours.	A visitor crossed by the wrong entrance.
