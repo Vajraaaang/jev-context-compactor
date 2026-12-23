@@ -383,9 +383,76 @@ def quality(small, points):
     return f.finish()
 
 
+def boundary(small, grid):
+    valid = [g for g in grid if "excluded" not in g]
+    sample = next(g for g in valid if (g["width"], g["offset"], g["side"]) == (128, 64, "left"))
+    joint = [sum(all(g[k]) for g in valid) for k in ("original", "proposal")]
+    target = [sum(g[k][0] for g in valid) for k in ("original", "proposal")]
+    n = len(valid)
+    f = Figure(
+        small,
+        545 if small else 345,
+        "Moving a window can lose a dependency",
+        f"In {n} placements, moving the window increased target hits from {target[0]} to {target[1]}. Joint coverage fell from {joint[0]} to {joint[1]}.",
+    )
+    m, r = f.m, f.right
+    f.text(m, 28, "V4   /   WINDOW PLACEMENT", 14, SUB, mono=True)
+    f.text(m, 63, "A match can cost a dependency", 19 if small else 26)
+    f.line(m, 81, r, 81)
+    end = r if small else 469
+    start = sample["fixed"][1][0]
+    stop = sample["moved"][1][1]
+
+    def x(i):
+        return m + (i - start) * (end - m) / (stop - start)
+
+    f.text(m, 111, "Dependency", 15)
+    f.text(x(sample["labels"][0][0] + 16), 111, "Target", 15, align="middle")
+    for a, b in sample["labels"]:
+        for pos in (x(a), x(b)):
+            for y in (120, 191):
+                f.line(pos, y, pos, y + 43, BASE, 1, "2 4")
+    for y, kind, label in [(131, "fixed", "Fixed"), (202, "moved", "Shifted")]:
+        s, e = sample[kind][1]
+        f.rect(m, y, end - m, 27, SURFACE)
+        f.rect(x(s), y, x(e) - x(s), 27, EDGE, BASE)
+        for a, b in sample["labels"]:
+            f.rect(x(a), y + 4, x(b) - x(a), 19, LOST)
+            left, right = max(a, s), min(b, e)
+            if left < right:
+                f.rect(x(left), y + 4, x(right) - x(left), 19, KEPT)
+        f.text(m, y + 47, label, 15)
+        f.text(end, y + 47, f"[{s}, {e})", 15, SUB, "end", True)
+    f.dot(m + 5, 279, KEPT, 5)
+    f.text(m + 17, 284, "Retained", 15, SUB)
+    f.dot(m + 117, 279, LOST, 5)
+    f.text(m + 129, 284, "Omitted", 15, SUB)
+    f.text(m, 311, "Middle window in source bytes", 15, SUB)
+    ox, oy = (m, 234) if small else (521, 0)
+    if small:
+        f.line(m, 330, r, 330)
+    else:
+        f.line(495, 102, 495, 318)
+    f.text(ox, oy + 124, f"Across {n} placements", 18)
+    for row, (title, values) in enumerate([("Target intact", target), ("Both intact", joint)]):
+        y = oy + 157 + 87 * row
+        f.text(ox, y, title, 15)
+        for j, name in enumerate(["Fixed", "Shifted"]):
+            q = y + 24 + j * 25
+            f.text(ox, q, name, 15, SUB)
+            length = r - ox - 113
+            f.rect(ox + 73, q - 10, length, 9, EDGE)
+            f.rect(
+                ox + 73, q - 10, length * values[j] / n, 9, KEPT if values[j] >= values[0] else LOST
+            )
+            f.text(r, q, values[j], 15, TEXT, "end", True)
+    return f.finish()
+
+
 async def generate():
     v1 = await report(recording())
     data = json.loads((DATA / "local-quality-v2.json").read_bytes())
+    grid = json.loads((DATA / "local-boundaries-v4.json").read_bytes())["grid"]
     original = {row["case"]: row for row in v1["cases"]}
     fixtures = {case.name: case for case in cases()}
     rows = [r for r in data["observations"] if r["level"] == "original"]
@@ -412,6 +479,7 @@ async def generate():
             ("retention", matrix(small, rows)),
             ("log-gap", log_gap(small, log, original["log-gap"]["policies"]["jev"], enhanced)),
             ("quality-v2", quality(small, data["points"])),
+            ("boundary", boundary(small, grid)),
         ):
             figures[f"{name}{version}.svg"] = figure
     return figures

@@ -115,7 +115,7 @@ def test_public_review_records_absence_of_execution():
             assert len(r["data_revision"]) == 40
 
 
-@pytest.mark.parametrize("key", ["history", "retention", "log-gap", "quality-v2"])
+@pytest.mark.parametrize("key", ["history", "retention", "log-gap", "quality-v2", "boundary"])
 @pytest.mark.parametrize("variant", ["", "-mobile"])
 def test_figures_are_self_contained_and_have_text_alternatives(key, variant):
     raw = (DATA / f"{key}{variant}.svg").read_text()
