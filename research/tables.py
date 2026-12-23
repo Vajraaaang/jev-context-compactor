@@ -369,6 +369,35 @@ def jev_tables():
             )
     yield "jev-pairs", costs
 
+    from .batch_cost import SERIES, SIZES
+    from .batch_cost import summarize as batch_summary
+
+    v13 = read("jev-batches-v13")
+    rows = []
+    for cap in SERIES:
+        data = batch_summary(v13["traces"][str(cap)])
+        if data != v13["summary"][str(cap)]:
+            raise ValueError("V13 summary changed")
+        for batch in SIZES:
+            cell = data[str(batch)]
+            cold = cell["cold"]["total"]
+            warm = cell["warm"]["total"]
+            rows.append(
+                row(
+                    cap,
+                    batch,
+                    cell["paired"],
+                    len(cell["failed"]),
+                    f"{cold[0]:,}",
+                    warm[0],
+                    f"{warm[2]:,}",
+                    f"{warm[3]:,}",
+                    f"{cell['warm']['maximum_nano'] / 1e9:.4f}",
+                    cell["first_stop"] or "—",
+                )
+            )
+    yield "jev-batches", rows
+
 
 def handoffs():
     records = read("jev-workflows-v11")

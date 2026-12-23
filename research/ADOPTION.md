@@ -38,6 +38,10 @@ print(f"{delta:.2%} or {delta * assignments:.0f} additional successes to break e
 
 That is a 0.40 percentage point gain. A 0.20 point improvement under these assumptions would still lose $100. The fixture-only scorer usage cannot supply a production price per successful task. Semantic scoring is worth considering only where **the relevant bytes were exposed**, a strong local baseline failed on independent examples, a controlled change corrected actual actions and the lower bound on incremental value exceeds cost. Gate scoring upstream for sensitive content. Record all uncertain liabilities. No authorization to use a scorer is implied.
 
+### The price of one more request
+
+In the [paged growth trace](JEV-RESULTS.md#when-larger-batches-cost-more), batches of four needed 36 more hypothetical sends than batches of eight but would expose 130,512 fewer local request tokens. That is about 3,625 local tokens per additional send. If billed token counts scaled by one common factor, multiply this threshold by that factor and the price per input token. Compare the result with the measured marginal cost of a physical send, including any extra waiting on the critical path. The scale factor, latency and downstream quality are unknown. The default lifetime budget would stop both traces. This arithmetic cannot choose a cheaper deployment.
+
 ## Five objections to adoption
 
 These are internal evaluation perspectives. No lab or buyer reviewed or endorsed the project.

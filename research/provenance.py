@@ -110,6 +110,12 @@ REPLAYS = (
         "jev-pages-v12.json",
         "4f067b6d13428a4fa5b06357b6141b4c5b2b99e2dade0a76030a8a2edd25b7bc",
     ),
+    (
+        "7193399f6a1da8680c001e7e6475f9d82e841d6a",
+        "batch_cost",
+        "jev-batches-v13.json",
+        "4f067b6d13428a4fa5b06357b6141b4c5b2b99e2dade0a76030a8a2edd25b7bc",
+    ),
 )
 
 # Record-producing code, then the commit which checked in its immutable output.
@@ -137,6 +143,10 @@ STUDIES = {
     "jev-pages-v12.json": (
         "3c46b5255fe699afd782a60aa354a72d919f63f5",
         "a51f0c23a5296aa6b75fe63b8076568303c75d7d",
+    ),
+    "jev-batches-v13.json": (
+        "7193399f6a1da8680c001e7e6475f9d82e841d6a",
+        "07f72c10cbb3e5e3537b0c04e9a7aba5906574c5",
     ),
 }
 
@@ -229,6 +239,7 @@ def compatibility():
         ("jev_pilot", "jev-pilot-v8.json", "library"),
         ("preflight", "jev-preflight-v9.json", "library"),
         ("page_pairs", "jev-pages-v12.json", "library"),
+        ("batch_cost", "jev-batches-v13.json", "library"),
     ):
         original = json.loads((DATA / name).read_bytes())
         fresh = json.loads(_offline(ROOT, f"research.{module}"))

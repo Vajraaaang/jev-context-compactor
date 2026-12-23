@@ -1,6 +1,6 @@
 # What the Jev-only transition changes
 
-**The evidence supports a faster planner and an earlier refusal for provably impossible handoffs. It does not establish that paying for Jev improves task completion.** All experiments here are local. V7 reuses the one historical scoring pass only at its exact original views. V8 is unsent. V9 and V10.2 never create scores. V11 exercises application code without inference. V12 tests two ways of joining pages and rejects both under the frozen criteria.
+**The evidence supports a faster planner and an earlier refusal for provably impossible handoffs. It does not establish that paying for Jev improves task completion.** All experiments here are local. V7 reuses the one historical scoring pass only at its exact original views. V8 is unsent. V9 and V10.2 never create scores. V11 exercises application code without inference. V12 tests two ways of joining pages and rejects both under the frozen criteria. V13 finds a case where larger batches increase incremental traffic.
 
 [Historical results](../BENCHMARKS.md) · [Operating costs](ADOPTION.md) · [Source review](FRONTIER.md) · [Public benchmark priorities](PUBLIC.md) · [Reproduction](#reproduction)
 
@@ -196,6 +196,37 @@ All 18 growth workers had identical plan, full output and audit traces. A hypoth
 - **Narrow** halves page width first. Feasibility rose to 396 of 432, with 36 unresolved separate-tool dependencies. Across the 12 plans counted once, requests grew from 34 to 64 and bytes from 317,297 to 494,036. Local request tokens rose from 110,617 to 155,604. The oracle considered 12,770 combinations. The enumeration runs only in the offline analysis.
 
 **Decision.** Neither design met the joint requirement of at least ten points at every cap, no regressions and at most 25% growth in both requests and bytes. At 1,600 tokens the current method selects much wider pages than at 896. More reader space can therefore leave little room for another page. Narrowing the view makes composition easier at the cost of more questions. Keep the production refusal. Do not infer that a real ranker could find the correct two pages among the alternatives.
+
+## When larger batches cost more
+
+**V13.** [Design](../evidence/jev-batches-v13-plan.json) · [Unsent traces](../evidence/jev-batches-v13.json) · [Accounting](batch_cost.py). This experiment checks the assumption that minimizing requests at each turn minimizes total traffic. The maximum of 16 questions is a research comparison only. Product plans allow one through eight. No response was generated or replayed.
+
+On the 96-step paged log trace, 16 reduced cold requests from 1,200 to 1,078 but increased projected physical attempts with reuse from 116 to 124. Local tokens sent on cache misses would rise by 13.0%. The request byte ceiling explains the reversal. At the fifth step, ten pages form batches of eight and two with the default. The first eight are reusable. At the larger ceiling, the ninth page joins the first batch but the tenth does not fit. Both bodies have changed. This split recurred on 11 non-switch steps. Some other turns required fewer requests, but not enough to offset the extra work.
+
+With short messages, the larger maximum saved two incremental requests while increasing local token exposure by 74.9%. With whole results under the wider reader cap, the wire limit made both configurations identical. **Keep the current maximum.** None of this proves that eight is universally optimal. Different shared states may elicit different scores.
+
+<!-- begin jev-batches -->
+
+| Cap | Max | Supported | Missing | Cold requests | Warm requests | Warm bytes | Warm local tokens | Reserve USD | First stop |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 280 | 1 | 34 | 0 | 577 | 64 | 31,640 | 7,104 | 0.1762 | — |
+| 280 | 4 | 34 | 0 | 154 | 36 | 46,257 | 9,930 | 0.0991 | — |
+| 280 | 8 | 34 | 0 | 83 | 31 | 68,943 | 14,621 | 0.0853 | — |
+| 280 | 16 | 34 | 0 | 47 | 29 | 121,677 | 25,579 | 0.0798 | — |
+| 1440 | 1 | 32 | 64 | 1,056 | 96 | 260,016 | 101,120 | 0.2642 | 17 |
+| 1440 | 4 | 96 | 0 | 2,352 | 152 | 1,353,592 | 529,840 | 0.4184 | 49 |
+| 1440 | 8 | 96 | 0 | 1,200 | 116 | 1,685,112 | 660,352 | 0.3193 | 53 |
+| 1440 | 16 | 96 | 0 | 1,078 | 124 | 1,905,418 | 746,527 | 0.3413 | 50 |
+| 4096 | 1 | 64 | 32 | 2,077 | 128 | 566,616 | 230,960 | 0.3523 | 33 |
+| 4096 | 4 | 96 | 0 | 1,198 | 114 | 1,384,404 | 566,644 | 0.3138 | 55 |
+| 4096 | 8 | 96 | 0 | 968 | 110 | 1,583,382 | 648,326 | 0.3028 | 58 |
+| 4096 | 16 | 96 | 0 | 968 | 110 | 1,583,382 | 648,326 | 0.3028 | 58 |
+
+<!-- end jev-batches -->
+
+The 280-token trace has 34 decisions, a changed task and a return. Each log trace has 96 decisions with a switch every 16. The warm scenario assumes every previous request succeeded, a session-local 64-entry LRU and completion in manifest order. Totals include **all supported prefixes**, even past the first stop under the default 64-attempt session limit. “First stop” is the first one-based step that would exceed that lifetime limit. The reservation column uses the higher price for 65,536 tokens per attempt across the entire hypothetical trace. This is a conservative exposure bound. Actual usage and cost are unavailable.
+
+Single-question plans exceed the 64-request **per-decision** limit after step 32 on paged logs and after step 64 on whole logs. Those missing decisions have no score or cost outcome. Never compare these partial totals to full traces. The raw record compares only common supported steps. Timing, actual cache reads, score quality and reader behavior are outside this experiment.
 
 ## Reproduction
 
