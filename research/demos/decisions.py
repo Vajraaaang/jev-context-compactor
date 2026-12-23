@@ -1,18 +1,9 @@
 """Shared instrumentation for local examples. No credentials or downstream action."""
 
-import asyncio
-import json
-
+from examples.decisions import show as show
+from examples.decisions import span as span
 from jev_compactor import BudgetError, EvidenceError
 from research.controls import compact, word_overlap
-
-
-def span(source, phrase):
-    raw, needle = source.text.encode(), phrase.encode()
-    if not needle or raw.count(needle) != 1:
-        raise ValueError("expected exactly one event in the source")
-    start = raw.index(needle)
-    return source.id, start, start + len(needle)
 
 
 async def compare(prefix, task, budget, required, *, instructions):
@@ -69,7 +60,3 @@ async def refuse(prefix, task, budget, instructions):
     except BudgetError as e:
         return dict(error="budget", required=e.required, budget=e.budget)
     raise RuntimeError("expected mandatory overflow")
-
-
-def show(run):
-    print(json.dumps(asyncio.run(run()), sort_keys=True, indent=2, ensure_ascii=False))
