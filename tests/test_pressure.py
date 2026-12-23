@@ -38,3 +38,24 @@ def test_missing_or_incomparable_cells_cannot_be_summarized():
         mutate(bad[0])
         with pytest.raises(ValueError):
             p.summarize(bad)
+
+
+def test_pressure_record_is_complete_and_versioned():
+    import json
+    from hashlib import sha256
+    from pathlib import Path
+
+    from research import pressure as p
+    from research.measure import fingerprint
+
+    data = json.loads((p.ROOT / "evidence/local-pressure-v3.json").read_bytes())
+    assert data["libraries"] == {"v2": p.PLAN["base_library_sha256"], "v3": fingerprint()}
+    assert data["revisions"] == {"v2": p.PLAN["base"], "v3": p.REVISION}
+    assert data["script_sha256"] == sha256(Path(p.__file__).read_bytes()).hexdigest()
+    assert data["summary"] == p.summarize(data["runs"])
+    for n in p.SIZES[1:]:
+        for mode, threshold in [("prepared-query", 0.8), ("prepared-recent", 1.1)]:
+            old, new = (
+                s["select_ms"][0] for s in data["summary"] if s["groups"] == n and s["mode"] == mode
+            )
+            assert new <= threshold * old
