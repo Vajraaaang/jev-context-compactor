@@ -1,0 +1,19 @@
+{
+  "study": "offline-v4-boundaries",
+  "base": "06dc46cb0bc4c046c5f0ad85d22677d0502cc1f7",
+  "context": "Exploratory after v3. The middle anchor cut through a matching line in four cases and the objective changes restored no IDs. Keep both results. Freeze implementation before observing this stress grid. No v1 or v2 changes.",
+  "resources": "One deterministic local pass per configuration, no stochastic sampling, training, provider, models, network or public inputs. No seeds. USD 0. Abort on failed verification or inconsistency, limit 5 minutes. Retain any interrupted output separately. Source and implementation fingerprints travel with results. Environment in the release manifest.",
+  "geometry": {
+    "null": "Moving the middle window to a nearby matching line offers no net increase in all-required coverage.",
+    "alternative": "A move improves joint coverage without losing a currently retained neighboring dependency.",
+    "widths": [64,128,256],
+    "offsets": [-128,-96,-64,-48,-32,-16,0,16,32,48,64,96,128],
+    "sources": "ASCII logs of 4096 bytes. A 32-byte matching line centered at the source midpoint plus the specified offset. A 12-byte dependency at the left or right inside edge of the baseline center window. Exclude and report direct text collisions before grading.",
+    "comparison": "Production query windows versus sliding only the middle range onto the matching line when the fourth window overlaps the middle range. Identical number of retained source bytes. Compare target, adjacent dependency and both retained, and paired joint wins, losses and ties by width. Do not infer rendered token costs. Exhaustive finite geometric sensitivity, no population interval or statistical independence. No runtime promotion if any adjacent dependency is lost."
+  },
+  "recovery": {
+    "null": "Repeated projection from only the previous selected records works as well as replay from source.",
+    "alternative": "An objective change requires material outside the previous selection.",
+    "design": "Rotate three unrelated short observations over all six orderings. Task order A, B, A. No new turns, one full record fits. Use the smallest common cap permitting any singleton at any task. Run actual overlap packing from a prepared source versus only previously retained whole blocks, with identical initial histories. Grade exact source identity. Report A-B-A successes, restored IDs, cumulative supplied tokens, adjacent exact byte prefixes and missed dependencies, including ties. Orderings are diagnostic variants of one constructed history, no inference."
+  }
+}
