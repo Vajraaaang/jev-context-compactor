@@ -71,6 +71,12 @@ def _choices(self, task, mode, limit=None):
 
 
 class ControlSelection(Selection):
+    _layouts = ("anchors", "query")
+
+    @property
+    def fallback_reason(self):
+        return "scorer_unavailable" if self.policy == "fallback" else None
+
     def _alternatives(self, group, task):
         return _choices(group, task, self.excerpts)
 
@@ -184,6 +190,8 @@ async def compact(
             else:
                 policy = "fallback"
 
+    if not weights:
+        eligible.reverse()  # Historical recency and unavailable-scorer controls only.
     return _finish(
         ctx,
         eligible,
@@ -193,5 +201,4 @@ async def compact(
         Coverage(candidate_count, requested, attempted, len(scores)),
         excerpts=excerpts,
         kind=ControlSelection,
-        fallback="scorer_unavailable" if policy == "fallback" else None,
     )

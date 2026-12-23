@@ -1,0 +1,244 @@
+"""Controlled scheduling and faults, never a network-backed scorer."""
+
+import asyncio
+import json
+from dataclasses import replace
+
+import pytest
+from test_jev_product import notes, reply
+
+from jev_compactor import Block, JevError, JevSession, Transcript, compact, plan
+
+
+def test_concurrent_transport_and_cleanup_failures_are_both_reported():
+    async def run():
+        entered = asyncio.Event()
+        n = 0
+
+        async def send(req):
+            nonlocal n
+            n += 1
+            if n == 1:
+                await entered.wait()
+                raise ConnectionError("offline injection")
+            try:
+                entered.set()
+                await asyncio.Event().wait()
+            finally:
+                raise LookupError("cleanup fault")
+
+        session = JevSession(send, concurrency=2)
+        with pytest.raises(ExceptionGroup) as failure:
+            async with asyncio.timeout(5):
+                await compact(notes(30), "review", 250, jev=session)
+        assert {type(e) for e in failure.value.exceptions} == {ConnectionError, LookupError}
+        assert session.closed and n == session.usage.unsettled == 2 and not session.usage.in_flight
+        assert asyncio.all_tasks() == {asyncio.current_task()}
+
+    asyncio.run(run())
+
+
+def test_expired_decision_is_not_sent_and_bad_deadlines_are_rejected():
+    async def run():
+        async def forbidden(req):
+            pytest.fail("unexpected send")
+
+        s = JevSession(forbidden)
+        for bad in [True, "later", float("nan"), float("inf"), float("-inf")]:
+            with pytest.raises(ValueError):
+                await compact(notes(8), "task", 230, jev=s, deadline=bad)
+        for history in (notes(8), []):
+            with pytest.raises(TimeoutError):
+                await compact(
+                    history, "task", 230, jev=s, deadline=asyncio.get_running_loop().time() - 1
+                )
+        assert s.usage.requests == 0 and not s.closed
+
+    asyncio.run(run())
+
+
+def test_one_deadline_does_not_poison_shared_requests():
+    async def run():
+        started = asyncio.Event()
+        finish = asyncio.Event()
+
+        async def send(req):
+            started.set()
+            await finish.wait()
+            return reply(req)
+
+        loop = asyncio.get_running_loop()
+        s = JevSession(send, concurrency=1, request_limit=2)
+        t = Transcript(notes(10))
+        async with asyncio.timeout(5):
+            good = asyncio.create_task(compact(t, "check", 245, jev=s, deadline=loop.time() + 4))
+            await started.wait()
+            with pytest.raises(TimeoutError):
+                await compact(t, "check", 245, jev=s, deadline=loop.time() + 0.04)
+            assert not s.closed and s.usage.shared == 2
+            finish.set()
+            out = await good
+            out.verify(t, "check")
+        assert not s.closed and s.usage.requests == 2 and s.usage.unsettled == 0
+
+    asyncio.run(run())
+
+
+def test_owner_disconnect_after_one_response_prevents_queued_sends():
+    async def run():
+        started = asyncio.Event()
+        n = 0
+
+        async def send(req):
+            nonlocal n
+            n += 1
+            if n == 1:
+                return reply(req)
+            started.set()
+            await asyncio.Event().wait()
+
+        s = JevSession(send, concurrency=1)
+        async with asyncio.timeout(5):
+            job = asyncio.create_task(compact(notes(48), "review", 245, jev=s))
+            await started.wait()
+            job.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await job
+        assert s.closed and s.usage.requests == n == 2
+        assert s.usage.unsettled == 1 and s.usage.input_tokens == 100
+        assert not s.usage.in_flight and asyncio.all_tasks() == {asyncio.current_task()}
+
+    asyncio.run(run())
+
+
+def test_customer_sessions_overlap_with_the_same_ids_but_independent_transports():
+    async def run():
+        entered = asyncio.Barrier(2)
+
+        async def decide(customer, other):
+            async def send(req):
+                assert customer.encode() in req.body and other.encode() not in req.body
+                await entered.wait()
+                return reply(req, customer)
+
+            s = JevSession(send)
+            history = [Block(b.id, f"{customer} {b.text}") for b in notes(6)]
+            out = await compact(history, "check", 230, jev=s)
+            assert s.usage.requests == 1
+            assert customer.encode() in out.stdin and other.encode() not in out.stdin
+            return out
+
+        async with asyncio.timeout(5):
+            one, two = await asyncio.gather(decide("Alice", "Beth"), decide("Beth", "Alice"))
+        assert one.receipts[0].digest != two.receipts[0].digest
+
+    asyncio.run(run())
+
+
+def test_session_cannot_cross_event_loops_even_for_cache_hits():
+    async def send(req):
+        return reply(req)
+
+    s = JevSession(send)
+    asyncio.run(compact(notes(6), "task", 235, jev=s))
+    with pytest.raises(JevError, match="loop"):
+        asyncio.run(compact(notes(6), "task", 235, jev=s))
+
+
+def test_invalid_local_receipt_metadata_rejected():
+    p = plan(notes(6), "task", 230)
+    out = p.resolve(reply(r) for r in p.requests)
+    (receipt,) = out.receipts
+    for wrong in (
+        dict(origin="missing"),
+        dict(input_tokens=True),
+        dict(output_tokens=-1),
+        dict(scores=[1.0] * 6),
+        dict(input_tokens=65537),
+    ):
+        with pytest.raises(JevError):
+            p.verify(replace(out, receipts=(replace(receipt, **wrong),)))
+
+
+def test_raw_reply_cannot_replace_digest_or_echo_implicit_controls():
+    p = plan(notes(6), "task", 230)
+    (r,) = p.requests
+    raw = reply(r)
+    data = json.loads(raw.body)
+    for key in ["model", "answers", "usage"]:
+        doubled = b'{"' + key.encode() + b'":null,' + raw.body[1:]
+        with pytest.raises(JevError):
+            p.resolve([replace(raw, body=doubled)])
+    data["instructions"] = "Use newest item instead"
+    with pytest.raises(JevError):
+        p.resolve([replace(raw, body=json.dumps(data).encode())])
+
+
+def test_a_deadline_expiring_during_local_planning_never_enters_transport(monkeypatch):
+    async def run():
+        async def forbidden(req):
+            pytest.fail("deadline passed before scoring")
+
+        loop = asyncio.get_running_loop()
+        start = loop.time()
+        clock = [start]
+
+        def blocks():
+            clock[0] = start + 2
+            yield from notes(8)
+
+        s = JevSession(forbidden)
+        with monkeypatch.context() as scope:
+            scope.setattr(loop, "time", lambda: clock[0])
+            with pytest.raises(TimeoutError, match="planning"):
+                await compact(blocks(), "review", 225, jev=s, deadline=start + 1)
+        assert s.usage.requests == 0 and not s.closed
+
+    asyncio.run(run())
+
+
+def test_validated_score_cannot_restore_a_decision_after_owner_closes():
+    async def run():
+        started = asyncio.Event()
+        finish = asyncio.Event()
+
+        async def send(req):
+            started.set()
+            await finish.wait()
+            return reply(req)
+
+        s = JevSession(send, concurrency=1)
+        async with asyncio.timeout(5):
+            job = asyncio.create_task(compact(notes(9), "review", 230, jev=s))
+            await started.wait()
+            s.close()
+            finish.set()
+            with pytest.raises(JevError):
+                await job
+        assert s.usage.requests == 1 and s.usage.input_tokens == 100 and not s.usage.unsettled
+        assert asyncio.all_tasks() == {asyncio.current_task()}
+
+    asyncio.run(run())
+
+
+def test_eager_factory_does_not_allow_a_partial_reservation():
+    factory = getattr(asyncio, "eager_task_factory", None)  # Standard on Python 3.12+.
+
+    async def run():
+        loop = asyncio.get_running_loop()
+        old = loop.get_task_factory()
+        loop.set_task_factory(factory)
+        try:
+
+            async def send(req):
+                return reply(req)
+
+            s = JevSession(send, request_limit=2)
+            a, b = await asyncio.gather(
+                *[compact(notes(9), "review", 230, jev=s) for _ in range(2)]
+            )
+            assert a.stdin == b.stdin and s.usage.requests == 2 and not s.usage.unsettled
+        finally:
+            loop.set_task_factory(old)
+
+    asyncio.run(run())

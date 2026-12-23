@@ -182,10 +182,14 @@ def validate(req: JevRequest, reply: JevReply) -> Receipt:
     )
 
 
+class _Closed(JevError):
+    """A sibling failed or the owner closed this session."""
+
+
 @dataclass(slots=True)
 class _Flight:
     task: asyncio.Task[Receipt]
-    waiters: int = 0
+    waiters: dict[asyncio.Task[object], float | None] = field(default_factory=dict)
 
 
 class JevSession:
@@ -241,7 +245,7 @@ class JevSession:
 
     def _check(self) -> None:
         if self._closed:
-            raise JevError("Jev session closed")
+            raise _Closed("Jev session closed")
         if self._loop is not None and self._loop is not asyncio.get_running_loop():
             raise JevError("Jev session belongs to a different loop")
 
@@ -250,6 +254,15 @@ class JevSession:
         await asyncio.sleep(0)
         async with self._slots:
             self._check()
+            # Even if the loop was blocked when a timer expired, never dispatch
+            # a queued request solely for cancelled or expired decisions.
+            now = asyncio.get_running_loop().time()
+            waiters = self._pending[req.digest].waiters
+            if not any(
+                not task.cancelling() and (expiry is None or expiry > now)
+                for task, expiry in waiters.items()
+            ):
+                raise TimeoutError("no active Jev decision before dispatch")
             self._reserved.remove(req.digest)
             self._usage = replace(
                 self._usage,
@@ -281,8 +294,13 @@ class JevSession:
                     self._cache.popitem(last=False)
             return result
 
-    async def _resolve(self, requests: tuple[JevRequest, ...]) -> tuple[Receipt, ...]:
+    async def _resolve(
+        self, requests: tuple[JevRequest, ...], deadline: float | None
+    ) -> tuple[Receipt, ...]:
         self._check()
+        caller = asyncio.current_task()
+        if caller is None:
+            raise JevError("Jev decisions require an asyncio task")
         if self._active >= 4:
             raise JevLimitError("four Jev decisions already active")
         missing = sum(
@@ -298,6 +316,7 @@ class JevSession:
         hits: dict[str, Receipt] = {}
         shared: set[str] = set()
         joined: dict[str, _Flight] = {}
+        failure: BaseException | None = None
         try:
             for req in requests:
                 key = req.digest
@@ -314,22 +333,26 @@ class JevSession:
                 else:
                     shared.add(key)
                     self._usage = replace(self._usage, shared=self._usage.shared + 1)
-                flight.waiters += 1
+                flight.waiters[caller] = deadline
                 joined[key] = flight
 
             if joined:
-                await asyncio.gather(*(asyncio.shield(f.task) for f in joined.values()))
+                async with asyncio.timeout_at(deadline):
+                    await asyncio.gather(*(asyncio.shield(f.task) for f in joined.values()))
             self._check()
             for key, flight in joined.items():
                 hits[key] = replace(
                     flight.task.result(), origin="shared" if key in shared else "sent"
                 )
             return tuple(hits[r.digest] for r in requests)
+        except BaseException as exc:
+            failure = exc
+            raise
         finally:
             self._active -= 1
             drain = []
             for key, flight in joined.items():
-                flight.waiters -= 1
+                del flight.waiters[caller]
                 if flight.waiters:
                     continue
                 del self._pending[key]
@@ -338,5 +361,18 @@ class JevSession:
                     self.close()
                     flight.task.cancel()
                 drain.append(flight.task)
-            if drain:
-                await asyncio.gather(*drain, return_exceptions=True)
+            if drain and failure is not None:
+                settled = await asyncio.gather(*drain, return_exceptions=True)
+                others = [
+                    err
+                    for err in settled
+                    if isinstance(err, BaseException)
+                    and err is not failure
+                    and not isinstance(err, (asyncio.CancelledError, _Closed))
+                ]
+                if others:
+                    if isinstance(failure, asyncio.CancelledError):
+                        raise failure from BaseExceptionGroup("Jev cleanup failed", others)
+                    raise BaseExceptionGroup(
+                        "concurrent Jev failures", [failure, *others]
+                    ) from None

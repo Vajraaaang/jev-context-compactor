@@ -1,5 +1,7 @@
 """A single deterministic decision plan shared by the async API and JSONL worker."""
 
+import asyncio
+import sys
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from hashlib import sha256
@@ -112,7 +114,6 @@ class JevPlan:
                 {},
                 "admissible",
                 Coverage(len(self._options), 0, 0, 0),
-                excerpts="pages",
             )
             if any(d.reason == "budget" for d in out.audit):
                 raise ValueError("non-monotone measure changed the admissible set")
@@ -139,7 +140,6 @@ class JevPlan:
             policy,
             Coverage(n, n, n, n),
             receipts=receipts,
-            excerpts="pages",
         )
 
 
@@ -313,13 +313,22 @@ async def compact(
     input_budget: int,
     *,
     jev: JevSession | None = None,
+    deadline: float | None = None,
     required_ranges: Iterable[Requirement] = (),
     batch_size: int = 8,
     measure: Measure = count_tokens,
     instructions: str = DEFAULT_INSTRUCTIONS,
     tools: Mapping[str, object] | None = None,
 ) -> Selection:
-    """Use only Jev for relevance decisions. A missing or failed score is a hard stop."""
+    """Use only Jev for relevance. An optional deadline uses the event loop's clock."""
+    if deadline is not None:
+        if (
+            type(deadline) not in (int, float)
+            or not -sys.float_info.max <= deadline <= sys.float_info.max
+        ):
+            raise ValueError("expected a finite event-loop deadline")
+        if asyncio.get_running_loop().time() >= deadline:
+            raise TimeoutError("decision deadline expired")
     if jev is not None and not isinstance(jev, JevSession):
         raise TypeError("jev must be a JevSession")
     prepared = plan(
@@ -332,6 +341,12 @@ async def compact(
         instructions=instructions,
         tools=tools,
     )
+    if deadline is not None and asyncio.get_running_loop().time() >= deadline:
+        raise TimeoutError("decision deadline expired during planning")
     if not prepared.requests or jev is None:
-        return prepared.resolve()
-    return prepared._select(await jev._resolve(prepared.requests))
+        out = prepared.resolve()
+    else:
+        out = prepared._select(await jev._resolve(prepared.requests, deadline))
+    if deadline is not None and asyncio.get_running_loop().time() >= deadline:
+        raise TimeoutError("decision deadline expired before handoff")
+    return out

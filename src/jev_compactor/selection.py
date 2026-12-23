@@ -4,14 +4,13 @@ import json
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import asdict, dataclass, field
 from hashlib import sha256
-from typing import Any, Literal
+from typing import Any, ClassVar
 
-from .jev import Receipt
+from .jev import JevError, Receipt
 from .protocol import DEFAULT_INSTRUCTIONS, SCHEMA, Block, envelope
 from .tokens import MODE, count_tokens
 from .views import _WIDTHS, EvidenceError, Group, Ranges, gaps, pages, snapshot
 
-Excerpts = Literal["anchors", "query", "pages"]
 Measure = Callable[[str], int]
 Requirement = tuple[str, int, int]
 
@@ -61,15 +60,14 @@ class Selection:
     policy: str
     coverage: Coverage
     audit: tuple[Decision, ...]
-    fallback_reason: str | None
-    excerpts: Excerpts = "anchors"
+    _layouts: ClassVar[tuple[str, ...]] = ("pages",)
+    excerpts: str = "pages"
     protection_sha256: str = ""
     receipts: tuple[Receipt, ...] = ()
 
     def _alternatives(self, group: Group, task: str) -> Iterator[Group]:
-        if self.excerpts == "pages":
-            for width in _WIDTHS:
-                yield from pages(group, width)
+        for width in _WIDTHS:
+            yield from pages(group, width)
 
     @property
     def blocks(self) -> tuple[dict[str, Any], ...]:
@@ -95,7 +93,7 @@ class Selection:
         required_ranges: Iterable[tuple[str, int, int]] = (),
     ) -> None:
         """Rebuild selected bytes from the originals and verify both payloads before use."""
-        if self.excerpts not in ("anchors", "query", "pages"):
+        if self.excerpts not in self._layouts:
             raise ValueError("unknown excerpt policy")
         head, tail = envelope(instructions, tools, task)
         full = snapshot(history)
@@ -127,6 +125,7 @@ class Selection:
         schema_cost = _count(measure, SCHEMA.decode())
         if (
             type(self.budget) is not int
+            or (self.before <= self.budget and len(selected) != len(full))
             or _protection(full) != self.protection_sha256
             or self.schema != SCHEMA
             or self.stdin != _wire(head, tail, selected).encode()
@@ -277,10 +276,9 @@ def _finish(
     policy: str,
     coverage: Coverage,
     *,
-    excerpts: Excerpts,
+    excerpts: str = "pages",
     kind: type[Selection] = Selection,
     receipts: tuple[Receipt, ...] = (),
-    fallback: str | None = None,
 ) -> Selection:
     head, tail, measure = ctx.head, ctx.tail, ctx.measure
     before, source_hash, input_budget = ctx.before, ctx.source_hash, ctx.budget
@@ -296,7 +294,11 @@ def _finish(
         for g in eligible:
             groups[g.index] = g
         used = ctx.minimum
-        for g in sorted(eligible, key=lambda g: (-weights.get(g.index, 0), -g.index, g.id)):
+        if policy == "jev" or weights:
+            if weights.keys() != {g.index for g in eligible}:
+                raise JevError("missing or unexpected group scores")
+            eligible = sorted(eligible, key=lambda g: (-weights[g.index], -g.index))
+        for g in eligible:
             new_cost = (
                 used + g.tokens
                 if measure is count_tokens
@@ -353,7 +355,6 @@ def _finish(
         policy,
         coverage,
         tuple(audit),
-        fallback,
         excerpts,
         _protection(groups),
         receipts,
