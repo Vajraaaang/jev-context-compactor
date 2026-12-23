@@ -1,0 +1,42 @@
+{
+  "study": "offline-v2",
+  "reference": "09e41c5d5d113c4a683f4ee6fb2b8e7c6c792ef3",
+  "scope": "Exploratory engineering checks on the same twelve public project fixtures only. Designed after v1 results. No public benchmark execution or model calls.",
+  "fixed_recording_sha256": "a6e5168b173081ff7bc088358a0b839d55d8835a5a217c5d78320813a303d8f9",
+  "fixed_manifest_sha256": "f234b5cae97e2976a7e9f41bd85cfa1f8ceb46864b99ae832149018d28ba64dc",
+  "families": {
+    "revision": ["correction"],
+    "position": ["early", "middle", "late"],
+    "task_switch": ["switch-hatch", "switch-radio"],
+    "parallel": ["parallel"],
+    "protection": ["protected"],
+    "distractor": ["injection"],
+    "log": ["log-center", "log-gap"],
+    "no_pressure": ["fits"]
+  },
+  "questions": [
+    "Does a local corpus-aware lexical baseline close the recorded Jev advantage?",
+    "Can a fourth task-matched byte window retain evidence missed by fixed anchors?",
+    "What do repeated decisions cost with and without reusable transcript preparation?"
+  ],
+  "selection": {
+    "caps": "Original budgets plus floor of 1/8, 1/4, 1/2, 3/4 and all optional tokens above each fixture's mandatory floor.",
+    "evidence": "All required source spans retained. Report clue counts and actual total input tokens. No answer generation.",
+    "controls": ["full history at native length", "strict complete-exchange token suffix", "greedy recency", "v1 word overlap", "local BM25"],
+    "ablation": "Recency, overlap and BM25 with and without one additional task-matched window per oversized optional result. Preserve all three anchors. No use of source labels in ranking or window placement.",
+    "bm25": "k1=1.2, b=0.75, positive log IDF. Unique casefolded Unicode query terms. Score candidate text and argument content without structural IDs. Rank by sibling maximum.",
+    "focus": "Highest distinct matching query term count in a source line, break ties by source order. No model, task-specific tokens or labels.",
+    "recorded_jev": "Original caps, original anchors and recorded scalar scores only. No rescoring, interpolation or transfer to different views.",
+    "uncertainty": "Leave out one source family at a time. Paired whole-family bootstrap with 10000 draws, seed 42 for nondegenerate original-budget contrasts. Descriptive only.",
+    "frontier": "Nondominance on all-clue case count and actual summed local tokens for the tested offline configurations, with tied points reported together."
+  },
+  "systems": {
+    "source": "Repeat the existing log-center call/result with fresh IDs. An engineering load test without new labels or tasks.",
+    "groups": [4, 16, 64, 256],
+    "cap": 4096,
+    "policy": "Default recency. No scoring. Count complete stdin plus schema. Require output identity against the reference.",
+    "measurement": "Separate processes. Report setup separately from warm compaction and verification. Use monotonic nanosecond timing and process peak RSS. Record raw measurements. No CI timing thresholds.",
+    "timing": {"processes_per_point": 3, "warmups": 3, "samples_per_process": 100, "percentiles": [50, 95, 99]},
+    "acceptance": "Keep default behavior byte-identical. Retain a prepared-history API only with at least a 2x reduction in warm median selection latency on both largest sizes. Report prep and memory costs. Drop failed prototypes."
+  }
+}
