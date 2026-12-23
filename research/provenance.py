@@ -96,6 +96,12 @@ def replay():
             "jev-pilot-v8.json",
             "fbfd5e6a38aece45f58366e59781fb2e0d73339d5dfcd99b3f49d720c2db3449",
         ),
+        (
+            "e332860cc3371c2d7e00e949646cc47aea0c9b78",
+            "preflight",
+            "jev-preflight-v9.json",
+            "f48b46b7390019ebcfb056e8b183f51c70cfedc1d193ae003de114a11e78aaa8",
+        ),
     ):
         if digest(source_files(revision)) != library:
             raise ValueError("unexpected historical implementation")
@@ -107,12 +113,15 @@ def replay():
             "evidence",
             "pilot/replay.py",
             "pilot/fixture_plan.py",
+            "uv.lock",
         )
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             with tarfile.open(fileobj=io.BytesIO(archive)) as tree:
                 for entry in tree:
-                    if entry.isfile() and entry.name.endswith((".py", ".json")):
+                    if entry.isfile() and (
+                        entry.name.endswith((".py", ".json")) or entry.name == "uv.lock"
+                    ):
                         path = root / entry.name
                         if not path.resolve().is_relative_to(root.resolve()):
                             raise ValueError("invalid project tree")
