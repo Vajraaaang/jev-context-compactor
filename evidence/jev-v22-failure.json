@@ -1,0 +1,7 @@
+{
+  "study": "jev-prefix-control-v22",
+  "implementation": "3a63a0ee0d80d18b3f311dbaebc3f78448cb8616",
+  "cause": "The V22 verifier looked for the source hash on the V21 reader mapping. It is recorded on the corresponding V20 assignment. KeyError on the first row before grading or exporting any outcome. No network call.",
+  "requests_sent": 0,
+  "graded": 0
+}
