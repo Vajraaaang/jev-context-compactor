@@ -1,0 +1,996 @@
+{
+  "debugging": {
+    "decisions": [
+      {
+        "after": 3156,
+        "before": 15516,
+        "budget": 3156,
+        "omitted": [
+          "ls",
+          "tree",
+          "cat",
+          "source",
+          "idea0",
+          "diff0",
+          "code0",
+          "run0",
+          "log0",
+          "result0",
+          "idea1",
+          "diff1",
+          "code1",
+          "result1",
+          "idea2",
+          "diff2",
+          "code2",
+          "run2",
+          "log2",
+          "result2",
+          "idea3",
+          "diff3",
+          "code3",
+          "run3",
+          "log3",
+          "result3"
+        ],
+        "policy": "mandatory",
+        "required": [
+          [
+            "log1",
+            1877,
+            1960
+          ]
+        ],
+        "retained": {
+          "contract": [
+            [
+              0,
+              59
+            ]
+          ],
+          "log1": [
+            [
+              0,
+              9056
+            ]
+          ],
+          "run1": [
+            [
+              0,
+              15
+            ]
+          ]
+        },
+        "schema": "4c5b455133be0e4962eafd455ad2f681f0f41903a7dcc7b206d2c1d23cb406ee",
+        "source": "4b0563a5539e223b0220e02d5bd67596de33acbe6b6446960f300fcd4c3fc0a3",
+        "stdin": "9cf1feebff16f4d23d08f02439c14cd77fe6929946d61497efcb9ce308f0e16f"
+      },
+      {
+        "after": 314,
+        "before": 15510,
+        "budget": 314,
+        "omitted": [
+          "ls",
+          "tree",
+          "cat",
+          "source",
+          "idea0",
+          "diff0",
+          "code0",
+          "run0",
+          "log0",
+          "result0",
+          "idea1",
+          "diff1",
+          "code1",
+          "run1",
+          "log1",
+          "result1",
+          "idea2",
+          "run2",
+          "log2",
+          "result2",
+          "idea3",
+          "diff3",
+          "code3",
+          "run3",
+          "log3"
+        ],
+        "policy": "mandatory",
+        "required": [
+          [
+            "code2",
+            42,
+            52
+          ],
+          [
+            "result3",
+            26,
+            36
+          ]
+        ],
+        "retained": {
+          "code2": [
+            [
+              0,
+              123
+            ]
+          ],
+          "contract": [
+            [
+              0,
+              59
+            ]
+          ],
+          "diff2": [
+            [
+              0,
+              27
+            ]
+          ],
+          "result3": [
+            [
+              0,
+              37
+            ]
+          ]
+        },
+        "schema": "4c5b455133be0e4962eafd455ad2f681f0f41903a7dcc7b206d2c1d23cb406ee",
+        "source": "b94f91e31cfea41245ff2c06c66b0333ee332ec2dd5df261cb4b7bdfafc28abb",
+        "stdin": "9be76e8bdf20a28e78f4317d9fcd6785ff55540d103d61fc1fef44840c103d45"
+      }
+    ],
+    "failures": [
+      2,
+      1,
+      0,
+      0
+    ],
+    "offline": true,
+    "overflow": {
+      "before": 15516,
+      "budget": 620,
+      "minimum": 3156,
+      "requests_sent": 0,
+      "required": [
+        [
+          "log1",
+          1877,
+          1960
+        ]
+      ],
+      "source": "4b0563a5539e223b0220e02d5bd67596de33acbe6b6446960f300fcd4c3fc0a3",
+      "status": "budget"
+    },
+    "pressure": {
+      "before": 15516,
+      "body_bytes": 92762,
+      "budget": 620,
+      "minimum": 220,
+      "questions": 66,
+      "requests": 9,
+      "requests_sent": 0,
+      "required": [
+        [
+          "log1",
+          1877,
+          1960
+        ]
+      ],
+      "source": "4b0563a5539e223b0220e02d5bd67596de33acbe6b6446960f300fcd4c3fc0a3",
+      "status": "jev_required"
+    },
+    "scenario": "debugging"
+  },
+  "incident": {
+    "checks": [
+      "partial refused",
+      "duplicate refused",
+      "batch committed",
+      "cancel drained",
+      "failure recorded"
+    ],
+    "decisions": [
+      {
+        "after": 19713,
+        "before": 20464,
+        "budget": 19713,
+        "omitted": [
+          "sample0",
+          "check0",
+          "sample1",
+          "check1",
+          "sample2",
+          "check2",
+          "sample3",
+          "check3",
+          "sample4",
+          "check4",
+          "sample5",
+          "check5",
+          "sample6",
+          "check6",
+          "sample7",
+          "check7",
+          "sample8",
+          "check8",
+          "sample9",
+          "check9",
+          "sample10",
+          "check10",
+          "sample11",
+          "check11",
+          "health",
+          "error"
+        ],
+        "policy": "mandatory",
+        "required": [
+          [
+            "events",
+            14130,
+            14220
+          ],
+          [
+            "events",
+            58694,
+            58751
+          ]
+        ],
+        "retained": {
+          "edge": [
+            [
+              0,
+              2
+            ]
+          ],
+          "edge_status": [
+            [
+              0,
+              52
+            ]
+          ],
+          "events": [
+            [
+              0,
+              64130
+            ]
+          ],
+          "ticket": [
+            [
+              0,
+              58
+            ]
+          ],
+          "trace": [
+            [
+              0,
+              14
+            ]
+          ]
+        },
+        "schema": "4c5b455133be0e4962eafd455ad2f681f0f41903a7dcc7b206d2c1d23cb406ee",
+        "source": "f4922bf64f3fdb5d9414f82c225bd42bda4c77ac8a4d8d2c766338e27fb6ab1e",
+        "stdin": "78ca8621aef5e5538ea580402744dc5c6ec35835c8439832396fbce99facf004"
+      },
+      {
+        "after": 377,
+        "before": 20576,
+        "budget": 377,
+        "omitted": [
+          "trace",
+          "edge",
+          "edge_status",
+          "events",
+          "sample0",
+          "check0",
+          "sample1",
+          "check1",
+          "sample2",
+          "check2",
+          "sample3",
+          "check3",
+          "sample4",
+          "check4",
+          "sample5",
+          "check5",
+          "sample6",
+          "check6",
+          "sample7",
+          "check7",
+          "sample8",
+          "check8",
+          "sample9",
+          "check9",
+          "sample10",
+          "check10",
+          "sample11",
+          "check11"
+        ],
+        "policy": "mandatory",
+        "required": [
+          [
+            "link",
+            49,
+            61
+          ],
+          [
+            "link",
+            140,
+            147
+          ],
+          [
+            "correction",
+            0,
+            8
+          ]
+        ],
+        "retained": {
+          "correction": [
+            [
+              0,
+              89
+            ]
+          ],
+          "correlate": [
+            [
+              0,
+              18
+            ]
+          ],
+          "error": [
+            [
+              0,
+              46
+            ]
+          ],
+          "health": [
+            [
+              0,
+              2
+            ]
+          ],
+          "link": [
+            [
+              0,
+              150
+            ]
+          ],
+          "ticket": [
+            [
+              0,
+              58
+            ]
+          ]
+        },
+        "schema": "4c5b455133be0e4962eafd455ad2f681f0f41903a7dcc7b206d2c1d23cb406ee",
+        "source": "af8b5609215aef18d0db6a8be936875edbc62186ef3cc0511840ece1dbdd7473",
+        "stdin": "cbe71ff8365635f3c7929cae27d28f92d4a8b4aedfee3ae1549273f6d55999aa"
+      }
+    ],
+    "joint": {
+      "before": 20464,
+      "budget": 690,
+      "requests_sent": 0,
+      "required": [
+        [
+          "events",
+          14130,
+          14220
+        ],
+        [
+          "events",
+          58694,
+          58751
+        ]
+      ],
+      "source": "f4922bf64f3fdb5d9414f82c225bd42bda4c77ac8a4d8d2c766338e27fb6ab1e",
+      "status": "evidence"
+    },
+    "offline": true,
+    "overflow": {
+      "before": 20464,
+      "budget": 690,
+      "minimum": 19713,
+      "requests_sent": 0,
+      "required": [],
+      "source": "f4922bf64f3fdb5d9414f82c225bd42bda4c77ac8a4d8d2c766338e27fb6ab1e",
+      "status": "budget"
+    },
+    "pressure": {
+      "before": 20464,
+      "body_bytes": 190720,
+      "budget": 690,
+      "minimum": 222,
+      "questions": 85,
+      "requests": 11,
+      "requests_sent": 0,
+      "required": [
+        [
+          "events",
+          14130,
+          14220
+        ]
+      ],
+      "source": "f4922bf64f3fdb5d9414f82c225bd42bda4c77ac8a4d8d2c766338e27fb6ab1e",
+      "status": "jev_required"
+    },
+    "scenario": "incident"
+  },
+  "researcher": {
+    "decisions": [
+      {
+        "after": 287,
+        "before": 1081,
+        "budget": 287,
+        "omitted": [
+          "idea",
+          "c2",
+          "r2",
+          "revision",
+          "index0",
+          "index1",
+          "index2",
+          "index3",
+          "index4",
+          "index5",
+          "index6",
+          "index7",
+          "index8",
+          "index9",
+          "index10",
+          "index11",
+          "index12",
+          "index13",
+          "index14",
+          "index15",
+          "index16",
+          "index17",
+          "index18",
+          "index19",
+          "index20",
+          "index21",
+          "index22",
+          "index23"
+        ],
+        "policy": "mandatory",
+        "required": [
+          [
+            "r1",
+            0,
+            91
+          ]
+        ],
+        "retained": {
+          "c1": [
+            [
+              0,
+              35
+            ]
+          ],
+          "open": [
+            [
+              0,
+              72
+            ]
+          ],
+          "r1": [
+            [
+              0,
+              91
+            ]
+          ]
+        },
+        "schema": "4c5b455133be0e4962eafd455ad2f681f0f41903a7dcc7b206d2c1d23cb406ee",
+        "source": "9937125fdd9583330fc147aefd0fe5f0cb7567e7539365715548c8f6499c3b60",
+        "stdin": "2216062bc5f181be389dc70db67ee66a6bc896d22302ab4d87e9c44bc5098255"
+      },
+      {
+        "after": 285,
+        "before": 1078,
+        "budget": 285,
+        "omitted": [
+          "c1",
+          "r1",
+          "idea",
+          "revision",
+          "index0",
+          "index1",
+          "index2",
+          "index3",
+          "index4",
+          "index5",
+          "index6",
+          "index7",
+          "index8",
+          "index9",
+          "index10",
+          "index11",
+          "index12",
+          "index13",
+          "index14",
+          "index15",
+          "index16",
+          "index17",
+          "index18",
+          "index19",
+          "index20",
+          "index21",
+          "index22",
+          "index23"
+        ],
+        "policy": "mandatory",
+        "required": [
+          [
+            "r2",
+            0,
+            115
+          ]
+        ],
+        "retained": {
+          "c2": [
+            [
+              0,
+              38
+            ]
+          ],
+          "open": [
+            [
+              0,
+              72
+            ]
+          ],
+          "r2": [
+            [
+              0,
+              115
+            ]
+          ]
+        },
+        "schema": "4c5b455133be0e4962eafd455ad2f681f0f41903a7dcc7b206d2c1d23cb406ee",
+        "source": "30717cfe3a33623b113590a4a0e17601044a33fec13ce38eef126c48dadaae3a",
+        "stdin": "d80f1d3a2b862348c81bad56ba33d3225b6e5af1474c1b9e686bdc0e749deedd"
+      },
+      {
+        "after": 287,
+        "before": 1081,
+        "budget": 287,
+        "omitted": [
+          "idea",
+          "c2",
+          "r2",
+          "revision",
+          "index0",
+          "index1",
+          "index2",
+          "index3",
+          "index4",
+          "index5",
+          "index6",
+          "index7",
+          "index8",
+          "index9",
+          "index10",
+          "index11",
+          "index12",
+          "index13",
+          "index14",
+          "index15",
+          "index16",
+          "index17",
+          "index18",
+          "index19",
+          "index20",
+          "index21",
+          "index22",
+          "index23"
+        ],
+        "policy": "mandatory",
+        "required": [
+          [
+            "r1",
+            0,
+            91
+          ]
+        ],
+        "retained": {
+          "c1": [
+            [
+              0,
+              35
+            ]
+          ],
+          "open": [
+            [
+              0,
+              72
+            ]
+          ],
+          "r1": [
+            [
+              0,
+              91
+            ]
+          ]
+        },
+        "schema": "4c5b455133be0e4962eafd455ad2f681f0f41903a7dcc7b206d2c1d23cb406ee",
+        "source": "9937125fdd9583330fc147aefd0fe5f0cb7567e7539365715548c8f6499c3b60",
+        "stdin": "2216062bc5f181be389dc70db67ee66a6bc896d22302ab4d87e9c44bc5098255"
+      },
+      {
+        "after": 384,
+        "before": 1077,
+        "budget": 384,
+        "omitted": [
+          "idea",
+          "index0",
+          "index1",
+          "index2",
+          "index3",
+          "index4",
+          "index5",
+          "index6",
+          "index7",
+          "index8",
+          "index9",
+          "index10",
+          "index11",
+          "index12",
+          "index13",
+          "index14",
+          "index15",
+          "index16",
+          "index17",
+          "index18",
+          "index19",
+          "index20",
+          "index21",
+          "index22",
+          "index23"
+        ],
+        "policy": "mandatory",
+        "required": [
+          [
+            "r1",
+            0,
+            91
+          ],
+          [
+            "r2",
+            0,
+            115
+          ],
+          [
+            "revision",
+            0,
+            85
+          ]
+        ],
+        "retained": {
+          "c1": [
+            [
+              0,
+              35
+            ]
+          ],
+          "c2": [
+            [
+              0,
+              38
+            ]
+          ],
+          "open": [
+            [
+              0,
+              72
+            ]
+          ],
+          "r1": [
+            [
+              0,
+              91
+            ]
+          ],
+          "r2": [
+            [
+              0,
+              115
+            ]
+          ],
+          "revision": [
+            [
+              0,
+              85
+            ]
+          ]
+        },
+        "schema": "4c5b455133be0e4962eafd455ad2f681f0f41903a7dcc7b206d2c1d23cb406ee",
+        "source": "64a6d0181fc7398635af3f38d59db5b3ec56dbd7850c9adfebdb0e60f12b51fd",
+        "stdin": "0e78a3cdadb7befccf61777ebf7fca2a41816484db3eb8dc42abe56fb3bf15d4"
+      }
+    ],
+    "offline": true,
+    "overflow": {
+      "before": 1081,
+      "budget": 300,
+      "minimum": 388,
+      "requests_sent": 0,
+      "required": [],
+      "source": "9937125fdd9583330fc147aefd0fe5f0cb7567e7539365715548c8f6499c3b60",
+      "status": "budget"
+    },
+    "pressure": {
+      "before": 1081,
+      "body_bytes": 13638,
+      "budget": 365,
+      "minimum": 216,
+      "questions": 28,
+      "requests": 4,
+      "requests_sent": 0,
+      "required": [
+        [
+          "r1",
+          0,
+          91
+        ]
+      ],
+      "source": "9937125fdd9583330fc147aefd0fe5f0cb7567e7539365715548c8f6499c3b60",
+      "status": "jev_required"
+    },
+    "scenario": "researcher",
+    "source_hashes": {
+      "local-boundaries-v4.json": "a634bce536218b9730b2b61c41763b3f634dc3f17bb9603fb64798a2a5504ba6",
+      "local-quality-v3.json": "200e589ff07f2b5667f3aaa94fc6517019aab7435d001bbba1e0ff66760e89bd"
+    }
+  },
+  "support": {
+    "decisions": [
+      {
+        "after": 306,
+        "before": 760,
+        "budget": 306,
+        "omitted": [
+          "order",
+          "order-info",
+          "poll0",
+          "status0",
+          "poll1",
+          "status1",
+          "poll2",
+          "status2",
+          "poll3",
+          "status3",
+          "poll4",
+          "status4",
+          "poll5",
+          "status5",
+          "poll6",
+          "status6",
+          "poll7",
+          "status7",
+          "article",
+          "content"
+        ],
+        "policy": "mandatory",
+        "required": [
+          [
+            "ask",
+            31,
+            42
+          ],
+          [
+            "promise",
+            33,
+            39
+          ],
+          [
+            "amend",
+            48,
+            64
+          ],
+          [
+            "state",
+            8,
+            24
+          ]
+        ],
+        "retained": {
+          "amend": [
+            [
+              0,
+              64
+            ]
+          ],
+          "ask": [
+            [
+              0,
+              43
+            ]
+          ],
+          "case": [
+            [
+              0,
+              2
+            ]
+          ],
+          "promise": [
+            [
+              0,
+              40
+            ]
+          ],
+          "state": [
+            [
+              0,
+              42
+            ]
+          ]
+        },
+        "schema": "4c5b455133be0e4962eafd455ad2f681f0f41903a7dcc7b206d2c1d23cb406ee",
+        "source": "a717864d032123de97367c574ed0c2c44540d7457d23db3a258c2d1d274ce1f6",
+        "stdin": "d8eb81dff60db9457686f1371ff6c73e8dc6efa11b3814dd2eb026e5b5d56cdf"
+      },
+      {
+        "after": 306,
+        "before": 760,
+        "budget": 306,
+        "omitted": [
+          "order",
+          "order-info",
+          "poll0",
+          "status0",
+          "poll1",
+          "status1",
+          "poll2",
+          "status2",
+          "poll3",
+          "status3",
+          "poll4",
+          "status4",
+          "poll5",
+          "status5",
+          "poll6",
+          "status6",
+          "poll7",
+          "status7",
+          "article",
+          "content"
+        ],
+        "policy": "mandatory",
+        "required": [
+          [
+            "ask",
+            31,
+            42
+          ],
+          [
+            "promise",
+            33,
+            39
+          ],
+          [
+            "amend",
+            48,
+            67
+          ],
+          [
+            "state",
+            8,
+            24
+          ]
+        ],
+        "retained": {
+          "amend": [
+            [
+              0,
+              67
+            ]
+          ],
+          "ask": [
+            [
+              0,
+              43
+            ]
+          ],
+          "case": [
+            [
+              0,
+              2
+            ]
+          ],
+          "promise": [
+            [
+              0,
+              40
+            ]
+          ],
+          "state": [
+            [
+              0,
+              42
+            ]
+          ]
+        },
+        "schema": "4c5b455133be0e4962eafd455ad2f681f0f41903a7dcc7b206d2c1d23cb406ee",
+        "source": "12940379f2b35bd6fd32ef22fa6109de9ec2301d1813ebdda9d989a2f1112d92",
+        "stdin": "6978f57d5ca16d06cfc0c3a5d342cd5d1a33232d82cffe510e5777b18f89bd25"
+      }
+    ],
+    "disposition": "human review",
+    "offline": true,
+    "other_overflow": {
+      "before": 760,
+      "budget": 250,
+      "minimum": 306,
+      "requests_sent": 0,
+      "required": [],
+      "source": "12940379f2b35bd6fd32ef22fa6109de9ec2301d1813ebdda9d989a2f1112d92",
+      "status": "budget"
+    },
+    "other_pressure": {
+      "before": 691,
+      "body_bytes": 5564,
+      "budget": 390,
+      "minimum": 237,
+      "questions": 10,
+      "requests": 2,
+      "requests_sent": 0,
+      "required": [
+        [
+          "ask",
+          31,
+          42
+        ],
+        [
+          "promise",
+          33,
+          39
+        ]
+      ],
+      "source": "0c63f2336a8e79ec483c4ac4a2fbb597e9260fc8c83ea51a0876201cc9a3dd90",
+      "status": "jev_required"
+    },
+    "overflow": {
+      "before": 760,
+      "budget": 250,
+      "minimum": 306,
+      "requests_sent": 0,
+      "required": [],
+      "source": "a717864d032123de97367c574ed0c2c44540d7457d23db3a258c2d1d274ce1f6",
+      "status": "budget"
+    },
+    "pressure": {
+      "before": 691,
+      "body_bytes": 5564,
+      "budget": 390,
+      "minimum": 237,
+      "questions": 10,
+      "requests": 2,
+      "requests_sent": 0,
+      "required": [
+        [
+          "ask",
+          31,
+          42
+        ],
+        [
+          "promise",
+          33,
+          39
+        ]
+      ],
+      "source": "a15b0092a5bf623544c81e472086db9400a27a8357cf045c9482301683a21852",
+      "status": "jev_required"
+    },
+    "rejected": [
+      [
+        "duplicate",
+        "stale"
+      ],
+      [
+        "duplicate",
+        "stale"
+      ]
+    ],
+    "scenario": "support"
+  }
+}
