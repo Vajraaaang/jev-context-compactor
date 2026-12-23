@@ -13,6 +13,7 @@ from jev_compactor import JevError, JevReply
 from jev_compactor.jev import MODEL, validate
 from jev_compactor.protocol import load_object
 
+from .choice import metrics as choice_metrics
 from .diagnostic import inspect
 from .journal import Stop, binding, check, integer
 
@@ -116,8 +117,12 @@ class Sender:
         diagnostic = await self._send(req)
         return diagnostic if observe else None
 
+    async def read_choice(self, req):
+        check(self._journal.choice)
+        await self._send(req)
+
     async def __call__(self, req):
-        check(not self._journal.diagnostic)
+        check(not self._journal.diagnostic and not self._journal.choice)
         return await self._send(req)
 
     async def _send(self, req):
@@ -239,6 +244,8 @@ class Sender:
                     stage = "invalid_usage"
                     check(diagnostic["model_match"] and diagnostic["usage_valid"])
                     result = dict(diagnostic=diagnostic, **load_object(payload.decode())["usage"])
+                elif self._journal.choice:
+                    result = choice_metrics(req, reply)
                 else:
                     result = metrics(req, reply)
                 stage = "deadline"

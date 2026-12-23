@@ -14,6 +14,7 @@ from pathlib import Path
 from jev_compactor.jev import MAX_BYTES, JevRequest
 from jev_compactor.protocol import dumps, load_object
 
+from .choice import verify_choice
 from .records import measured_reply
 
 RATE = 21  # nanodollars per input token
@@ -29,6 +30,8 @@ V14 = "jev-contract-v14"
 V14_MANIFEST = "d3d826dcb2bcb00a324ce9ec10c75502b7bd95ccbc25e1e67ea2659f87defdae"
 V15 = "jev-precision-v15"
 V15_MANIFEST = "04512afdc6cc8365502bcba1668d184d2d269a62c1cf094054ef27ef83cf37a8"
+V20 = "jev-packets-v20"
+V21 = "jev-actions-v21"
 V17 = "jev-wire-v17"
 V17_MANIFEST = "845cf5a5bf773d223e0bd8e0753ce30980a2da06f63bc9515ed31c064754f247"
 MAX_LINE = 8192
@@ -124,6 +127,22 @@ class Study:
                     4,
                     1200,
                 )
+            )
+        if self.name == V20:
+            check(
+                (self.manifest, self.cap, self.count, self.parallel, self.duration)
+                == (
+                    "4867f50fd4de7837cec2166c5733dd2e2e778687db9a29874aa19d145d52a5f5",
+                    50_000_000,
+                    128,
+                    4,
+                    900,
+                )
+            )
+        if self.name == V21:
+            check(
+                self.count <= 768
+                and (self.cap, self.parallel, self.duration) == (80_000_000, 4, 1200)
             )
         if self.name == V17:
             check(
@@ -451,6 +470,9 @@ class Journal:
                             stats["diagnostic"]["model_match"]
                             and stats["diagnostic"]["usage_valid"]
                         )
+                    elif spec.name == V21:
+                        check(row["count"] == 1 and len(stats["answers"]) == 1)
+                        verify_choice(stats["answers"][0])
                     else:
                         measured_reply(row["digest"], row["count"], stats)
                     amount = inputs * self.grant.rate
@@ -522,6 +544,10 @@ class Journal:
     @property
     def diagnostic(self):
         return self._active is not None and self._active.name in (V14, V15, V17)
+
+    @property
+    def choice(self):
+        return self._active is not None and self._active.name == V21
 
     def reserve(self, req):
         with self._lock:

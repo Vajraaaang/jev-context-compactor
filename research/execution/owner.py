@@ -7,7 +7,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import AsyncExitStack
 
-from .journal import MAX_CHARGE, V8, V17, check
+from .journal import MAX_CHARGE, V8, V17, V20, V21, check
 from .transport import Sender, transport
 
 
@@ -37,6 +37,13 @@ async def collect(owner, spec, requests, execute, credential):
                 ThreadPoolExecutor(max_workers=1, thread_name_prefix="durable")
             )
             channels = {"inline": await channel(4, True), "worker": await channel(4, True, writer)}
+        elif spec.name in (V20, V21):
+            if spec.name == V21:
+                check(owner.studies.get(V20, {}).get("complete"), "incomplete packet stage")
+            writer = stack.enter_context(
+                ThreadPoolExecutor(max_workers=1, thread_name_prefix="durable")
+            )
+            channels = {"default": await channel(spec.parallel, True, writer)}
         else:
             channels = {"default": await channel(spec.parallel, True)}
         owner.start(spec, requests)
