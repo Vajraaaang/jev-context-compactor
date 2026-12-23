@@ -1,0 +1,430 @@
+"""Graphite figures from verified local records. Standard-library SVG, no remote assets."""
+
+import argparse
+import asyncio
+import json
+from base64 import b64encode
+from html import escape
+from pathlib import Path
+
+from jev_compactor import compact, word_overlap
+from jev_compactor.fixtures import LABELS, cases
+from pilot.replay import recording, report
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / "evidence"
+BG, SURFACE, EDGE = "#0D0E10", "#16171A", "#2B2D31"
+TEXT, SUB, KEPT, LOST, BASE = "#F2F2F3", "#989CA5", "#86EFCA", "#E8A87C", "#737780"
+
+
+def font(name):
+    return b64encode((ROOT / f"research/fonts/{name}.woff2").read_bytes()).decode()
+
+
+class Figure:
+    def __init__(self, small, height, title, desc):
+        self.small = small
+        self.w = 360 if small else 840
+        self.m = 17 if small else 28
+        self.right = self.w - self.m
+        self.svg = [
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.w}" height="{height}" viewBox="0 0 {self.w} {height}" role="img" aria-labelledby="title description">',
+            f'<title id="title">{escape(title)}</title><desc id="description">{escape(desc)}</desc>',
+            "<metadata>Geist subsets. Copyright 2024 The Geist Project Authors. SIL Open Font License 1.1. See research/fonts/OFL.txt.</metadata>",
+            "<style>",
+            "@font-face{font-family:GraphiteSans;src:url(data:font/woff2;base64,"
+            + font("sans")
+            + ') format("woff2");font-weight:500}',
+            "@font-face{font-family:GraphiteMono;src:url(data:font/woff2;base64,"
+            + font("mono")
+            + ') format("woff2");font-weight:400}',
+            'text{font-family:GraphiteSans,"Geist Sans",Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-weight:500;font-variant-numeric:tabular-nums}',
+            '.n{font-family:GraphiteMono,"Geist Mono",ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;font-weight:400}',
+            "</style>",
+        ]
+        self.rect(0, 0, self.w, height, BG)
+
+    def text(self, x, y, label, size=15, color=TEXT, align="start", mono=False):
+        size = max(size, 15 if self.small else 14)
+        css = ' class="n"' if mono else ""
+        self.svg.append(
+            f'<text x="{x:g}" y="{y:g}" font-size="{size}" fill="{color}" text-anchor="{align}"{css}>{escape(str(label))}</text>'
+        )
+
+    def line(self, x, y, a, b, color=EDGE, width=1, dash=""):
+        style = f' stroke-dasharray="{dash}"' if dash else ""
+        self.svg.append(
+            f'<path d="M{x:g} {y:g}L{a:g} {b:g}" stroke="{color}" stroke-width="{width}" fill="none"{style}/>'
+        )
+
+    def rect(self, x, y, w, h, fill, stroke="none", sw=1):
+        self.svg.append(
+            f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" fill="{fill}" stroke="{stroke}" stroke-width="{sw}"/>'
+        )
+
+    def dot(self, x, y, c, r=3):
+        self.svg.append(f'<circle cx="{x:g}" cy="{y:g}" r="{r:g}" fill="{c}" stroke="{BG}"/>')
+
+    def mark(self, x, y, hit):
+        if hit:
+            self.line(x - 5, y, x - 1, y + 4, BG, 2)
+            self.line(x - 1, y + 4, x + 6, y - 4, BG, 2)
+        else:
+            self.line(x - 4, y - 4, x + 4, y + 4, LOST, 1.8)
+            self.line(x - 4, y + 4, x + 4, y - 4, LOST, 1.8)
+
+    def finish(self):
+        return "\n".join([*self.svg, "</svg>", ""])
+
+
+def history(small, case, row):
+    """One equal column per source block. All picks come from the v1 replay."""
+    source, code = LABELS[case.name][0]
+    blocks = [b.id for b in case.history]
+    pos = blocks.index(source) + 1
+    f = Figure(
+        small,
+        340 if small else 318,
+        case.task,
+        f"{code} is in block {pos} of {len(blocks)}. Recency keeps the last note. Recorded Jev keeps the code.",
+    )
+    m, r = f.m, f.right
+    f.text(
+        m,
+        29,
+        "INTERNAL  /  MIDDLE" if small else "INTERNAL FIXTURE   /   MIDDLE     ·     RECORDED JEV",
+        13,
+        SUB,
+        mono=True,
+    )
+    f.text(r, 29, f"CAP {row['cap']} TOKENS", 13, TEXT, "end", True)
+    f.text(m, 62 if small else 67, case.task, 18 if small else 26)
+    f.line(m, 79 if small else 89, r, 79 if small else 89)
+    left = m if small else 163
+    end = r if small else 698
+    gap = 4 if small else 6
+    width = (end - left + gap) / len(blocks) - gap
+    if not small:
+        f.text(m, 117, "History", 14, SUB)
+        f.text(r, 117, "Tokens", 14, SUB, "end")
+        for i in range(len(blocks)):
+            f.text(
+                left + i * (width + gap) + width / 2,
+                117,
+                f"{i + 1:02}",
+                14,
+                KEPT if i + 1 == pos else SUB,
+                "middle",
+                True,
+            )
+    for j, (name, key) in enumerate(
+        [("Original", None), ("Recency", "recency"), ("Jev 1.16.0", "jev")]
+    ):
+        result = row["policies"].get(key)
+        selected = blocks if result is None else result["selection"]
+        amount = row["before"] if result is None else result["after"]
+        y = 117 + j * 64 if small else 132 + j * 43
+        baseline = y - 9 if small else y + 20
+        f.text(m, baseline, name, 15 if small else 17)
+        f.text(
+            r,
+            baseline,
+            str(amount) + (" tokens" if small else ""),
+            14 if small else 17,
+            TEXT,
+            "end",
+            True,
+        )
+        h = 23 if small else 28
+        for i, block in enumerate(blocks):
+            x = left + i * (width + gap)
+            active = block in selected
+            if block == source:
+                f.rect(x, y, width, h, KEPT if active else SURFACE, "none" if active else LOST, 1.7)
+                if j == 0 and small:
+                    f.text(x + width / 2, y + 16, f"{pos:02}", 13, BG, "middle", True)
+                else:
+                    f.mark(x + width / 2, y + h / 2, active)
+            elif active:
+                f.rect(x, y, width, h, SURFACE if j == 0 and small else BASE, BASE)
+                if j == 0 and small:
+                    f.text(x + width / 2, y + 16, f"{i + 1:02}", 13, SUB, "middle", True)
+            else:
+                f.rect(x, y, width, h, SURFACE, EDGE)
+    f.line(m, 284 if small else 263, r, 284 if small else 263)
+    y = 316 if small else 296
+    f.text(
+        m,
+        y,
+        "Recency missed it" if small else f"Recency lost block {pos:02}",
+        15 if small else 17,
+        LOST,
+    )
+    f.text(
+        r,
+        y,
+        f"Jev kept {code}" if small else f"Jev kept block {pos:02}   /   {code}",
+        15 if small else 17,
+        KEPT,
+        "end",
+    )
+    return f.finish()
+
+
+def matrix(small, rows):
+    f = Figure(
+        small,
+        512 if small else 535,
+        "Matched-budget evidence retention",
+        "One mark per method and case. A filled check means every clue remained. A crossed outline means at least one was lost.",
+    )
+    m, r = f.m, f.right
+    f.text(m, 28, "INTERNAL   /   ORIGINAL CAPS", 13, SUB, mono=True)
+    f.text(m, 59, "Which inputs kept every clue?", 19 if small else 24)
+    columns = [146, 201, 255, 316] if small else [287, 435, 575, 737]
+    methods = ["recency", "overlap", "jev-recorded", "overlap+query"]
+    titles = (
+        ["Recent", "Words", "Jev", "Words+"]
+        if small
+        else ["Recency", "Word overlap", "Jev 1.16.0", "Words + query"]
+    )
+    split = 282 if small else 655
+    f.line(split, 78, split, 445 if small else 467)
+    f.text(
+        columns[1],
+        91,
+        "v1 · fixed windows" if small else "v1   /   Fixed windows · recorded Jev",
+        13 if small else 15,
+        SUB,
+        "middle",
+    )
+    f.text(columns[-1], 91, "v2" if small else "v2 · local", 13 if small else 15, SUB, "middle")
+    for x, label in zip(columns, titles, strict=True):
+        f.text(x, 116, label, 13 if small else 16, TEXT, "middle")
+    f.text(m, 116, "Case", 13 if small else 16, SUB)
+    y = 143
+    totals = [0] * len(methods)
+    for row in rows:
+        f.line(m, y - 12, r, y - 12)
+        name = row["case"] + (" *" if row["case"] in ("protected", "fits") else "")
+        f.text(m, y + 5, name, 13 if small else 15, TEXT, mono=True)
+        for i, (x, method) in enumerate(zip(columns, methods, strict=True)):
+            hit = row["methods"][method][0] == row["required"]
+            totals[i] += hit
+            f.rect(x - 11, y - 7, 22, 14, KEPT if hit else BG, "none" if hit else LOST, 1.4)
+            f.mark(x, y, hit)
+        y += 24 if small else 26
+    f.line(m, y - 12, r, y - 12)
+    f.text(m, y + 9, "All clues", 14 if small else 17)
+    for x, score in zip(columns, totals, strict=True):
+        f.text(x, y + 9, f"{score}/{len(rows)}", 13 if small else 17, TEXT, "middle", True)
+    if small:
+        f.text(m, y + 33, "Words+ adds a window. Jev is recorded.", 13, SUB)
+        f.text(m, y + 54, "* No scoring needed.", 13, SUB)
+    else:
+        f.text(
+            m, y + 46, "* No scoring needed. All methods used the same per-case input cap.", 15, SUB
+        )
+    return f.finish()
+
+
+def log_gap(small, case, original, enhanced):
+    source, clue = LABELS[case.name][0]
+    raw = next(b.text for b in case.history if b.id == source).encode()
+    start = raw.index(clue.encode())
+    n = len(raw)
+    f = Figure(
+        small,
+        337 if small else 324,
+        "One error falls between windows",
+        f"The tool log has {n} bytes. The clue begins at {start}. The v1 excerpt misses it. A local query window recovers it.",
+    )
+    m, r = f.m, f.right
+    f.text(m, 28, "INTERNAL   /   LOG-GAP", 13, SUB, mono=True)
+    f.text(r, 28, f"CAP {case.budget}", 13, TEXT, "end", True)
+    f.text(m, 60, "Where the error disappeared", 18 if small else 24)
+
+    def x(i):
+        return m + i * (r - m) / n
+
+    y0 = 135 if small else 124
+    for j, (name, selection, after) in enumerate(
+        (
+            ("v1   Recorded Jev", original["selection"][source], original["after"]),
+            ("v2   Local words + query", enhanced.audit[1].retained, enhanced.after),
+        )
+    ):
+        y = y0 + j * (84 if small else 87)
+        f.text(m, y - 10, name, 14 if small else 16)
+        f.text(r, y - 10, f"{after} tokens", 13 if small else 15, TEXT, "end", True)
+        f.rect(m, y, r - m, 20, SURFACE, EDGE)
+        for i, k in selection:
+            f.rect(x(i), y, x(k) - x(i), 20, KEPT if i <= start < k else BASE)
+        hit = any(i <= start and start + len(clue.encode()) <= k for i, k in selection)
+        if not hit:
+            f.rect(x(start) - 4, y - 3, 8, 26, "none", LOST, 1.6)
+        f.text(
+            m,
+            y + 39,
+            "Error recovered" if hit else "Error omitted",
+            14 if small else 15,
+            KEPT if hit else LOST,
+        )
+    f.line(m, 81, r, 81)
+    f.line(m, 277 if small else 270, r, 277 if small else 270)
+    f.text(
+        m,
+        301 if small else 300,
+        f"{clue}" if small else f"{clue}   /   bytes [{start}, {start + len(clue)}) of {n:,}",
+        14 if small else 16,
+        TEXT,
+        mono=True,
+    )
+    if small:
+        f.text(m, 322, f"Bytes [{start}, {start + len(clue)}) of {n:,}", 13, SUB, mono=True)
+    return f.finish()
+
+
+def quality(small, points):
+    f = Figure(
+        small,
+        753 if small else 411,
+        "Retention across budgets and the observed frontier",
+        "Only offline local methods on the twelve project fixtures. The frontier compares total tokens with the number of cases retaining every clue.",
+    )
+    by = {(p["method"], p["level"]): p for p in points}
+    m = f.m
+    panel = 326 if small else 367
+    f.text(
+        m,
+        28,
+        "INTERNAL  /  LOCAL ONLY"
+        if small
+        else "INTERNAL FIXTURES   /   LOCAL METHODS ONLY     ·     NO JEV CURVE",
+        13,
+        SUB,
+        mono=True,
+    )
+    f.text(m, 63, "Retention by budget", 20 if small else 22)
+    f.text(m, 88, "Cases retaining every clue", 14 if small else 15, SUB)
+    start = m + 25
+    end = m + (194 if small else 221)
+
+    def y(n):
+        return 324 - 17 * n
+
+    for n in (0, 3, 6, 9, 12):
+        f.line(start, y(n), end, y(n))
+        f.text(start - 10, y(n) + 4, n, 13, SUB, "end", True)
+    levels = ("1/8", "1/4", "1/2", "3/4")
+    xs = [start, start + (end - start) * 0.2, start + (end - start) * 0.6, end]
+    for px, label in zip(xs, ("12.5", "25", "50", "75"), strict=True):
+        f.text(px, 349, label, 13, SUB, "middle", True)
+    f.text(end + 14, 349, "% optional", 13, SUB)
+    f.text(m, 384, "Full history retains all 12 cases.", 14 if small else 15, SUB)
+    for method, name, c, dash in [
+        ("suffix", "Strict suffix", SUB, "2 3"),
+        ("recency", "Recency", SUB, ""),
+        ("recency+query", "Recent + query", TEXT, "5 3"),
+        ("overlap", "Lexical", KEPT, "5 3"),
+        ("overlap+query", "Lexical + query", KEPT, ""),
+    ]:
+        a = None
+        for px, key in zip(xs, levels, strict=True):
+            value = by[method, key]["all"]
+            if (
+                method.startswith("overlap")
+                and value != by[method.replace("overlap", "bm25"), key]["all"]
+            ):
+                raise ValueError("lexical methods need separate labels")
+            if a:
+                f.line(*a, px, y(value), c, 2, dash)
+            a = px, y(value)
+            f.dot(px, y(value), c, 3.5)
+        dy = {"suffix": 8, "recency+query": -8, "overlap": 4, "overlap+query": -4}.get(method, 0)
+        f.text(end + 12, y(value) + 5 + dy, name, 13 if small else 14, c)
+    if small:
+        f.line(m, 403, f.right, 403)
+    else:
+        f.line(424, 48, 424, 384)
+    ox = m if small else 453
+    oy = 354 if small else 0
+    f.text(ox, oy + 79 if small else 63, "Quality vs. actual size", 20 if small else 22)
+    f.text(
+        ox,
+        oy + 105 if small else 88,
+        "Total tokens / cases with all clues",
+        14 if small else 15,
+        SUB,
+    )
+
+    def rx(tokens):
+        return ox + 24 + (tokens - 2500) * (panel - 40) / 7000
+
+    def ry(n):
+        return oy + 324 - (15 if small else 16) * n
+
+    for n in (0, 3, 6, 9, 12):
+        f.line(ox + 24, ry(n), ox + panel - 16, ry(n))
+        f.text(ox + 14, ry(n) + 4, n, 13, SUB, "end", True)
+    for tick in (3000, 5000, 7000, 9000):
+        f.text(rx(tick), oy + 349, f"{tick // 1000}k", 13, SUB, "middle", True)
+    unique = {(p["tokens"], p["all"], p["frontier"]) for p in points if p["frontier"] is not None}
+    for tokens, n, front in sorted(unique, key=lambda t: (t[2], t[0], t[1])):
+        f.dot(rx(tokens), ry(n), KEPT if front else BASE, 4.8 if front else 3.6)
+    best = sorted((t, n) for t, n, front in unique if front)
+    for (t, n), dx, dy in [(best[0], 11, 22), (best[-2], 9, -8), (best[-1], -12, -11)]:
+        f.text(rx(t) + dx, ry(n) + dy, f"{t:,}/{n}", 13, KEPT, "end" if dx < 0 else "start", True)
+    f.dot(ox + 4, oy + 379, KEPT, 5)
+    f.text(ox + 16, oy + 384, "Frontier", 14, KEPT)
+    f.dot(ox + 105, oy + 379, BASE, 4)
+    f.text(ox + 117, oy + 384, "Dominated", 14, SUB)
+    f.text(ox + panel - 6, oy + 384, "Tokens", 13, SUB, "end", True)
+    return f.finish()
+
+
+async def generate():
+    v1 = await report(recording())
+    data = json.loads((DATA / "local-quality-v2.json").read_bytes())
+    original = {row["case"]: row for row in v1["cases"]}
+    fixtures = {case.name: case for case in cases()}
+    rows = [r for r in data["observations"] if r["level"] == "original"]
+    log = fixtures["log-gap"]
+    enhanced = await compact(
+        log.history, log.task, log.budget, scorer=word_overlap, excerpts="query"
+    )
+    enhanced.verify(log.history, log.task)
+    for row in rows:
+        observed = original[row["case"]]["policies"]["jev"]
+        if row["methods"]["jev-recorded"] != [
+            observed["hits"],
+            observed["after"],
+            observed["stdin_sha256"],
+        ]:
+            raise ValueError("recording mismatch")
+        if row["case"] == log.name and row["methods"]["overlap+query"][2] != enhanced.stdin_sha256:
+            raise ValueError("log payload changed")
+    figures = {}
+    for small in (False, True):
+        version = "-mobile" if small else ""
+        for name, figure in (
+            ("history", history(small, fixtures["middle"], original["middle"])),
+            ("retention", matrix(small, rows)),
+            ("log-gap", log_gap(small, log, original["log-gap"]["policies"]["jev"], enhanced)),
+            ("quality-v2", quality(small, data["points"])),
+        ):
+            figures[f"{name}{version}.svg"] = figure
+    return figures
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="fail if any tracked SVG is stale")
+    args = parser.parse_args()
+    for name, svg in asyncio.run(generate()).items():
+        output = DATA / name
+        if args.check:
+            if output.read_bytes() != svg.encode():
+                parser.exit(1, f"Rebuild {name} with python -m research.plot\n")
+        else:
+            output.write_bytes(svg.encode())

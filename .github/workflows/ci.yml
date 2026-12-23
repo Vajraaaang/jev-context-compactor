@@ -47,6 +47,8 @@ jobs:
           .venv/bin/python -m pilot.study
           .venv/bin/python -m pilot.fixture_plan
           .venv/bin/python -m pilot.replay > "$RUNNER_TEMP/replayed.txt"
+          PYTHONPATH="$PWD/tests/guard" .venv/bin/python -m research.ablation | cmp evidence/local-quality-v2.json -
+          PYTHONPATH="$PWD/tests/guard" .venv/bin/python -m research.plot --check
       - name: Verify a clean wheel install outside the checkout
         env:
           UV_OFFLINE: "true"

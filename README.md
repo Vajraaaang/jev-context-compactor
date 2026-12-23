@@ -1,22 +1,28 @@
 # Jev Context Compactor
 
-Fit a conversation into a token budget while keeping protected instructions and complete tool exchanges. See exactly which source bytes survived and where evidence went missing.
+Keep the evidence a tool-using agent needs within a token budget. This async Python library selects verbatim source ranges, protects required context and keeps parallel calls with their results.
 
-**On 12 fictional histories, real Jev scores kept every labeled clue in 11 cases, word overlap in 10, and recency in 4.** Replay the [recorded comparison](BENCHMARKS.md) from a checkout with [uv](https://docs.astral.sh/uv/).
+<picture>
+  <source media="(max-width: 700px)" srcset="evidence/history-mobile.svg">
+  <img src="evidence/history.svg" width="100%" alt="The freezer code is in block 5 of 9. Under a 223-token cap, recency keeps block 9 and misses the code. Recorded Jev scores keep block 5.">
+</picture>
 
-```sh
-uv run --locked --no-dev python -m pilot.replay
-```
+**[Benchmark scorecard](BENCHMARKS.md)** · [Public benchmark assessment](research/PUBLIC.md) · [Python API](#python) · [CLI and JSONL](#cli-and-jsonl)
 
-## Try the synthetic demo
+On **12 internal fixtures**, recorded Jev scores preserved every labeled clue in 11 cases, versus 4 for recency. A later local word-matching method also reached 11, with a different failure. Independent public benchmarks and downstream task completion remain **unverified**.
 
-For a short example of a correction that survives and an error that disappears, run the bundled demo.
+## Try it
+
+From a checkout with [uv](https://docs.astral.sh/uv/), run the local demo.
 
 ```sh
 uv run --locked --no-dev jev-compact demo
 ```
 
-The first run installs dependencies and the tokenizer vocabulary. After setup the replay and demo both work offline without keys, Codex or Docker.
+The first run installs dependencies and the vocabulary. The demo and replay need no keys, network, model client or Docker after setup.
+
+<details>
+<summary>See the actual synthetic demo output</summary>
 
 ```text
 Jev Context Compactor · offline demo
@@ -46,26 +52,34 @@ Synthetic word overlap vs recency · local o200k_base tokens include the schema
 Synthetic scores only. Downstream task success: unverified.
 ```
 
-The demo uses word overlap. The replay uses recorded scores from `jev-1.16.0`. Both measure evidence retention. No downstream agent answered the tasks.
+</details>
+
+Replay the separate, recorded `jev-1.16.0` experiment offline. Add `--case injection` to inspect the only case Jev won against the original word-overlap baseline.
+
+```sh
+uv run --locked --no-dev python -m pilot.replay
+```
 
 ## Python
 
-Install with `python -m pip install .` from the checkout, or use the environment created by uv. Python 3.11 or newer is required.
+Use Python 3.11+ and `python -m pip install .` from the checkout, or use the environment created by uv.
 
 ```python
 import asyncio
-from jev_compactor import Block, compact
+from jev_compactor import Block, Transcript, compact, word_overlap
 
 
 async def main():
-    history = [
-        Block("rule", "Preserve file names.", pinned=True),
-        Block("noise", "CI worker idle.\n" * 100),
-        Block.call("c1", "test", '{"file":"clock.py"}'),
-        Block.result("r1", "c1", "Offset applied twice."),
-    ]
+    history = Transcript([Block("rule", "Preserve file names.", pinned=True)])
+    history.append(Block("noise", "CI worker idle.\n" * 100))
+    history.extend(
+        [
+            Block.call("c1", "test", '{"file":"clock.py"}'),
+            Block.result("r1", "c1", "Offset applied twice."),
+        ]
+    )
     task = "Why is the clock an hour behind?"
-    selected = await compact(history, task, input_budget=260)
+    selected = await compact(history, task, 260, scorer=word_overlap, excerpts="query")
     selected.verify(history, task)
     print(selected.ids, selected.before, selected.after)
 
@@ -77,30 +91,38 @@ asyncio.run(main())
 ('rule', 'c1', 'r1') 760 248
 ```
 
-`selected.stdin` contains UTF-8 JSON Lines for the agent. `selected.schema` contains the fixed response schema. The budget counts both. Keep `selected.audit` local. Each entry records the source ID, exchange, policy reason, score, retained ranges, gaps and bytes without a successful score. Byte offsets are half-open. `selected.blocks` decodes a fresh copy of the retained history.
+Use a plain iterable of `Block` for one decision. For a long-running agent, keep one `Transcript` per conversation and append complete exchanges. Each decision takes a snapshot and recomputes relevance for the current task. Prepared transcripts reuse rendering and local counts. They keep the source in process memory. Use a single writer and rebuild from the originals if a protection flag changes.
 
-### Selection rules
+Pass `selected.stdin` and `selected.schema` to the downstream adapter. Keep `selected.audit` local. It records IDs, reasons, scores, retained ranges, gaps and bytes without a successful score. `selected.blocks` returns a fresh decoded copy. See the [Codex input preview](examples/codex_stdin.py) for byte-level integration without inference.
 
-1. Pass trusted `instructions=` and `tools=` separately. Mark a block `pinned=True` or `unresolved=True` to keep it verbatim along with every sibling in its exchange. Complete pending calls first. Duplicate IDs and orphan results raise `ValueError`.
-2. If protected input alone exceeds the cap, `BudgetError` reports `required` and `budget`. When everything fits, scoring is skipped.
-3. The default keeps recent evidence first. To rank it yourself, pass `scorer=` with an async function taking `(task, candidate)` and returning a finite score from 0 through 3. `candidate.text` holds the exact JSON Lines for a record or call/result pair. The highest sibling score ranks the group. Ties favor newer groups. Whole groups that fit are emitted in source order.
-4. Only oversized optional tool results can be excerpted. Beginning, middle and end windows share a fixed policy across rankings. A missing range can contain the only useful line.
-5. Raise `ScoringUnavailable` only for a recoverable, fully accounted scoring failure. The entire selection falls back to recency and records partial coverage. Other exceptions propagate. Call `compact` with the complete original history for each new task.
+### Selection behavior
 
-The default `measure=` uses local `o200k_base` tokens. A custom `str -> int` measure counts the complete rendered stdin and schema separately. Pass the same measure, instructions and tools to `verify`.
+- **Protect.** Pass trusted `instructions=` and `tools=` separately. Mark a record `pinned=True` or `unresolved=True` to keep its whole exchange. Incomplete tool batches, duplicate IDs and orphan results raise `ValueError`. An oversized mandatory input raises `BudgetError` with `required` and `budget` before scoring.
+- **Rank.** Full inputs bypass scoring when they fit. Otherwise the default is greedy recency. `word_overlap` is a small English lexical heuristic. A custom async `scorer(task, candidate)` returns a finite 0–3 score. It sees only the task and candidate JSON Lines. The highest sibling score ranks an exchange. Ties favor newer groups. The final payload stays chronological.
+- **Excerpt.** Only oversized optional tool results may be clipped. The default uses start, middle and end windows. `excerpts="query"` can add a fourth window around a matching line. It can narrow the other windows. All ranges are half-open UTF-8 byte offsets.
+- **Recover.** Only a fully accounted `ScoringUnavailable` triggers whole-selection fallback to recency. All other exceptions propagate. No automatic retry is added.
+- **Measure.** The default counts ordinary `o200k_base` tokens in the complete UTF-8 stdin and response schema. A custom `measure: str -> int` counts each separately. Use the same measure, task, tools and instructions for verification.
 
 ## CLI and JSONL
 
 ```sh
-echo '{"history":[{"id":"n1","text":"Port 8080"}],"task":"Which port?","input_budget":240}' |
+echo '{"history":[{"id":"n1","text":"Port 8080"}],"task":"Which port?","input_budget":240,"ranking":"overlap"}' |
   .venv/bin/jev-compact compact
 ```
 
-Use `.venv/bin/jev-compact worker` for a stream. Each UTF-8 line is an independent request with the same fields. The worker flushes one `{"ok":true,"result":...}` or `{"ok":false,"error":...}` reply per line and continues after invalid input. A call block uses `role` of `call`, a unique `id`, a `name` and JSON object text. A result uses `role` of `result` and a `call_id` pointing to that call. Neither command accepts credentials or a live-scoring switch.
+Use `.venv/bin/jev-compact worker` for a stream. Each line is independent. The worker flushes one `{"ok":true,"result":...}` or `{"ok":false,"error":...}` reply and continues after bad input. Choose `ranking` of `recency` or `overlap`, and `excerpts` of `anchors` or `query`. Calls have `role="call"`, `name` and JSON object text. Results have `role="result"` and `call_id` referencing a call's unique ID.
 
-## What survived?
+## What changed when a clue was lost?
 
-The 23 December 2026 run used the original token cap for each fixture. Ten cases needed scoring. In the other two, the whole input fit or only protected material could fit.
+<picture>
+  <source media="(max-width: 700px)" srcset="evidence/log-gap-mobile.svg">
+  <img src="evidence/log-gap.svg" width="100%" alt="On the 7,760-byte log, all original policies missed the error beginning at byte 1,978. An exploratory local query window recovered it at the same cap.">
+</picture>
+
+The original scorer never saw the decisive line. Searching locally before excerpting fixed this example, but word matching still preferred a misleading instruction in another case. The new method was developed after seeing the miss. This comparison cannot establish a general ranking advantage.
+
+<details>
+<summary>Original frozen comparison · 12 cases, 10 requiring scores</summary>
 
 | Policy | All clues kept | Among 10 scored cases | Packed tokens |
 | --- | ---: | ---: | ---: |
@@ -110,23 +132,16 @@ The 23 December 2026 run used the original token cap for each fixture. Ten cases
 | All scores tied | 4/12 | 2/10 | 2,902 |
 | Reversed overlap | 3/12 | 1/10 | 2,903 |
 
-Jev won seven cases against recency, lost none and tied five. It packed **5.3% more tokens** under the same caps. Jev beat word overlap in one case, where a misleading instruction repeated the task’s keywords. Every policy missed the error hidden in an excerpt gap. Several cases reuse evidence, so the results cannot establish general superiority.
+Jev used **5.3% more packed tokens** than recency under the same caps. There were 66 distinct requests, no retries or fallbacks and **$0.000529662** of usage at published rates. See [frozen inputs](evidence/jev-freeze.json), [recorded scores](evidence/jev-scores.json) and [baseline records](evidence/offline.json).
 
-Inspect the scores, source IDs and exact clue ranges locally.
+</details>
 
-```sh
-.venv/bin/python -m pilot.replay --case injection
-.venv/bin/python -m pilot.replay --case log-gap
-```
+## Architecture and limits
 
-All 66 distinct requests completed with no retries or fallbacks. Reported usage cost **$0.000529662** at the published rate. See the [protocol and limitations](BENCHMARKS.md), [frozen inputs](evidence/jev-freeze.json), [sanitized scores](evidence/jev-scores.json) and [synthetic baseline records](evidence/offline.json).
+`Blocks → complete exchanges → protected and optional views → ranking → packing → verified bytes`
 
-The [Codex input preview](examples/codex_stdin.py) only prepares bytes. The downstream LOCA study remains unqualified. [Development commands](AGENTS.md) reproduce the offline checks.
+The package has no credential lookup, network client, persistent store or agent runtime. Scorers are injected. Treat candidate text as untrusted, protect JSONL output like the source, and never forward sensitive evidence to an unapproved scorer. The separate research collector is outside the wheel.
 
-## Privacy and limits
+The local selector cannot resolve contradictory claims, guarantee recall or observe hidden model context and provider caching. In a repeated-log [CPU test](BENCHMARKS.md#local-processing-cost), a prepared history cut median warm selection from 50.3 ms to 1.65 ms at 510,142 source tokens. Preparing it took 49.2 ms. This measures application work only.
 
-The package reads no credentials and makes no network requests. An injected scorer receives the task and eligible evidence, so only pass a callable you trust. Treat history text as untrusted, keep control fields caller-owned, and protect the full JSONL response like the original conversation.
-
-Counts cover the bytes you supply. A downstream agent may inject other context, cache prompts or compact again. No API cost savings, task-success improvement or guaranteed recall has been established.
-
-[MIT license](LICENSE) · [Tokenizer notice](NOTICE)
+[Development](AGENTS.md) · [MIT](LICENSE) · [Tokenizer notice](NOTICE) · [Geist font license](research/fonts/OFL.txt)

@@ -14,6 +14,8 @@ uv sync --locked
 .venv/bin/python -m pilot.fixture_plan
 .venv/bin/python -m pilot.replay
 .venv/bin/python -m pilot.study
+.venv/bin/python -m research.ablation | cmp evidence/local-quality-v2.json -
+.venv/bin/python -m research.plot --check
 uv build --offline
 ```
 
@@ -26,3 +28,10 @@ uv build --offline
 - Keep labels outside the scorer. Review the record diff and update README output alongside deliberate fixture or counting changes. Preserve tied, adverse, missed-clue and no-trigger controls.
 - Keep the released fixture freeze and recording immutable. New results require a distinct plan and authorization.
 - The LOCA pilot remains offline. Only a separately authorized, isolated parent may use the frozen fixture-only transport. Never enable it from product entry points, tests, examples, CI or replay. Keep failures, liabilities and exclusions visible. Never insert real credentials, ledgers, transcripts, submissions, grader data or upstream workspaces into Git.
+
+## Research updates
+
+- Public benchmarks are review-only. Get separate authorization before integration, execution, model calls or spending. Preserve the LOCA exclusions and the independent safety gate.
+- Use the current fixture recording only with its original views and budgets. Keep experimental comparisons separately versioned. Never promote a local diagnostic to a public benchmark score.
+- Regenerate figures with `.venv/bin/python -m research.plot`. Check both sizes, both themes and fallback fonts. Keep scripts and fonts outside the runtime package.
+- See [the scorecard](BENCHMARKS.md) for fresh local CPU measurements. Do not replace recorded results with numbers from a different version or machine.
