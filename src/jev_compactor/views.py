@@ -1,5 +1,6 @@
 """One candidate view for every selection policy."""
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 from .protocol import Block, dumps
@@ -102,5 +103,9 @@ class Group:
             if v.block.role != "call"
         )
 
-    def excerpts(self, width: int) -> "Group":
-        return Group(self.index, tuple(view(v.block, width) for v in self.views))
+    def choices(self) -> Iterator["Group"]:
+        """Keep the full exchange if possible. Only optional tool results may shrink."""
+        yield self
+        if self.views[0].block.role == "call" and not self.protection:
+            for width in (2048, 1024, 512, 256, 128, 64, 32, 16, 8):
+                yield Group(self.index, tuple(view(v.block, width) for v in self.views))

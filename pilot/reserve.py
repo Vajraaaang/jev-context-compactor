@@ -109,7 +109,11 @@ class Ledger:
             if not row or row[2] is not None or type(tokens) is not int or not 1 <= tokens <= 65536:
                 self.stop("missing, disputed or duplicate usage")
             row[2] = tokens
-            self._persist()
+            try:
+                self._persist()
+            except BaseException:
+                row[2] = None
+                raise
 
 
 @contextmanager

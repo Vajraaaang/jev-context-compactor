@@ -1,6 +1,7 @@
 """Pinned, local-only tokenizer. Never call the downloading registry."""
 
 import gzip
+import zlib
 from base64 import b64decode
 from functools import cache
 from hashlib import sha256
@@ -42,7 +43,7 @@ def _encoding() -> tiktoken.Encoding:
         raw = gzip.decompress(data.read_bytes())
         if sha256(raw).hexdigest() != RANKS_SHA256:
             raise ValueError
-    except (OSError, ImportError, PackageNotFoundError, EOFError, ValueError) as exc:
+    except (OSError, ImportError, PackageNotFoundError, EOFError, ValueError, zlib.error) as exc:
         raise TokenizerError(
             "Missing or invalid local o200k_base. Reinstall locked dependencies."
         ) from exc

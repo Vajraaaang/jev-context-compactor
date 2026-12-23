@@ -4,7 +4,7 @@ import asyncio
 import json
 import math
 from collections.abc import Awaitable, Callable, Iterable, Mapping
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from hashlib import sha256
 from typing import Any
 
@@ -14,7 +14,6 @@ from .views import Candidate, Group, Ranges, gaps, view
 
 Measure = Callable[[str], int]
 Scorer = Callable[[str, Candidate], Awaitable[float]]
-_WINDOW_WIDTHS = (2048, 1024, 512, 256, 128, 64, 32, 16, 8)
 
 
 class BudgetError(ValueError):
@@ -52,8 +51,9 @@ class Decision:
 class Selection:
     """Send stdin and schema only. All other fields are local audit information."""
 
-    stdin: bytes
-    schema: bytes
+    stdin: bytes = field(repr=False)
+    schema: bytes = field(repr=False)
+    source_sha256: str
     stdin_bytes: int
     schema_bytes: int
     stdin_sha256: str
@@ -111,13 +111,13 @@ class Selection:
             elif group.protection or self.policy == "full":
                 raise ValueError("lost protected input")
             elif any(desired):
-                for width in _WINDOW_WIDTHS:
-                    excerpt = group.excerpts(width)
+                for excerpt in group.choices():
                     if desired == tuple(v.ranges for v in excerpt.views):
                         selected.append(excerpt)
                         break
                 else:
                     raise ValueError("invalid excerpt or partial tool exchange")
+        source = _wire(head, tail, full)
         schema_cost = _count(measure, SCHEMA.decode())
         if (
             self.schema != SCHEMA
@@ -126,7 +126,8 @@ class Selection:
             or self.schema_bytes != len(SCHEMA)
             or sha256(self.stdin).hexdigest() != self.stdin_sha256
             or sha256(SCHEMA).hexdigest() != self.schema_sha256
-            or self.before != _count(measure, _wire(head, tail, full)) + schema_cost
+            or sha256(source.encode()).hexdigest() != self.source_sha256
+            or self.before != _count(measure, source) + schema_cost
             or self.after != _count(measure, self.stdin.decode()) + schema_cost
             or self.counting_mode != (MODE if measure is count_tokens else "custom")
             or self.after > self.budget
@@ -204,7 +205,10 @@ async def compact(
     def cost(rows: Iterable[Group]) -> int:
         return _count(measure, _wire(head, tail, rows)) + schema_cost
 
-    before = cost(groups)
+    source = _wire(head, tail, groups)
+    before = _count(measure, source) + schema_cost
+    source_hash = sha256(source.encode()).hexdigest()
+    del source
     chosen = [g for g in groups if g.protection]
     minimum = cost(chosen)
     if minimum > input_budget:
@@ -212,17 +216,21 @@ async def compact(
 
     # o200k cannot merge over the boundary between our closing '}\n' and opening '{'.
     # Arbitrary caller measures have no such guarantee. Always recount the final wire.
+    fixed_costs: dict[int, int] = {}
+
     def adding(current: int, g: Group) -> int:
-        if measure is count_tokens:
+        if measure is not count_tokens:
+            return cost([*chosen, g])
+        if g.index not in fixed_costs:
             return current + count_tokens(g.lines)
-        return cost([*chosen, g])
+        return current + fixed_costs[g.index]
 
     policy = "full"
     scores: dict[str, float] = {}
     weights: dict[int, float] = {}
     reasons = {g.index: g.protection or "full" for g in groups}
     eligible: list[Group] = []
-    requested = attempted = 0
+    candidate_count = requested = attempted = 0
     if before <= input_budget:
         chosen = groups
         used = before
@@ -231,25 +239,27 @@ async def compact(
         for original in groups:
             if original.protection:
                 continue
-            group = original
-            if adding(minimum, group) > input_budget and group.views[0].block.role == "call":
-                for width in _WINDOW_WIDTHS:
-                    group = original.excerpts(width)
-                    if adding(minimum, group) <= input_budget:
-                        break
-            if adding(minimum, group) <= input_budget:
-                eligible.append(group)
-                groups[group.index] = group
+            for group in original.choices():
+                total = adding(minimum, group)
+                if total <= input_budget:
+                    fixed_costs[group.index] = total - minimum
+                    eligible.append(group)
+                    groups[group.index] = group
+                    candidate_count += max(1, len(group.views) // 2)
+                    break
             else:
-                reasons[group.index] = "too_large"
+                reasons[original.index] = "too_large"
 
-        candidates = [c for group in eligible for c in group.candidates()]
-        if scorer is not None and candidates:
+        if scorer is not None and eligible:
+            candidates = [c for group in eligible for c in group.candidates()]
             requested = len(candidates)
             scores, attempted = await _rank(task, candidates, scorer)
             if len(scores) == requested:
                 policy = "ranked"
-                weights = {g.index: max(scores[c.id] for c in g.candidates()) for g in eligible}
+                weights = {
+                    g.index: max(scores[v.block.id] for v in g.views if v.block.role != "call")
+                    for g in eligible
+                }
             else:
                 policy = "fallback"
 
@@ -293,6 +303,7 @@ async def compact(
     return Selection(
         stdin,
         SCHEMA,
+        source_hash,
         len(stdin),
         len(SCHEMA),
         sha256(stdin).hexdigest(),
@@ -302,7 +313,7 @@ async def compact(
         input_budget,
         MODE if measure is count_tokens else "custom",
         policy,
-        Coverage(sum(len(g.candidates()) for g in eligible), requested, attempted, len(scores)),
+        Coverage(candidate_count, requested, attempted, len(scores)),
         tuple(audit),
         "scorer_unavailable" if policy == "fallback" else None,
     )

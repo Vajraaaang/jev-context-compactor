@@ -51,7 +51,10 @@ async def _run(args: argparse.Namespace) -> int:
         return 0 if reply["ok"] else 2
     elif args.command == "evaluate":
         rows = await evaluate()
-        _emit(dumps([asdict(r) for r in rows]) if args.json else table(rows))
+        if args.json:
+            _emit("[\n" + ",\n".join(dumps(asdict(row)) for row in rows) + "\n]")
+        else:
+            _emit(table(rows))
     else:
         _emit(await demo())
     return 0

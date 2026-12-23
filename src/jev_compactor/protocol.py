@@ -4,7 +4,7 @@ import json
 import math
 import re
 from collections.abc import Iterator, Mapping
-from dataclasses import dataclass
+from dataclasses import KW_ONLY, dataclass, field
 from typing import Any, Literal
 
 Role = Literal["user", "assistant", "call", "result"]
@@ -49,8 +49,9 @@ class Block:
     """One trusted caller's record. Text is evidence and never grants privileges."""
 
     id: str
-    text: str
+    text: str = field(repr=False)
     role: Role = "user"
+    _: KW_ONLY
     name: str | None = None
     call_id: str | None = None
     pinned: bool = False
@@ -167,4 +168,7 @@ def envelope(instructions: str, tools: Mapping[str, object] | None, task: str) -
         "output": "Return actions with JSON object arguments_json and null final, "
         "or a final string with no actions. Never include hidden reasoning.",
     }
-    return dumps(header) + "\n", dumps({"task": task}) + "\n"
+    line = dumps(header)
+    if schemas and load_object(line)["tools"] != schemas:
+        raise ValueError("tool schemas must be JSON objects with string keys")
+    return line + "\n", dumps({"task": task}) + "\n"

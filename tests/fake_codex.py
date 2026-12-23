@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -17,6 +18,11 @@ flags = [
     "--output-schema",
 ]
 assert sys.argv[1:8] == flags and len(sys.argv) == 10 and sys.argv[-1] == "-"
+# Some macOS Python builds synthesize locale metadata even with an empty environment.
+if sys.platform == "darwin" and "__CF_USER_TEXT_ENCODING" in os.environ:
+    assert re.fullmatch(
+        r"0x[0-9a-fA-F]+(:0x[0-9a-fA-F]+){2}", os.environ.pop("__CF_USER_TEXT_ENCODING")
+    )
 assert not set(os.environ) - {"LC_CTYPE", "LANG", "PATH", "TERM"}
 schema = Path(sys.argv[8]).read_bytes()
 payload = sys.stdin.buffer.read()
