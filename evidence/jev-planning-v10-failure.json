@@ -1,0 +1,16 @@
+{
+  "study": "jev-planning-v10",
+  "driver": "58eb973e0ed832adbc2528d556db3c4b873777cc",
+  "protocol": "f52b50b97def348afacb320eb40e45da005877562ead1827b74857cb5377a0b8",
+  "completed_workers": 0,
+  "first": [
+    8,
+    1440,
+    "plain",
+    "prior",
+    0
+  ],
+  "requests_sent": 0,
+  "error": "wrong checkout",
+  "cause": "On macOS the import path used /var and cwd used /private/var. The paths were unequal but samefile and resolved-path comparisons both returned true in an isolated import check. The guard stopped before cold timing. No samples."
+}
