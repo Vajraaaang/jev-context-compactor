@@ -126,6 +126,37 @@ def _valid(value: object, maximum: int) -> bool:
     )
 
 
+def _score_matches(probabilities: list[float], score: float) -> bool:
+    """Check the reported expectation without replacing Jev's score.
+
+    A hundredth-rounded probability and score can each hide half a hundredth.
+    With mass fixed at one, the smallest (largest) feasible expectation fills
+    the remaining mass from the lowest (highest) level first. Work in integer
+    half-hundredths so boundary decisions are independent of float rounding.
+    """
+    if not math.isclose(math.fsum(probabilities), 1, abs_tol=0.001):
+        return False
+    if any(round(v * 100) / 100 != v for v in [*probabilities, score]):
+        return math.isclose(
+            math.fsum(i * v for i, v in enumerate(probabilities)), score, abs_tol=0.005
+        )
+    centers = [2 * round(x * 100) for x in probabilities]
+    lower = [max(0, n - 1) for n in centers]
+    upper = [min(200, n + 1) for n in centers]
+
+    def bound(indices: range) -> int:
+        remaining = 200 - sum(lower)
+        total = 0
+        for i in indices:
+            extra = min(remaining, upper[i] - lower[i])
+            total += i * (lower[i] + extra)
+            remaining -= extra
+        return total
+
+    target = 2 * round(score * 100)
+    return bound(range(4)) <= target + 1 and bound(range(3, -1, -1)) >= target - 1
+
+
 def validate(req: JevRequest, reply: JevReply) -> Receipt:
     if (
         not isinstance(reply, JevReply)
@@ -172,8 +203,7 @@ def validate(req: JevRequest, reply: JevReply) -> Receipt:
             not isinstance(p, dict)
             or p.keys() != legend.keys()
             or not all(_valid(x, 1) for x in p.values())
-            or not math.isclose(sum(p.values()), 1, abs_tol=0.001)
-            or not math.isclose(sum(i * p[str(i)] for i in range(4)), a["score"], abs_tol=0.005)
+            or not _score_matches([p[str(i)] for i in range(4)], a["score"])
         ):
             raise JevError("invalid Jev probability distribution")
         scores.append(float(a["score"]))
