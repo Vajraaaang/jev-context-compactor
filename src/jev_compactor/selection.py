@@ -1,36 +1,24 @@
 """Task-local ranking and deterministic whole-group packing."""
 
-import asyncio
 import json
-import math
-from collections.abc import Awaitable, Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import asdict, dataclass, field
 from hashlib import sha256
-from itertools import islice
 from typing import Any, Literal
 
-from .lexical import tfidf
+from .jev import Receipt
 from .protocol import DEFAULT_INSTRUCTIONS, SCHEMA, Block, envelope
 from .tokens import MODE, count_tokens
-from .views import Candidate, EvidenceError, Group, Ranges, gaps, snapshot
+from .views import _WIDTHS, EvidenceError, Group, Ranges, gaps, pages, snapshot
 
-Excerpts = Literal["anchors", "query"]
+Excerpts = Literal["anchors", "query", "pages"]
 Measure = Callable[[str], int]
-Scorer = Callable[[str, Candidate], Awaitable[float]]
 
 
 class BudgetError(ValueError):
     def __init__(self, required: int, budget: int):
         self.required, self.budget = required, budget
         super().__init__(f"protected input needs {required} units, budget is {budget}")
-
-
-class ScoringUnavailable(Exception):
-    """Raise only for a recoverable, fully accounted failure. Other errors propagate."""
-
-
-class _InvalidScore(ValueError):
-    """Multiple invalid values in one batch still constitute a single contract error."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,6 +63,12 @@ class Selection:
     fallback_reason: str | None
     excerpts: Excerpts = "anchors"
     protection_sha256: str = ""
+    receipts: tuple[Receipt, ...] = ()
+
+    def _alternatives(self, group: Group, task: str) -> Iterator[Group]:
+        if self.excerpts == "pages":
+            for width in _WIDTHS:
+                yield from pages(group, width)
 
     @property
     def blocks(self) -> tuple[dict[str, Any], ...]:
@@ -100,7 +94,7 @@ class Selection:
         required_ranges: Iterable[tuple[str, int, int]] = (),
     ) -> None:
         """Rebuild selected bytes from the originals and verify both payloads before use."""
-        if self.excerpts not in ("anchors", "query"):
+        if self.excerpts not in ("anchors", "query", "pages"):
             raise ValueError("unknown excerpt policy")
         head, tail = envelope(instructions, tools, task)
         full = snapshot(history)
@@ -122,7 +116,7 @@ class Selection:
             elif group.protection or self.policy == "full":
                 raise ValueError("lost protected input")
             elif any(desired):
-                for excerpt in group.choices(task if self.excerpts == "query" else None):
+                for excerpt in self._alternatives(group, task):
                     if desired == tuple(v.ranges for v in excerpt.views):
                         selected.append(excerpt)
                         break
@@ -218,74 +212,36 @@ def _source(head: str, tail: str, groups: list[Group], measure: Measure) -> tupl
     return digest.hexdigest(), units
 
 
-async def _rank(
-    task: str, candidates: Iterable[Candidate], scorer: Scorer
-) -> tuple[dict[str, float], int]:
-    """At most four in flight. Stop at the first incomplete batch. No retries."""
-    scores: dict[str, float] = {}
+@dataclass(frozen=True, slots=True)
+class _Context:
+    head: str
+    tail: str
+    groups: list[Group]
+    measure: Measure
+    schema_cost: int
+    minimum: int
+    before: int
+    budget: int
+    source_hash: str
+    protected: list[Group]
 
-    async def one(candidate: Candidate) -> None:
-        try:
-            score = await scorer(task, candidate)
-        except ScoringUnavailable:
-            return
-        if type(score) not in (int, float) or not 0 <= score <= 3 or not math.isfinite(score):
-            raise _InvalidScore("score must be a finite number from 0 to 3")
-        scores[candidate.id] = float(score)
-
-    pending = iter(candidates)
-    attempted = 0
-    while chunk := tuple(islice(pending, 4)):
-        batch = [asyncio.create_task(one(c)) for c in chunk]
-        attempted += len(batch)
-        try:
-            await asyncio.gather(*batch)
-        except BaseException as primary:
-            for job in batch:
-                job.cancel()
-            settled = await asyncio.gather(*batch, return_exceptions=True)
-            other = [
-                e
-                for e in settled
-                if isinstance(e, BaseException)
-                and e is not primary
-                and not isinstance(e, asyncio.CancelledError)
-            ]
-            if (
-                other
-                and isinstance(primary, _InvalidScore)
-                and all(isinstance(e, _InvalidScore) for e in other)
-            ):
-                primary.add_note(f"{1 + len(other)} invalid scores in the batch")
-            elif other:
-                raise BaseExceptionGroup("concurrent scoring failures", [primary, *other]) from None
-            raise
-        if len(scores) != attempted:
-            break
-    return scores, attempted
+    def adding(self, current: int, g: Group) -> int:
+        if self.measure is count_tokens:
+            return current + g.tokens
+        return (
+            _count(self.measure, _wire(self.head, self.tail, [*self.protected, g]))
+            + self.schema_cost
+        )
 
 
-async def compact(
+def _prepare(
     history: Iterable[Block],
     task: str,
     input_budget: int,
-    *,
-    measure: Measure = count_tokens,
-    scorer: Scorer | Literal["tfidf"] | None = None,
-    excerpts: Excerpts = "anchors",
-    instructions: str = DEFAULT_INSTRUCTIONS,
-    tools: Mapping[str, object] | None = None,
-) -> Selection:
-    """Fit history, trusted controls, task and response schema in one input budget.
-
-    Use a Transcript to amortize rendering. Default to newest-first selection.
-    Use scorer="tfidf" for corpus-aware ranking, word_overlap or an async callback.
-    For oversized tool text, excerpts="query" allows a fourth matching-line window.
-    """
-    if scorer is not None and not callable(scorer) and scorer != "tfidf":
-        raise ValueError("scorer must be an async callback, 'tfidf' or None")
-    if excerpts not in ("anchors", "query"):
-        raise ValueError("excerpts must be anchors or query")
+    measure: Measure,
+    instructions: str,
+    tools: Mapping[str, object] | None,
+) -> _Context:
     if type(input_budget) is not int or input_budget < 0:
         raise ValueError("input_budget must be a nonnegative integer")
     head, tail = envelope(instructions, tools, task)
@@ -302,56 +258,44 @@ async def compact(
     if minimum > input_budget:
         raise BudgetError(minimum, input_budget)
 
-    def adding(current: int, g: Group) -> int:
-        if measure is count_tokens:
-            return current + g.tokens
-        return _count(measure, _wire(head, tail, [*chosen, g])) + schema_cost
+    return _Context(
+        head, tail, groups, measure, schema_cost, minimum, before, input_budget, source_hash, chosen
+    )
 
-    policy = "full"
-    scores: dict[str, float] = {}
-    weights: dict[int, float] = {}
-    reasons = {g.index: g.protection or "full" for g in groups}
-    eligible: list[Group] = []
-    candidate_count = requested = attempted = 0
+
+def _finish(
+    ctx: _Context,
+    eligible: list[Group],
+    weights: dict[int, float],
+    scores: dict[str, float],
+    policy: str,
+    coverage: Coverage,
+    *,
+    excerpts: Excerpts,
+    kind: type[Selection] = Selection,
+    receipts: tuple[Receipt, ...] = (),
+    fallback: str | None = None,
+) -> Selection:
+    head, tail, measure = ctx.head, ctx.tail, ctx.measure
+    before, source_hash, input_budget = ctx.before, ctx.source_hash, ctx.budget
+    groups = ctx.groups.copy()
+    reasons = {
+        g.index: g.protection or ("full" if before <= input_budget else "too_large") for g in groups
+    }
     if before <= input_budget:
         chosen = groups
         used = before
     else:
-        policy = "recency"
-        limit = input_budget - minimum if measure is count_tokens else None
-        for original in groups:
-            if original.protection:
-                continue
-            for group in original.choices(task if excerpts == "query" else None, limit=limit):
-                total = adding(minimum, group)
-                if total <= input_budget:
-                    eligible.append(group)
-                    groups[group.index] = group
-                    candidate_count += max(1, len(group.views) // 2)
-                    break
-            else:
-                reasons[original.index] = "too_large"
-
-        if scorer is not None and eligible:
-            candidates = (c for group in eligible for c in group.candidates())
-            requested = candidate_count
-            if isinstance(scorer, str):
-                scores = await tfidf(task, candidates)
-                attempted = requested
-            else:
-                scores, attempted = await _rank(task, candidates, scorer)
-            if len(scores) == requested:
-                policy = "ranked"
-                weights = {
-                    g.index: max(scores[v.block.id] for v in g.views if v.block.role != "call")
-                    for g in eligible
-                }
-            else:
-                policy = "fallback"
-
-        used = minimum
+        chosen = ctx.protected.copy()
+        for g in eligible:
+            groups[g.index] = g
+        used = ctx.minimum
         for g in sorted(eligible, key=lambda g: (-weights.get(g.index, 0), -g.index, g.id)):
-            new_cost = adding(used, g)
+            new_cost = (
+                used + g.tokens
+                if measure is count_tokens
+                else _count(measure, _wire(head, tail, [*chosen, g])) + ctx.schema_cost
+            )
             if new_cost <= input_budget:
                 chosen.append(g)
                 used = new_cost
@@ -376,7 +320,9 @@ async def compact(
                     size,
                     kept,
                     gaps(size, kept),
-                    gaps(size, v.ranges if score is not None else ()),
+                    ()
+                    if score is not None and excerpts == "pages"
+                    else gaps(size, v.ranges if score is not None else ()),
                     score,
                     weights.get(g.index),
                 )
@@ -386,7 +332,7 @@ async def compact(
     after = _count(measure, stdin.decode()) + _count(measure, SCHEMA.decode())
     if after != used or after > input_budget:
         raise ValueError("final input count changed")
-    return Selection(
+    return kind(
         stdin,
         SCHEMA,
         source_hash,
@@ -399,9 +345,10 @@ async def compact(
         input_budget,
         MODE if measure is count_tokens else "custom",
         policy,
-        Coverage(candidate_count, requested, attempted, len(scores)),
+        coverage,
         tuple(audit),
-        "scorer_unavailable" if policy == "fallback" else None,
+        fallback,
         excerpts,
         _protection(groups),
+        receipts,
     )

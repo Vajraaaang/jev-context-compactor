@@ -6,9 +6,10 @@ from dataclasses import asdict
 
 import pytest
 
-from jev_compactor import Block, Transcript, compact
+from jev_compactor import Block, Transcript
 from jev_compactor.cli import request
 from research.challenge import DESIGN, choose
+from research.controls import compact
 from research.pairs import workload
 from research.provenance import DATA
 
@@ -33,7 +34,7 @@ def test_native_matches_every_v3_tfidf_decision():
     asyncio.run(run())
 
 
-def test_worker_and_python_tfidf_match_even_on_parallel_unicode():
+def test_research_tfidf_is_rejected_by_product_worker_even_on_parallel_unicode():
     blocks = [
         Block.call("a", "search", "{}"),
         Block.call("b", "read", "{}"),
@@ -48,7 +49,7 @@ def test_worker_and_python_tfidf_match_even_on_parallel_unicode():
         history=[asdict(b) for b in blocks], task="配送", ranking="tfidf", input_budget=330
     )
     result = asyncio.run(request(json.dumps(payload).encode()))
-    assert result == {"ok": True, "result": out.to_dict()}
+    assert result == {"ok": False, "error": {"code": "invalid_request"}}
 
 
 def test_unknown_score_policy_is_never_silently_accepted():
@@ -67,7 +68,7 @@ def test_zero_content_and_absent_terms_tie_with_recency_without_using_ids():
 def test_normal_log_scan_avoids_allocating_a_match_per_word(monkeypatch):
     import re
 
-    from jev_compactor.views import _focus
+    from research.controls import _focus
 
     original = re.finditer
 

@@ -6,10 +6,11 @@ from dataclasses import asdict
 from hashlib import sha256
 from pathlib import Path
 
-from jev_compactor import Candidate, compact
-from jev_compactor.fixtures import LABELS, cases
 from jev_compactor.protocol import SCHEMA, dumps, load_object
 from jev_compactor.tokens import MODE, RANKS_SHA256
+from research.controls import compact
+from research.controls.fixtures import LABELS, cases
+from research.controls.views import Candidate
 
 EVIDENCE = Path(__file__).resolve().parents[1] / "evidence"
 FREEZE = EVIDENCE / "jev-freeze.json"

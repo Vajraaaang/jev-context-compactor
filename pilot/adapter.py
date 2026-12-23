@@ -9,8 +9,9 @@ from dataclasses import dataclass, field
 from jsonschema import Draft202012Validator
 from referencing import Registry
 
-from jev_compactor import Block, Scorer, Selection, compact
+from jev_compactor import Block, Selection
 from jev_compactor.protocol import SCHEMA, load_object
+from research.controls import Scorer, compact
 
 SCHEMA_CHECK = Draft202012Validator(json.loads(SCHEMA), registry=Registry())
 USAGE = {

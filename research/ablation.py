@@ -9,11 +9,11 @@ from collections import Counter
 from hashlib import sha256
 from pathlib import Path
 
-from jev_compactor import compact
-from jev_compactor.fixtures import LABELS, cases
-from jev_compactor.synthetic import overlap
 from jev_compactor.views import snapshot
 from pilot.replay import recording, report
+from research.controls import compact
+from research.controls.fixtures import LABELS, cases
+from research.controls.synthetic import overlap
 
 ROOT = Path(__file__).resolve().parents[1]
 PLAN = json.loads((ROOT / "evidence/offline-v2-plan.json").read_bytes())

@@ -6,8 +6,9 @@ from hashlib import sha256
 from itertools import permutations, product
 from pathlib import Path
 
-from jev_compactor import Block, Transcript, compact, word_overlap
-from jev_compactor.views import _focus, _windows
+from jev_compactor import Block, Transcript
+from research.controls import _focus, compact, word_overlap
+from research.controls.views import _windows
 
 from .measure import fingerprint
 from .provenance import DATA

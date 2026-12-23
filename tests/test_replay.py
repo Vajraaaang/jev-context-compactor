@@ -5,9 +5,9 @@ import json
 
 import pytest
 
-from jev_compactor.synthetic import overlap
 from pilot.fixture_plan import FREEZE, FREEZE_SHA256, MODEL, frozen
 from pilot.replay import report, table
+from research.controls.synthetic import overlap
 
 
 def recording():

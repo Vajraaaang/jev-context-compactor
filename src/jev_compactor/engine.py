@@ -1,0 +1,173 @@
+"""A single deterministic decision plan shared by the async API and JSONL worker."""
+
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field
+from hashlib import sha256
+
+from .jev import (
+    MAX_QUESTIONS,
+    JevError,
+    JevLimitError,
+    JevReply,
+    JevRequest,
+    JevRequired,
+    JevSession,
+    Receipt,
+    batches,
+    validate,
+)
+from .protocol import DEFAULT_INSTRUCTIONS, Block, dumps
+from .selection import Coverage, Measure, Selection, _Context, _finish, _prepare, _protection, _wire
+from .tokens import count_tokens
+from .views import _WIDTHS, Group, pages
+
+
+@dataclass(frozen=True, slots=True)
+class JevPlan:
+    """Opaque snapshot and bounded requests. Resolve only with trusted matching responses."""
+
+    requests: tuple[JevRequest, ...]
+    _ctx: _Context = field(repr=False)
+    _options: tuple[Group, ...] = field(repr=False)
+
+    @property
+    def before(self) -> int:
+        return self._ctx.before
+
+    @property
+    def minimum(self) -> int:
+        return self._ctx.minimum
+
+    def resolve(self, replies: Iterable[JevReply] = ()) -> Selection:
+        """Verify an exact set of responses supplied by the caller, in any order."""
+        indexed: dict[str, JevReply] = {}
+        for reply in replies:
+            if (
+                not isinstance(reply, JevReply)
+                or not isinstance(reply.digest, str)
+                or reply.digest in indexed
+                or len(indexed) >= len(self.requests)
+            ):
+                raise JevError("invalid or duplicate Jev reply")
+            indexed[reply.digest] = reply
+        if self.requests and not indexed:
+            raise JevRequired("Jev scoring required before selection")
+        if indexed.keys() != {r.digest for r in self.requests}:
+            raise JevError("Jev replies do not match this decision")
+        return self._select(tuple(validate(r, indexed[r.digest]) for r in self.requests))
+
+    def _select(self, receipts: tuple[Receipt, ...]) -> Selection:
+        scores = {}
+        weights: dict[int, float] = {}
+        best: dict[int, Group] = {}
+        values = (s for receipt in receipts for s in receipt.scores)
+        for group, score in zip(self._options, values, strict=True):
+            # One alternative per exchange. Earliest page breaks a within-group tie.
+            if group.index not in weights or score > weights[group.index]:
+                weights[group.index] = score
+                best[group.index] = group
+        for i, g in best.items():
+            for v in g.views:
+                scores[v.block.id] = weights[i]
+        n = len(self._options)
+        policy = "jev" if n else "full" if self.before <= self._ctx.budget else "mandatory"
+        return _finish(
+            self._ctx,
+            list(best.values()),
+            weights,
+            scores,
+            policy,
+            Coverage(n, n, n, n),
+            receipts=receipts,
+            excerpts="pages",
+        )
+
+
+def _alternatives(ctx: _Context, group: Group, remaining: int) -> list[Group]:
+    if ctx.adding(ctx.minimum, group) <= ctx.budget:
+        return [group]
+    if group.views[0].block.role != "call":
+        return []
+    for width in _WIDTHS:
+        key = ("pages", width)
+        if (
+            ctx.measure is count_tokens
+            and group.rejected_cost.get(key, 0) > ctx.budget - ctx.minimum
+        ):
+            continue
+        options: list[Group] = []
+        for page in pages(group, width):
+            if ctx.adding(ctx.minimum, page) > ctx.budget:
+                if ctx.measure is count_tokens:
+                    group.rejected_cost[key] = page.tokens
+                break
+            if len(options) >= remaining:
+                raise JevLimitError("too many Jev pages for one decision")
+            options.append(page)
+        else:
+            if options:
+                return options
+    return []
+
+
+def plan(
+    history: Iterable[Block],
+    task: str,
+    input_budget: int,
+    *,
+    batch_size: int = 8,
+    measure: Measure = count_tokens,
+    instructions: str = DEFAULT_INSTRUCTIONS,
+    tools: Mapping[str, object] | None = None,
+) -> JevPlan:
+    """Build the full request manifest before starting any transport."""
+    if type(batch_size) is not int or not 1 <= batch_size <= 8:
+        raise ValueError("batch_size must be an integer from 1 through 8")
+    ctx = _prepare(history, task, input_budget, measure, instructions, tools)
+    options: list[Group] = []
+    if ctx.before > input_budget:
+        for group in ctx.groups:
+            if not group.protection:
+                options.extend(_alternatives(ctx, group, MAX_QUESTIONS - len(options)))
+                if len(options) > MAX_QUESTIONS:
+                    raise JevLimitError("too many Jev questions for one decision")
+    # Bind reuse to all transmitted candidate bytes and all local mandatory context.
+    # The digest is local. Never send protected records or trusted instructions.
+    context = _wire(ctx.head, ctx.tail, ctx.protected).encode()
+    scope = sha256(
+        context + dumps([input_budget, batch_size, _protection(ctx.protected)]).encode()
+    ).digest()
+    parents = {
+        i: sha256(dumps(i).encode() + b"\0" + ctx.groups[i].lines.encode()).digest()
+        for i in {o.index for o in options}
+    }
+    requests = batches(task, [(o.lines, parents[o.index]) for o in options], scope, batch_size)
+    return JevPlan(requests, ctx, tuple(options))
+
+
+async def compact(
+    history: Iterable[Block],
+    task: str,
+    input_budget: int,
+    *,
+    jev: JevSession | None = None,
+    batch_size: int = 8,
+    measure: Measure = count_tokens,
+    instructions: str = DEFAULT_INSTRUCTIONS,
+    tools: Mapping[str, object] | None = None,
+) -> Selection:
+    """Use only Jev for relevance decisions. A missing or failed score is a hard stop."""
+    if jev is not None and not isinstance(jev, JevSession):
+        raise TypeError("jev must be a JevSession")
+    prepared = plan(
+        history,
+        task,
+        input_budget,
+        batch_size=batch_size,
+        measure=measure,
+        instructions=instructions,
+        tools=tools,
+    )
+    if not prepared.requests or jev is None:
+        return prepared.resolve()
+    return prepared._select(await jev._resolve(prepared.requests))

@@ -10,7 +10,7 @@ import pytest
 
 @pytest.mark.parametrize("module", ["debugging", "incident", "support", "researcher"])
 def test_integration(module):
-    example = importlib.import_module(f"examples.{module}")
+    example = importlib.import_module(f"research.demos.{module}")
     first = asyncio.run(example.run())
     recorded = json.loads(Path("evidence/workflows-v3.json").read_bytes())
     assert json.loads(json.dumps(first)) == recorded[module]

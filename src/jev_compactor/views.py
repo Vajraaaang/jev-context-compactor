@@ -1,6 +1,5 @@
 """One candidate view for every selection policy."""
 
-import re
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field, replace
 from functools import cached_property
@@ -10,7 +9,6 @@ from .tokens import count_tokens
 
 Ranges = tuple[tuple[int, int], ...]
 _WIDTHS = (2048, 1024, 512, 256, 128, 64, 32, 16, 8)
-_WORDS = re.compile(r"\w+")
 
 
 class EvidenceError(ValueError):
@@ -31,56 +29,6 @@ def gaps(size: int, kept: Ranges) -> Ranges:
     return tuple(missing)
 
 
-def _focus(text: str, terms: set[str]) -> int | None:
-    """Byte midpoint of the first line with the most distinct query terms."""
-    best = 0
-    winner = None
-    for line in re.finditer(r"[^\r\n]+", text):
-        value = line[0]
-        # On short ASCII lines folding cannot change word boundaries. Keep
-        # other lines streaming so a huge single-line log needs no word list.
-        if len(value) <= _WIDTHS[0] and value.isascii():
-            matches = len(terms.intersection(_WORDS.findall(value.casefold())))
-        else:
-            matches = len(terms.intersection(m[0].casefold() for m in _WORDS.finditer(value)))
-        if matches > best:
-            best = matches
-            winner = line
-            if best == len(terms):
-                break
-    if winner is None:
-        return None
-    # No window can contain a whole oversized line. Anchor on a real match,
-    # using original offsets even when case folding expands a character.
-    center = (winner.start() + winner.end()) // 2
-    if len(winner[0].encode()) > _WIDTHS[0]:
-        word = next(m for m in re.finditer(r"\w+", winner[0]) if m[0].casefold() in terms)
-        center = winner.start() + (word.start() + word.end()) // 2
-    return len(text[:center].encode())
-
-
-def _windows(raw: bytes, width: int, focus: int | None) -> Ranges:
-    """Shrink windows inward at code point boundaries, never replace invalid bytes."""
-    n = len(raw)
-    if n <= 3 * width:
-        return ((0, n),)
-    parts = []
-    starts = [0, (n - width) // 2, n - width]
-    if focus is not None:
-        extra = focus - width // 2
-        if all(abs(extra - other) >= width for other in starts):
-            starts.append(extra)
-            starts.sort()
-    for start in starts:
-        end = start + width
-        while raw[start] & 0xC0 == 0x80:
-            start += 1
-        while end < n and raw[end] & 0xC0 == 0x80:
-            end -= 1
-        parts.append((start, end))
-    return tuple(parts)
-
-
 @dataclass(frozen=True, slots=True)
 class View:
     block: Block
@@ -88,28 +36,21 @@ class View:
     line: str = field(repr=False)
 
 
-def view(block: Block, width: int | None = None, focus: int | None = None) -> View:
-    raw = block.text.encode()
-    ranges = _windows(raw, width, focus) if width and block.role == "result" else ((0, len(raw)),)
+def view(block: Block, *, ranges: Ranges | None = None, raw: bytes | None = None) -> View:
+    raw = raw if raw is not None else block.text.encode()
+    if ranges is None:
+        ranges = ((0, len(raw)),)
     row: dict[str, object] = {"id": block.id, "role": block.role}
     if block.name is not None:
         row["name"] = block.name
     if block.call_id is not None:
         row["call_id"] = block.call_id
-    if len(ranges) == 1:
+    if ranges == ((0, len(raw)),):
         row["text"] = block.text
     else:
         row["source_bytes"] = len(raw)
         row["excerpts"] = [{"start": i, "end": j, "text": raw[i:j].decode()} for i, j in ranges]
     return View(block, ranges, dumps(row) + "\n")
-
-
-@dataclass(frozen=True, slots=True)
-class Candidate:
-    """Exactly one record or a call and its matching observation, as rendered."""
-
-    id: str
-    text: str = field(repr=False)
 
 
 @dataclass(frozen=True)
@@ -137,49 +78,48 @@ class Group:
     def tokens(self) -> int:
         return count_tokens(self.lines)
 
-    def candidates(self) -> tuple[Candidate, ...]:
-        calls = {v.block.id: v.line for v in self.views if v.block.role == "call"}
-        return tuple(
-            Candidate(v.block.id, (calls[v.block.call_id] if v.block.call_id else "") + v.line)
-            for v in self.views
-            if v.block.role != "call"
-        )
-
     @cached_property
-    def _anchor_cost(self) -> dict[int, int]:
-        # At most one integer per width. Never cache queries, matches or candidates.
+    def rejected_cost(self) -> dict[tuple[str, int], int]:
+        # At most one rejected token count per layout and width. Never cache queries, matches or candidates.
         return {}
 
-    def choices(self, query: str | None = None, *, limit: int | None = None) -> Iterator["Group"]:
-        """Keep the full exchange if possible. Only optional tool results may shrink."""
-        yield self
-        if self.views[0].block.role == "call" and not self.protection:
-            terms = {m[0].casefold() for m in re.finditer(r"\w+", query)} if query else set()
-            points = {
-                v.block.id: _focus(v.block.text, terms)
-                for v in self.views
-                if terms and v.block.role == "result" and v.ranges[0][1] > 24
-            }
-            for width in _WIDTHS:
-                if all(v.block.role != "result" or v.ranges[0][1] <= 3 * width for v in self.views):
-                    continue
-                # A fourth range inserts bytes immediately before a decimal start
-                # offset, ending with another '"start":'. Both cuts are o200k
-                # pre-token boundaries, so the three-anchor cost is a lower bound.
-                if limit is not None and self._anchor_cost.get(width, 0) > limit:
-                    continue
-                option = tuple(
-                    view(v.block, width, points.get(v.block.id)) if v.block.role == "result" else v
-                    for v in self.views
-                )
-                choice = Group(self.index, option)
-                yield choice
-                extra = any(len(v.ranges) == 4 for v in option)
-                if limit is not None and not extra:
-                    self._anchor_cost[width] = choice.tokens
-                # A fourth range cannot make an otherwise admissible exchange impossible.
-                if width == 8 and extra:
-                    yield Group(self.index, tuple(view(v.block, width) for v in self.views))
+
+def pages(group: Group, width: int) -> Iterator[Group]:
+    """Expose all result bytes without making a partial call. Advance siblings together."""
+    if group.protection or group.views[0].block.role != "call":
+        return
+    buffers = {
+        v.block.id: v.block.text.encode()
+        for v in group.views
+        if v.block.role == "result" and v.ranges[0][1] > width
+    }
+    if not buffers:
+        return
+    cursors = dict.fromkeys(buffers, 0)
+    while True:
+        parts = []
+        more = False
+        for v in group.views:
+            key = v.block.id
+            if key not in buffers:
+                parts.append(v)
+                continue
+            raw = buffers[key]
+            start = cursors[key]
+            end = min(start + width, len(raw))
+            while end < len(raw) and raw[end] & 0xC0 == 0x80:
+                end -= 1
+            parts.append(view(v.block, ranges=((start, end),), raw=raw))
+            if end < len(raw):
+                more = True
+                # Overlap page edges without splitting a code point or losing progress.
+                new = max(start + 1, end - width // 8)
+                while raw[new] & 0xC0 == 0x80:
+                    new += 1
+                cursors[key] = new
+        yield Group(group.index, tuple(parts))
+        if not more:
+            return
 
 
 def _groups(blocks: tuple[Block, ...], offset: int = 0) -> list[Group]:

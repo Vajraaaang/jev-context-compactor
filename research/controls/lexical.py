@@ -7,7 +7,7 @@ import re
 from collections import Counter
 from collections.abc import Iterable
 
-from .views import Candidate
+from research.controls.views import Candidate
 
 
 def _words(text: str) -> Iterable[str]:

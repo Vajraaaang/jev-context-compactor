@@ -11,10 +11,10 @@ from pathlib import Path
 import pytest
 
 from examples.codex_stdin import arguments
-from jev_compactor import ScoringUnavailable, compact
-from jev_compactor.fixtures import cases
-from jev_compactor.synthetic import overlap
 from pilot.adapter import Arm, Limit, Outcome, Stop, parse_events, prepare
+from research.controls import ScoringUnavailable, compact
+from research.controls.fixtures import cases
+from research.controls.synthetic import overlap
 
 EMPTY = {"type": "object", "properties": {}, "additionalProperties": False}
 TOOLS = {s: EMPTY for s in ("read", "claim_done", "write")}

@@ -3,7 +3,7 @@
 import json
 import re
 
-from .views import Candidate
+from research.controls.views import Candidate
 
 
 def _terms(text: str) -> set[str]:

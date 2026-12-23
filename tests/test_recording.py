@@ -6,9 +6,9 @@ from hashlib import sha256
 
 import pytest
 
-from jev_compactor.fixtures import LABELS, cases
 from pilot import replay
 from pilot.fixture_plan import EVIDENCE, FREEZE, frozen
+from research.controls.fixtures import LABELS, cases
 
 
 def test_recording_is_numeric_bound_to_the_original_plan_and_balanced():

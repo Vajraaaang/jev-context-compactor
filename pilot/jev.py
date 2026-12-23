@@ -10,8 +10,9 @@ from contextlib import suppress
 import httpx2
 from typesafe_sdk import AsyncTypeSafeClient, RetryPolicy, Score
 
-from jev_compactor import Candidate, ScoringUnavailable
 from jev_compactor.protocol import dumps, load_object
+from research.controls import ScoringUnavailable
+from research.controls.views import Candidate
 
 from .adapter import Stop
 from .fixture_plan import BASE, LEVELS, MODEL, RUBRIC, fingerprint, frozen_ids, request_body

@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from .protocol import Block
+from jev_compactor import Block
 
 
 @dataclass(frozen=True)

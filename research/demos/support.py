@@ -2,7 +2,8 @@
 
 import asyncio
 
-from jev_compactor import Block, Transcript, compact, word_overlap
+from jev_compactor import Block, Transcript
+from research.controls import compact, word_overlap
 
 from .decisions import compare, refuse, show, span
 

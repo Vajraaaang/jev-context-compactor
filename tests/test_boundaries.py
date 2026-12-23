@@ -6,7 +6,8 @@ from dataclasses import replace
 import pytest
 
 import jev_compactor as jc
-from jev_compactor import Block, BudgetError, Transcript, compact
+from jev_compactor import Block, BudgetError, Transcript
+from research.controls import compact, word_overlap
 
 
 def test_snapshot_can_pin_a_completed_dependency_for_one_objective_only():
@@ -142,7 +143,7 @@ def test_cached_rejections_never_change_a_parallel_query_or_custom_budget():
                 ("query", "87"),
                 ("query", "093"),
             ]:
-                opts = dict(scorer=jc.word_overlap, excerpts=mode)
+                opts = dict(scorer=word_overlap, excerpts=mode)
                 a = await compact(t, task, cap, **opts)
                 b = await compact(history, task, cap, measure=lambda s: jc.count_tokens(s), **opts)
                 assert a == replace(b, counting_mode=a.counting_mode)

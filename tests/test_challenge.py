@@ -2,8 +2,8 @@
 
 
 def test_tfidf_uses_content_and_deterministic_ties():
-    from jev_compactor import Candidate
     from research.challenge import tfidf
+    from research.controls.views import Candidate
 
     docs = [
         Candidate("search", '{"text":"other"}\n'),

@@ -10,8 +10,9 @@ import pytest
 import tiktoken
 from tiktoken_ext import openai_public
 
-from jev_compactor import Block, BudgetError, compact, count_tokens, tokens
-from jev_compactor.synthetic import tied
+from jev_compactor import Block, BudgetError, count_tokens, tokens
+from research.controls import compact
+from research.controls.synthetic import tied
 
 PIECES = (
     " e\u0301",

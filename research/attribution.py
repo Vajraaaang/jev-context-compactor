@@ -10,16 +10,15 @@ from pathlib import Path
 
 from jev_compactor import (
     Block,
-    Candidate,
     Decision,
     Selection,
     Transcript,
-    compact,
     count_tokens,
-    word_overlap,
 )
 from jev_compactor.selection import _source, _wire
-from jev_compactor.views import Group, _focus, view
+from jev_compactor.views import view
+from research.controls import _focus, compact, word_overlap
+from research.controls.views import Candidate, choices
 
 from .measure import fingerprint
 from .provenance import DATA
@@ -39,7 +38,7 @@ STAGES = {
     "wire": _wire,
     "audit": Decision.__init__,
     "source": _source,
-    "choices": Group.choices,
+    "choices": choices,
     "verify": Selection.verify,
     "compact": compact,
 }

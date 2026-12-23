@@ -3,7 +3,8 @@
 import asyncio
 import json
 
-from jev_compactor import BudgetError, EvidenceError, compact, word_overlap
+from jev_compactor import BudgetError, EvidenceError
+from research.controls import compact, word_overlap
 
 
 def span(source, phrase):

@@ -7,10 +7,10 @@ from dataclasses import asdict
 from hashlib import sha256
 from statistics import mean
 
-from jev_compactor import ScoringUnavailable, compact
-from jev_compactor.evaluation import POLICIES, _evidence
-from jev_compactor.fixtures import LABELS, cases
 from jev_compactor.protocol import load_object
+from research.controls import ScoringUnavailable, compact
+from research.controls.evaluation import POLICIES, _evidence
+from research.controls.fixtures import LABELS, cases
 
 from .fixture_plan import EVIDENCE, FREEZE, FREEZE_SHA256, MODEL, fingerprint, frozen
 

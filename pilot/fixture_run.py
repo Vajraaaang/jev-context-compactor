@@ -9,7 +9,7 @@ from dataclasses import asdict, dataclass
 from importlib.metadata import version
 from pathlib import Path
 
-from jev_compactor import ScoringUnavailable
+from research.controls import ScoringUnavailable
 
 from .adapter import Stop
 from .fixture_plan import FREEZE_SHA256, MODEL, frozen

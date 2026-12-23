@@ -6,7 +6,8 @@ import json
 
 import pytest
 
-from jev_compactor import Block, BudgetError, compact, count_tokens
+from jev_compactor import Block, BudgetError, count_tokens
+from research.controls import compact
 
 
 def run(history, task="Check build 901", budget=800, **kwargs):

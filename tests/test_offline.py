@@ -7,11 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from jev_compactor import TokenizerError, compact, tokens
-from jev_compactor.evaluation import evaluate
-from jev_compactor.fixtures import LABELS, cases
-from jev_compactor.synthetic import overlap
+from jev_compactor import TokenizerError, tokens
 from pilot.replay import recording, report
+from research.controls import compact
+from research.controls.evaluation import evaluate
+from research.controls.fixtures import LABELS, cases
+from research.controls.synthetic import overlap
 
 ROOT = Path(__file__).resolve().parents[1]
 GUARD = b"offline guard active\n"

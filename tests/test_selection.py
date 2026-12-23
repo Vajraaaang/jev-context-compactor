@@ -4,7 +4,8 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
-from jev_compactor import Block, ScoringUnavailable, compact, count_tokens
+from jev_compactor import Block, count_tokens
+from research.controls import ScoringUnavailable, compact
 
 
 def choose(history, budget, scorer=None, task="find"):

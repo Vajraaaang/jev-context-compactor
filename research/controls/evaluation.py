@@ -2,8 +2,8 @@
 
 from dataclasses import dataclass
 
+from . import Scorer, Selection, compact
 from .fixtures import LABELS, Case, cases
-from .selection import Scorer, Selection, compact
 from .synthetic import overlap, reversed_overlap, tied
 
 POLICIES: dict[str, Scorer | None] = {

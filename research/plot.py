@@ -7,9 +7,9 @@ from base64 import b64encode
 from html import escape
 from pathlib import Path
 
-from jev_compactor import compact, word_overlap
-from jev_compactor.fixtures import LABELS, cases
 from pilot.replay import recording, report
+from research.controls import compact, word_overlap
+from research.controls.fixtures import LABELS, cases
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "evidence"

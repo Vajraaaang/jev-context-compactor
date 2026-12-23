@@ -4,9 +4,10 @@ from dataclasses import asdict, replace
 
 import pytest
 
-from jev_compactor import Block, BudgetError, ScoringUnavailable, Transcript, compact, word_overlap
+from jev_compactor import Block, BudgetError, Transcript
 from jev_compactor.cli import request
-from jev_compactor.fixtures import cases
+from research.controls import ScoringUnavailable, compact, word_overlap
+from research.controls.fixtures import cases
 
 
 def test_query_only_changes_the_opted_in_view_and_round_trips_utf8():
@@ -90,7 +91,7 @@ def test_identical_view_on_recoverable_scoring_failure():
     error.verify(case.history, case.task)
 
 
-def test_worker_only_allows_explicit_local_rankings():
+def test_worker_rejects_local_rankings():
     c = next(c for c in cases() if c.name == "log-gap")
     data = dict(
         history=[asdict(b) for b in c.history],
@@ -104,7 +105,7 @@ def test_worker_only_allows_explicit_local_rankings():
         return asyncio.run(request(json.dumps({**data, **kwargs}).encode()))
 
     result = send()
-    assert result["ok"] and "Offset applied twice" in result["result"]["stdin"]
+    assert not result["ok"]
     for extra in (
         {"ranking": "live"},
         {"ranking": None},

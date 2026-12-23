@@ -10,8 +10,9 @@ from dataclasses import replace
 from itertools import product
 from pathlib import Path
 
-from jev_compactor import Transcript, compact, word_overlap
+from jev_compactor import Transcript
 from jev_compactor.views import snapshot
+from research.controls import compact, word_overlap
 
 from .ablation import bm25, suffix, terms
 from .measure import fingerprint, percentile

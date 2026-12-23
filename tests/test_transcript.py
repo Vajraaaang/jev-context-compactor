@@ -4,9 +4,10 @@ import asyncio
 
 import pytest
 
-from jev_compactor import Block, Transcript, compact
-from jev_compactor.fixtures import cases
-from jev_compactor.synthetic import overlap
+from jev_compactor import Block, Transcript
+from research.controls import compact
+from research.controls.fixtures import cases
+from research.controls.synthetic import overlap
 
 
 def test_preparation_is_lossless_for_every_existing_case():

@@ -7,7 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from jev_compactor import Block, Candidate, ScoringUnavailable, Transcript, compact, word_overlap
+from jev_compactor import Block, Transcript
+from research.controls import ScoringUnavailable, compact, word_overlap
+from research.controls.views import Candidate
 
 
 def test_concurrent_tasks_and_customers_reuse_ids_but_never_scores_or_sources():

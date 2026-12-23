@@ -54,7 +54,7 @@ def test_prespecified_sweep_membership_and_quality_frontier():
 
 
 def test_lexical_ranker_has_no_access_to_ids_as_features():
-    from jev_compactor import Candidate
+    from research.controls.views import Candidate
 
     assert bm25("target", []) == {}
     candidates = [

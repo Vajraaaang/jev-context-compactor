@@ -1,0 +1,370 @@
+"""Offline boundary and fault tests. Artificial replies are never study observations."""
+
+import asyncio
+import json
+
+import pytest
+
+import jev_compactor as jc
+from jev_compactor import Block, Transcript, compact
+from jev_compactor.cli import request
+
+
+def notes(n):
+    return [Block(f"b{i}", f"sensor {i} healthy") for i in range(n)]
+
+
+def reply(req, chosen=None):
+    obj = json.loads(req.body)
+    result = {}
+    for key, q in obj["questions"].items():
+        high = chosen and chosen in obj["state"]["evidence"][key]
+        level = 3 if high else 1
+        result[key] = dict(
+            type="score",
+            score=level,
+            confidence=1,
+            probabilities={str(i): int(i == level) for i in range(4)},
+            legend=dict(enumerate(q["criteria"])),
+        )
+    return jc.JevReply(
+        req.digest,
+        json.dumps(
+            dict(model=obj["model"], usage=dict(input_tokens=100, output_tokens=4), answers=result)
+        ).encode(),
+    )
+
+
+def test_no_generic_ranker_or_implicit_recency_on_production_path():
+    with pytest.raises(TypeError):
+        asyncio.run(compact(notes(6), "check", 230, scorer="tfidf"))
+    assert not hasattr(jc, "word_overlap")
+    with pytest.raises(jc.JevRequired):
+        asyncio.run(compact(notes(6), "check", 230))
+    assert asyncio.run(compact(notes(2), "check", 1000)).policy == "full"
+
+
+def test_score_only_exact_eligible_group_content_and_bind_response():
+    source = [*notes(9), Block("policy", "PRIVATE", unresolved=True)]
+    options = dict(instructions="SECRET", tools={"internal": {"type": "object"}})
+    cap = jc.plan([source[0], source[-1]], "check", 1000, **options).before
+    plan = jc.plan(source, "check", cap, **options)
+    assert len(plan.requests) == 2
+    for r in plan.requests:
+        assert b"PRIVATE" not in r.body and b"SECRET" not in r.body and b"internal" not in r.body
+        assert "sensor" not in repr(r)
+        assert len(r.body) <= 24000
+    answers = [reply(r, "sensor 0") for r in reversed(plan.requests)]
+    out = plan.resolve(answers)
+    out.verify(source, "check", **options)
+    assert out.ids == ("b0", "policy") and out.policy == "jev"
+    assert out.coverage.scored == 9
+    assert sum(r.input_tokens for r in out.receipts) == 200
+    assert "sensor" not in repr(plan)
+    for malformed in (answers[:-1], answers + answers, [jc.JevReply("bad", b"{}"), answers[0]]):
+        with pytest.raises(jc.JevError):
+            plan.resolve(malformed)
+
+
+def test_all_utf8_pages_exposed_and_parallel_group_preserved():
+    raw = "l=23 🛰\n" * 270 + "decisive-detail\n" + "scheduler ok\n" * 830
+    blocks = [
+        Block.call("a", "log", "{}"),
+        Block.call("b", "db", "{}"),
+        Block.result("s", "b", "healthy"),
+        Block.result("r", "a", raw),
+    ]
+    p = jc.plan(blocks, "investigate", 475)
+    pages = [
+        json.loads(lines.split("\n")[-2])
+        for req in p.requests
+        for lines in json.loads(req.body)["state"]["evidence"].values()
+    ]
+    spans = [row["excerpts"][0] for row in pages]
+    covered = bytearray(len(raw.encode()))
+    for part in spans:
+        start, end = part["start"], part["end"]
+        assert part["text"].encode() == raw.encode()[start:end]
+        covered[start:end] = b"x" * (end - start)
+    assert all(covered)
+    out = p.resolve([reply(r, "decisive-detail") for r in p.requests])
+    assert out.ids == ("a", "b", "s", "r") and b"decisive-detail" in out.stdin
+    assert out.audit[-1].unexamined == () and out.audit[-1].gaps
+    out.verify(blocks, "investigate")
+    with pytest.raises(jc.EvidenceError):
+        out.verify(blocks, "investigate", required_ranges=[("r", 0, len(raw.encode()))])
+
+
+def test_job_requires_complete_jev_reply_no_fallback():
+    async def run():
+        async def send(req):
+            return jc.JevReply(req.digest, b"{}")
+
+        client = jc.JevSession(send)
+        with pytest.raises(jc.JevError):
+            await compact(notes(20), "check", 230, jev=client)
+        assert client.closed
+        with pytest.raises(jc.JevError):
+            await compact(notes(20), "check", 230, jev=client)
+
+    asyncio.run(run())
+
+
+def test_worker_refuses_all_local_policies_and_handles_roundtrip():
+    obj = dict(
+        task="check", input_budget=235, history=[dict(id=x.id, text=x.text) for x in notes(10)]
+    )
+
+    def call(**options):
+        return asyncio.run(request(json.dumps({**obj, **options}).encode()))
+
+    for name in ("recency", "tfidf", "overlap", "custom"):
+        assert call(ranking=name)["error"]["code"] == "invalid_request"
+    result = call()
+    assert result["error"]["code"] == "jev_required"
+    frames = result["error"]["requests"]
+    plan = jc.plan(notes(10), "check", 235)
+    assert [entry["digest"] for entry in frames] == [r.digest for r in plan.requests]
+    replies = {r.digest: json.loads(reply(r).body) for r in plan.requests}
+    assert call(replies=replies)["result"]["policy"] == "jev"
+
+
+def test_reuse_is_bound_to_full_source_batch_controls_task_and_cap():
+    async def run():
+        sent = []
+
+        async def send(req):
+            sent.append(req.digest)
+            return reply(req)
+
+        j = jc.JevSession(send)
+        t = Transcript(notes(12))
+        a = await compact(t, "check", 240, jev=j)
+        assert len(sent) == 2
+        t.append(Block("next", "arrived"))
+        b = await compact(t, "check", 240, jev=j)
+        assert len(sent) == 3 and [r.origin for r in b.receipts] == ["cache", "sent"]
+        await compact(t, "check", 240, jev=j)
+        assert len(sent) == 3
+        for task, cap, opts in [
+            ("other", 240, {}),
+            ("check", 241, {}),
+            ("check", 240, {"instructions": "different"}),
+        ]:
+            n = len(sent)
+            await compact(t, task, cap, **opts, jev=j)
+            assert len(sent) == n + 2
+        full = t.snapshot(required_ids=["b9"])
+        prev = len(sent)
+        await compact(full, "check", 240, jev=j)
+        assert len(sent) == prev + 2
+        assert a.receipts[0].digest == b.receipts[0].digest
+        j.close()
+        with pytest.raises(jc.JevError):
+            await compact(t, "check", 240, jev=j)
+
+    asyncio.run(run())
+
+
+def test_a_hidden_sibling_page_edit_invalidates_existing_page_receipts():
+    def plans(tail):
+        data = [Block.call("c", "read", "{}"), Block.result("r", "c", "event=1\n" * 600 + tail)]
+        return jc.plan(data, "q", 365, batch_size=1)
+
+    p, q = plans("left"), plans("east")
+    assert p.requests[0].body == q.requests[0].body
+    assert p.requests[0].digest != q.requests[0].digest
+
+
+def test_duplicate_requests_share_a_flight_and_one_cancellation_does_not_cancel_another():
+    async def run():
+        gate = asyncio.Event()
+        started = asyncio.Event()
+        live = peak = sent = 0
+
+        async def send(req):
+            nonlocal live, peak, sent
+            live += 1
+            sent += 1
+            peak = max(peak, live)
+            started.set()
+            try:
+                await gate.wait()
+                return reply(req)
+            finally:
+                live -= 1
+
+        j = jc.JevSession(send, concurrency=2)
+        t = Transcript(notes(22))
+        frozen = t.snapshot()
+        async with asyncio.timeout(3):
+            jobs = [asyncio.create_task(compact(frozen, "find", 240, jev=j)) for _ in range(4)]
+            await started.wait()
+            t.append(Block("z", "superseded", pinned=True))
+            with pytest.raises(jc.JevLimitError):
+                await compact(frozen, "find", 240, jev=j)
+            jobs[0].cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await jobs[0]
+            gate.set()
+            outs = await asyncio.gather(*jobs[1:])
+            assert live == 0 and peak == 2 and sent == 3 and not j.closed
+            for out in outs:
+                out.verify(frozen, "find")
+                assert out.stdin == outs[0].stdin
+                with pytest.raises(ValueError):
+                    out.verify(t, "find")
+            assert j.usage.requests == 3 and j.usage.input_tokens == 300
+            assert j.usage.in_flight == 0
+        assert asyncio.all_tasks() == {asyncio.current_task()}
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("mode", ["cancel", "timeout", "connection", "partial"])
+def test_last_disconnect_and_transport_fault_halt_and_drain(mode):
+    async def run():
+        entered = asyncio.Event()
+        starts = []
+        exits = []
+
+        async def send(req):
+            starts.append(req.digest)
+            try:
+                entered.set()
+                if mode == "connection":
+                    raise ConnectionError("offline synthetic")
+                if mode == "partial":
+                    return jc.JevReply(req.digest, b'{"answers":{}')
+                await asyncio.Event().wait()
+            finally:
+                exits.append(req.digest)
+
+        j = jc.JevSession(send, concurrency=1, timeout=0.03 if mode == "timeout" else 10)
+        async with asyncio.timeout(4):
+            job = asyncio.create_task(compact(notes(40), "task", 280, jev=j))
+            await entered.wait()
+            if mode == "cancel":
+                job.cancel()
+            with pytest.raises(
+                (asyncio.CancelledError, TimeoutError, ConnectionError, jc.JevError)
+            ):
+                await job
+            assert len(starts) == 1 and starts == exits and j.closed
+            assert j.usage.unsettled == 1 and j.usage.in_flight == 0
+            assert asyncio.all_tasks() == {asyncio.current_task()}
+
+    asyncio.run(run())
+
+
+def test_no_dispatch_until_limits_and_all_preconditions_pass():
+    async def run():
+        async def forbidden(req):
+            pytest.fail("attempted dispatch")
+
+        j = jc.JevSession(forbidden)
+        with pytest.raises(jc.JevLimitError):
+            await compact(notes(257), "check", 235, jev=j)
+        with pytest.raises(jc.JevLimitError):
+            await compact(notes(65), "check", 235, jev=j, batch_size=1)
+        with pytest.raises(jc.BudgetError):
+            await compact([Block("pin", "x " * 1000, pinned=True)], "q", 250, jev=j)
+        with pytest.raises(ValueError):
+            await compact([Block.call("a", "read", "{}")], "q", 250, jev=j)
+        assert (await compact(notes(2), "q", 999, jev=j)).policy == "full"
+        assert (await compact([Block("huge", "x " * 1000)], "q", 250, jev=j)).policy == "mandatory"
+        assert not j.closed
+
+    asyncio.run(run())
+
+
+def test_cache_eviction_and_cold_session_isolation():
+    async def run():
+        count = 0
+
+        async def send(r):
+            nonlocal count
+            count += 1
+            return reply(r)
+
+        t = Transcript(notes(5))
+        for capacity, expected in ((1, 3), (2, 2), (0, 3)):
+            n = count
+            session = jc.JevSession(send, cache_size=capacity)
+            for task in ("A", "B", "A"):
+                await compact(t, task, 240, jev=session)
+            assert count - n == expected
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "model",
+        "usage",
+        "status",
+        "type",
+        "bool",
+        "nan",
+        "range",
+        "omitted",
+        "wrong-key",
+        "legend",
+        "probs",
+        "duplicate-key",
+        "mean",
+    ],
+)
+def test_strict_jev_reply_contract(fault):
+    from dataclasses import replace
+
+    p = jc.plan(notes(5), "q", 230)
+    good = reply(p.requests[0])
+    data = json.loads(good.body)
+    answer = data["answers"]["q0"]
+    if fault == "model":
+        data["model"] = "latest"
+    if fault == "usage":
+        data["usage"]["input_tokens"] = True
+    if fault == "type":
+        answer["type"] = "choice"
+    if fault == "bool":
+        answer["score"] = True
+    if fault == "nan":
+        answer["score"] = float("nan")
+    if fault == "range":
+        answer["score"] = 3.1
+    if fault == "omitted":
+        data["answers"].pop("q0")
+    if fault == "wrong-key":
+        data["answers"]["z"] = data["answers"].pop("q0")
+    if fault == "legend":
+        answer["legend"]["3"] = "other"
+    if fault == "probs":
+        answer["probabilities"]["2"] = -0.2
+    if fault == "mean":
+        answer["score"] = 3
+    raw = json.dumps(data).encode()
+    if fault == "duplicate-key":
+        raw = b'{"model":"no",' + raw[1:]
+    with pytest.raises(jc.JevError):
+        p.resolve([replace(good, body=raw, status=429 if fault == "status" else 200)])
+
+
+def test_repeated_preparation_avoids_known_impossible_page_counts(monkeypatch):
+    import jev_compactor.views as views
+
+    t = Transcript([Block.call("x", "read", "{}"), Block.result("y", "x", "1 data 🚀\n" * 1500)])
+    first = jc.plan(t, "tag", 350)
+    original = views.count_tokens
+    counted = []
+
+    def record(line):
+        counted.append(len(line))
+        return original(line)
+
+    monkeypatch.setattr(views, "count_tokens", record)
+    assert jc.plan(t, "tag", 350).requests == first.requests
+    assert max(counted) < 1800
+    assert jc.plan(t, "tag", 800).requests == jc.plan(tuple(t), "tag", 800).requests

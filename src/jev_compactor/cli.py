@@ -5,13 +5,13 @@ import asyncio
 import os
 import sys
 from collections.abc import Iterator
-from dataclasses import asdict, fields
+from dataclasses import fields
 from typing import Any, BinaryIO
 
-from .evaluation import demo, evaluate, table
+from .engine import plan
+from .jev import JevError, JevLimitError, JevReply
 from .protocol import Block, dumps, load_object
-from .selection import BudgetError, compact
-from .synthetic import overlap
+from .selection import BudgetError
 from .tokens import TokenizerError
 
 _FIELDS = frozenset(f.name for f in fields(Block))
@@ -34,22 +34,38 @@ def _frames(source: BinaryIO, limit: int) -> Iterator[bytes | None]:
 async def request(data: bytes) -> dict[str, Any]:
     try:
         obj = load_object(data.decode("utf-8"))
-        ranking = obj.pop("ranking", "recency")
-        if ranking not in ("recency", "overlap", "tfidf"):
-            raise ValueError
-        if obj.keys() - {"history", "task", "input_budget", "instructions", "tools", "excerpts"}:
+        replies = obj.pop("replies", {})
+        if not isinstance(replies, dict) or obj.keys() - {
+            "history",
+            "task",
+            "input_budget",
+            "instructions",
+            "tools",
+            "batch_size",
+        }:
             raise ValueError
         history = obj.pop("history")
         if not isinstance(history, list) or any(
             not isinstance(row, dict) or row.keys() - _FIELDS for row in history
         ):
             raise ValueError
-        result = await compact(
-            [Block(**item) for item in history],
-            scorer="tfidf" if ranking == "tfidf" else overlap if ranking == "overlap" else None,
-            **obj,
-        )
+        prepared = plan([Block(**item) for item in history], **obj)
+        if prepared.requests and not replies:
+            return {
+                "ok": False,
+                "error": {
+                    "code": "jev_required",
+                    "requests": [
+                        {"digest": r.digest, "body": r.body.decode()} for r in prepared.requests
+                    ],
+                },
+            }
+        result = prepared.resolve(JevReply(k, dumps(v).encode()) for k, v in replies.items())
         return {"ok": True, "result": result.to_dict()}
+    except JevLimitError:
+        return {"ok": False, "error": {"code": "jev_limit"}}
+    except JevError:
+        return {"ok": False, "error": {"code": "invalid_jev_reply"}}
     except BudgetError as exc:
         return {
             "ok": False,
@@ -78,14 +94,15 @@ async def _run(args: argparse.Namespace) -> int:
         reply = _TOO_LARGE if len(data) > _MAX_BYTES else await request(data)
         _emit(dumps(reply))
         return 0 if reply["ok"] else 2
-    elif args.command == "evaluate":
-        rows = await evaluate()
-        if args.json:
-            _emit("[\n" + ",\n".join(dumps(asdict(row)) for row in rows) + "\n]")
-        else:
-            _emit(table(rows))
     else:
-        _emit(await demo())
+        prepared = plan(
+            [Block(f"x{i}", f"Build event {i}") for i in range(12)], "Review failures", 250
+        )
+        _emit(f"Offline Jev plan · {prepared.before} input tokens · cap 250")
+        _emit(
+            f"{len(prepared.requests)} requests planned · {sum(r.count for r in prepared.requests)} questions · 0 sent"
+        )
+        _emit("No selection until verified Jev replies arrive.")
     return 0
 
 
@@ -95,8 +112,6 @@ def main() -> int:
     commands.add_parser("compact", help="read a single JSON request from stdin")
     commands.add_parser("worker", help="read and flush one independent JSON response per line")
     commands.add_parser("demo", help="see what survives a tight budget")
-    report = commands.add_parser("evaluate", help="compare synthetic rankings at matched budgets")
-    report.add_argument("--json", action="store_true", help="emit all fixture records")
     args = parser.parse_args()
     try:
         return asyncio.run(_run(args))

@@ -9,7 +9,7 @@ from jev_compactor import Block, Transcript
 from .decisions import compare, refuse, show, span
 
 RULE = "Separate measured observations from interpretation. No causal or generalization claim."
-DATA = Path(__file__).resolve().parents[1] / "evidence"
+DATA = Path(__file__).resolve().parents[2] / "evidence"
 
 
 def sources():
