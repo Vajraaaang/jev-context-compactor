@@ -38,6 +38,6 @@ def sanitized(owner, name):
     study = owner.studies[name]
     return {
         k: study[k]
-        for k in ("definition", "attempts", "complete", "elapsed_ns", "peak_bytes")
+        for k in ("definition", "attempts", "complete", "elapsed_ns", "peak_bytes", "timings")
         if k in study
     }

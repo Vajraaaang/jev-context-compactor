@@ -89,6 +89,9 @@ class Sender:
         self.peak = 0
         self._loop = asyncio.get_running_loop()
 
+    def note(self, *values):
+        self._journal.note(*values)
+
     async def diagnose(self, req, *, observe=False):
         check(self._journal.diagnostic)
         diagnostic = await self._send(req)
@@ -227,12 +230,19 @@ class Sender:
                 stage = "timeout"
             elif isinstance(exc, JevError) and str(exc) == "invalid Jev usage":
                 stage = "invalid_usage"
-            self._journal.fail(
-                req,
-                stage,
-                http,
-                dict(attempt_ns=now() - start, connected=connected, diagnostic=diagnostic),
-            )
+            observation = dict(attempt_ns=now() - start, connected=connected, diagnostic=diagnostic)
+            if (
+                stage == "invalid_reply"
+                and isinstance(exc, JevError)
+                and str(exc) != "malformed Jev JSON"
+            ):
+                # Billing is independent of the decision. Reject a bad score but
+                # retain provable usage from an authenticated, fully framed reply.
+                data = inspect(req, reply)
+                observation["diagnostic"] = data
+                if data["usage_valid"] and data["model_match"]:
+                    observation["verified_usage"] = load_object(reply.body.decode())["usage"]
+            self._journal.fail(req, stage, http, observation)
             if isinstance(exc, (asyncio.CancelledError, KeyboardInterrupt, SystemExit)):
                 raise
             raise Stop(stage) from None

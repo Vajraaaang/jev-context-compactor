@@ -30,7 +30,7 @@ V14_MANIFEST = "d3d826dcb2bcb00a324ce9ec10c75502b7bd95ccbc25e1e67ea2659f87defdae
 V15 = "jev-precision-v15"
 V15_MANIFEST = "04512afdc6cc8365502bcba1668d184d2d269a62c1cf094054ef27ef83cf37a8"
 MAX_LINE = 8192
-MAX_EVENTS = MAX_ATTEMPTS * 3 + 128
+MAX_EVENTS = MAX_ATTEMPTS * 7 + 128
 HEX = re.compile("[0-9a-f]{64}")
 FAILURES = frozenset(
     {
@@ -101,6 +101,17 @@ class Study:
         check(isinstance(self.manifest, str) and HEX.fullmatch(self.manifest))
         check(integer(self.cap, 1, HARD) and integer(self.count, 1, MAX_ATTEMPTS))
         check(integer(self.parallel, 1, 4) and integer(self.duration, 1, 7200))
+        if self.name == "jev-decisions-v16":
+            check(
+                (self.manifest, self.cap, self.count, self.parallel, self.duration)
+                == (
+                    "23f155390083957f3cdef6b08cca6458f412f1af79bb1ec5510e1ec23c9db107",
+                    120_000_000,
+                    448,
+                    1,
+                    1800,
+                )
+            )
         if self.name == V15:
             check(
                 (self.manifest, self.cap, self.count, self.parallel, self.duration)
@@ -309,6 +320,13 @@ class Journal:
                 self._pending[body] = row
                 rows.append(row)
                 self._seen.add(body)
+            elif action == "note":
+                check(not self.halted and len(study.get("timings", [])) < 4 * spec.count)
+                check(
+                    0 < len(e["values"]) <= 20
+                    and all(integer(v, 0, 2**63 - 1) for v in e["values"])
+                )
+                study.setdefault("timings", []).append(e["values"])
             elif action == "quarantine":
                 # Retire the exact rejected study, never release its maximum.
                 # No generic reopen, retry, failure forgiveness or balance override.
@@ -352,6 +370,23 @@ class Journal:
                     row.update(failure=e["reason"], http=e["http"])
                     if "observation" in e:
                         row["observation"] = e["observation"]
+                        data = e["observation"]
+                        if "verified_usage" in data:
+                            usage = data["verified_usage"]
+                            diag = data["diagnostic"]
+                            check(
+                                row["started"]
+                                and e["http"] == 200
+                                and diag["model_match"]
+                                and diag["usage_valid"]
+                                and e["reason"] == "invalid_reply"
+                                and integer(usage["input_tokens"], 1, 65536)
+                                and integer(usage["output_tokens"], 0, 2**63 - 1)
+                            )
+                            amount = usage["input_tokens"] * self.grant.rate
+                            self.spent += amount
+                            study["spent"] += amount
+                            del self._pending[key]
                     self.halted = True
                 else:
                     check(row["started"])
@@ -469,6 +504,11 @@ class Journal:
             if observation is not None:
                 data["observation"] = observation
             self._write(data)
+
+    def note(self, *values):
+        with self._lock:
+            check(self._expires > 0 and time.monotonic() < self._expires)
+            self._write(dict(event="note", values=values))
 
     def halt(self):
         with self._lock:

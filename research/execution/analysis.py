@@ -92,19 +92,27 @@ def paired(rows, control, *, comparisons=4):
 
 def accounting(records):
     valid = [r["result"] for r in records if "result" in r]
-    inputs = sum(x["input_tokens"] for x in valid)
+    billed = [
+        *valid,
+        *(
+            r["observation"]["verified_usage"]
+            for r in records
+            if "verified_usage" in r.get("observation", {})
+        ),
+    ]
+    inputs = sum(x["input_tokens"] for x in billed)
     return dict(
         reserved=len(records),
         started=sum(r["started"] for r in records),
-        settled=len(valid),
-        unresolved=len(records) - len(valid),
+        settled=len(billed),
+        unresolved=len(records) - len(billed),
         failures=dict(
             Counter(r.get("failure", "interrupted") for r in records if "result" not in r)
         ),
         input_tokens=inputs,
-        output_tokens=sum(x["output_tokens"] for x in valid),
+        output_tokens=sum(x["output_tokens"] for x in billed),
         cost_nano=inputs * RATE,
-        liability_nano=(len(records) - len(valid)) * MAX_CHARGE,
+        liability_nano=(len(records) - len(billed)) * MAX_CHARGE,
         connections=sum(x["connected"] for x in valid),
         questions=sum(len(x.get("answers", ())) for x in valid),
     )

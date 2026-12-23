@@ -540,3 +540,53 @@ def test_diagnostic_refuses_corrupt_reports():
         assert not acceptable(data)
     spec, reqs, _ = prepare()
     assert len(reqs) == spec.count == len({j.binding(r)[0] for r in reqs})
+
+
+def test_invalid_score_settles_only_independently_verified_usage_and_halts(tmp_path):
+    from research.execution.analysis import accounting
+
+    (req,) = bodies(1)
+    p = tmp_path.resolve() / "private"
+    g = grant()
+
+    async def run(owner):
+        async with transport(1, True) as pool:
+            raw = reply(req).body.replace(b'"score": 1', b'"score": 2')
+            pool._pool._network_backend = httpcore2.AsyncMockBackend([response(raw)])
+            send = Sender(owner, pool, DUMMY)
+            owner.start(study(), [req])
+            with pytest.raises(j.Stop):
+                await send(req)
+
+    with j.locked(p, g, create=True) as owner:
+        asyncio.run(run(owner))
+    with j.locked(p, g) as owner:
+        assert owner.halted and not owner.liability and owner.spent == 2100
+        rows = owner.studies["offline"]["attempts"]
+        assert "result" not in rows[0] and rows[0]["failure"] == "invalid_reply"
+        assert accounting(rows)["cost_nano"] == 2100
+
+
+def test_checks_precede_every_v16_send_and_singleton_has_no_changed_views():
+    from collections import Counter
+
+    from jev_compactor.protocol import load_object
+    from research.execution import v16
+
+    spec, requests, _ = v16.prepare()
+    assert len(requests) == spec.count == 448
+    assert len({j.binding(r)[0] for r in requests}) == 448
+    assert sum(r.count for r in requests) == 1792
+    counts = Counter()
+    options = {}
+    for i, c, arm, p in v16.staged():
+        offered = [
+            s
+            for r in p.requests
+            for s in load_object(r.body.decode())["state"]["evidence"].values()
+        ]
+        assert len(offered) == 8 and options.setdefault(i, offered) == offered
+        assert all("independent approval remains outstanding" not in s for s in offered)
+        if arm == "grouped" and c.variant == "literal":
+            counts[c.required[0][0]] += 1
+    assert len(options) == 192 and list(counts.values()) == [4] * 8
