@@ -137,7 +137,7 @@ def collect(directory):
         if fingerprint() != libraries["native"]:
             raise ValueError("use the measured checkout")
         for cell in CELLS + CELLS[::-1]:
-            cwd = Path(tmp) / cell[-1]
+            cwd = Path(tmp).resolve() / cell[-1]
             p = subprocess.run(
                 [sys.executable, "-P", "-m", "research.rank_cost", "--worker", *map(str, cell)],
                 cwd=cwd,
@@ -148,16 +148,18 @@ def collect(directory):
                     "PYTHONNOUSERSITE": "1",
                     "PYTHONPATH": os.pathsep.join(map(str, (ROOT / "tests/guard", cwd, ROOT))),
                 },
-                check=True,
+                check=False,
                 capture_output=True,
                 timeout=min(180, start + 1200 - time.monotonic()),
             )
+            if p.returncode:
+                raise RuntimeError(f"{cell!r} worker failed: {p.stderr.decode()}")
             if p.stderr != b"offline guard active\n":
                 raise RuntimeError("worker guard")
             runs.append(dict(cell=cell, **json.loads(p.stdout)))
             (directory / f"{len(runs):02}.json").write_text(json.dumps(runs[-1]))
     data = dict(
-        study=PLAN["study"],
+        study=json.loads((DATA / "offline-v6.1-plan.json").read_bytes())["study"],
         revisions=REVISIONS,
         libraries=libraries,
         host=[platform.system(), platform.release(), platform.machine(), platform.python_version()],

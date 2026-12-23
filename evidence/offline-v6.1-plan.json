@@ -1,0 +1,7 @@
+{
+  "study":"offline-v6.1-local-rank",
+  "inherits":"offline-v6-plan.json",
+  "initial_worker":"b553784de7254310fba6062602efb9a1dbcf7d40",
+  "failure":"The first prior worker exited 1 at the premeasurement path assertion. No completed workers or measured samples. A separate import-only check reproduced different /var and /private/var names for the same temporary directory on macOS.",
+  "change":"Resolve the temporary working directory before adding it to PYTHONPATH. Keep the identity check and offline guard. Surface worker exceptions. Start an independent run in a new directory. No policy, task, budget, sample count, threshold or statistical changes."
+}
