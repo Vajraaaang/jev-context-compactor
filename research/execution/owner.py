@@ -4,8 +4,9 @@ import asyncio
 import resource
 import sys
 import time
+from contextlib import AsyncExitStack
 
-from .journal import MAX_CHARGE, V8, check
+from .journal import MAX_CHARGE, V8, V17, check
 from .transport import Sender, transport
 
 
@@ -20,12 +21,22 @@ async def collect(owner, spec, requests, execute, credential):
             "V8 unresolved without a sealed loss bound",
         )
     start = time.perf_counter_ns()
-    async with asyncio.timeout(spec.duration), transport(spec.parallel, True) as pool:
-        send = Sender(owner, pool, credential, width=spec.parallel)
+    async with asyncio.timeout(spec.duration), AsyncExitStack() as stack:
+
+        async def channel(width, keep):
+            pool = await stack.enter_async_context(transport(width, keep))
+            return Sender(owner, pool, credential, width=width)
+
+        if spec.name == V17:
+            from .v17 import ARMS
+
+            channels = {arm: await channel(int(arm[-1]), arm.startswith("reuse")) for arm in ARMS}
+        else:
+            channels = {"default": await channel(spec.parallel, True)}
         owner.start(spec, requests)
         try:
-            await execute(send)
-            check(send.peak <= spec.parallel, "fan-out exceeded")
+            await execute(channels if spec.name == V17 else channels["default"])
+            check(all(s.peak <= spec.parallel for s in channels.values()), "fan-out exceeded")
         except BaseException:
             owner.halt()
             raise

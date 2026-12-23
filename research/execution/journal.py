@@ -29,6 +29,8 @@ V14 = "jev-contract-v14"
 V14_MANIFEST = "d3d826dcb2bcb00a324ce9ec10c75502b7bd95ccbc25e1e67ea2659f87defdae"
 V15 = "jev-precision-v15"
 V15_MANIFEST = "04512afdc6cc8365502bcba1668d184d2d269a62c1cf094054ef27ef83cf37a8"
+V17 = "jev-wire-v17"
+V17_MANIFEST = "845cf5a5bf773d223e0bd8e0753ce30980a2da06f63bc9515ed31c064754f247"
 MAX_LINE = 8192
 MAX_EVENTS = MAX_ATTEMPTS * 7 + 128
 HEX = re.compile("[0-9a-f]{64}")
@@ -111,6 +113,11 @@ class Study:
                     1,
                     1800,
                 )
+            )
+        if self.name == V17:
+            check(
+                (self.manifest, self.cap, self.count, self.parallel, self.duration)
+                == (V17_MANIFEST, 150_000_000, 512, 4, 1800)
             )
         if self.name == V15:
             check(
@@ -327,6 +334,26 @@ class Journal:
                     and all(integer(v, 0, 2**63 - 1) for v in e["values"])
                 )
                 study.setdefault("timings", []).append(e["values"])
+            elif action == "retire":
+                # A fully billed but rejected answer can terminate a study.
+                # No continuation, no debit release and no transport ambiguity.
+                check(self.halted and not self._pending and len(rows) > 0 and not study["complete"])
+                check(e["fingerprint"] == sha(dumps(rows).encode()))
+                check(any("failure" in row for row in rows))
+                check(
+                    all(
+                        "result" in row
+                        or (
+                            row.get("failure") == "invalid_reply"
+                            and row.get("http") == 200
+                            and "verified_usage" in row.get("observation", {})
+                        )
+                        for row in rows
+                    )
+                )
+                study["terminated"] = True
+                self._active = None
+                self.halted = False
             elif action == "quarantine":
                 # Retire the exact rejected study, never release its maximum.
                 # No generic reopen, retry, failure forgiveness or balance override.
@@ -395,7 +422,7 @@ class Journal:
                     check(
                         integer(inputs, 1, 65_536) and integer(stats["output_tokens"], 0, 2**63 - 1)
                     )
-                    if spec.name in (V14, V15):
+                    if spec.name in (V14, V15, V17):
                         check(
                             set(stats)
                             == {
@@ -462,6 +489,18 @@ class Journal:
             self._write(dict(event="start", study=asdict(spec), start=int(self._clock)))
             self._allowed = {item: i for i, item in enumerate(bound)}
 
+    def retire_settled(self, record, expected_sha):
+        """Manual terminal event for a fully accounted, archived numerical refusal."""
+        with self._lock:
+            check(
+                self._expires == 0 and sha(record) == expected_sha and self._active and self.halted
+            )
+            stored = self.studies[self._active.name]
+            frozen = load_object(record.decode())
+            check(frozen["definition"] == stored["definition"] and not frozen["complete"])
+            check(frozen["attempts"] == stored["attempts"] and not self._pending)
+            self._write(dict(event="retire", fingerprint=sha(dumps(stored["attempts"]).encode())))
+
     def quarantine_original_rejection(self, record):
         with self._lock:
             check(self._expires == 0 and sha(record) == V8_REJECTION, "wrong sealed evidence")
@@ -471,7 +510,7 @@ class Journal:
 
     @property
     def diagnostic(self):
-        return self._active is not None and self._active.name in (V14, V15)
+        return self._active is not None and self._active.name in (V14, V15, V17)
 
     def reserve(self, req):
         with self._lock:

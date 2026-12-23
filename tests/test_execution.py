@@ -590,3 +590,90 @@ def test_checks_precede_every_v16_send_and_singleton_has_no_changed_views():
         if arm == "grouped" and c.variant == "literal":
             counts[c.required[0][0]] += 1
     assert len(options) == 192 and list(counts.values()) == [4] * 8
+
+
+def test_terminal_rejection_never_releases_verified_usage_or_permits_replay(tmp_path):
+    import json
+
+    from research.execution.owner import sanitized
+
+    (req,) = bodies(1)
+    p = tmp_path.resolve() / "private"
+    g = grant()
+    with j.locked(p, g, create=True) as owner:
+        owner.start(study(), [req])
+        owner.reserve(req)
+        owner.dispatch(req)
+        owner.fail(
+            req,
+            "invalid_reply",
+            200,
+            dict(
+                diagnostic=dict(model_match=True, usage_valid=True),
+                verified_usage=dict(input_tokens=700, output_tokens=3),
+            ),
+        )
+        raw = json.dumps(sanitized(owner, "offline")).encode()
+    with j.locked(p, g) as review:
+        with pytest.raises(j.Stop):
+            review.retire_settled(raw, "0" * 64)
+        review.retire_settled(raw, j.sha(raw))
+        assert review.studies["offline"]["terminated"] and review.spent == 700 * 21
+        with pytest.raises(j.Stop):
+            review.start(replace(study(), name="different"), [req])
+    with j.locked(p, g) as final:
+        assert final.spent == 700 * 21 and final.liability == 0
+
+
+def test_v17_plan_and_scheduling_accounting():
+    from research.execution.v17 import ARMS, design, prepare
+    from research.execution.v17_results import contrast
+
+    spec, reqs, _ = prepare()
+    assert spec.count == len(reqs) == 512 and spec.parallel == 4 and all(x.count == 8 for x in reqs)
+    scheduled = list(design())
+    for start in range(0, 128, 4):
+        assert {block.arm for block in scheduled[start : start + 4]} == set(ARMS)
+    effect = contrast({i: (1, 2) for i in range(32)})
+    assert effect["adjusted_pct"] == [50, 50] and effect["faster"] == 32
+    with pytest.raises(j.Stop):
+        contrast({i: (1, 2) for i in range(31)})
+
+
+def test_four_way_diagnostic_dispositions_and_durable_notes(tmp_path):
+    from research.execution.v17 import design, prepare, run_block
+
+    spec, reqs, _ = prepare()
+    quartet = next(x for x in design() if x.arm == "reuse4")
+    frame = response(reply(quartet.requests[0]).body)
+    gate = asyncio.Event()
+
+    started = asyncio.Event()
+
+    class Staggered(httpcore2.AsyncMockBackend):
+        count = 0
+
+        async def connect_tcp(self, **kw):
+            self.count += 1
+            if self.count == 4:
+                started.set()
+            await gate.wait()
+            return httpcore2.AsyncMockStream([frame])
+
+    async def run(owner):
+        async with transport(4, True) as pool:
+            pool._pool._network_backend = Staggered([])
+            sender = Sender(owner, pool, DUMMY, width=4)
+            owner.start(spec, reqs)
+            async with asyncio.timeout(10):
+                block = asyncio.create_task(run_block(quartet, sender))
+                await started.wait()
+                assert sender.peak == 4
+                assert owner.liability == 4 * j.MAX_CHARGE
+                gate.set()
+                await block
+        assert owner.spent == 4 * 100 * 21 and owner.liability == 0
+        assert len(owner.studies[j.V17]["timings"]) == 1
+
+    with j.locked(tmp_path.resolve() / "private", grant(), create=True) as owner:
+        asyncio.run(run(owner))
