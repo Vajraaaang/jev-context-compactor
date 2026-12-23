@@ -29,7 +29,7 @@ The comparison is descriptive. Eight related families, 10,000 paired family resa
 
 On the later [48 synthetic histories](RESULTS.md) with the older query windows, TF-IDF already reached the measured joint retention ceiling at each cap, 44, 48 and 48. A stronger ranker with the same candidates has no room to improve that metric. In the new unsent page plans all required spans were **individually** visible at all three caps. Those are different views. This observation says nothing about their joint feasibility, ranking or downstream use.
 
-The table counts each cap separately and holds candidate strings fixed between batch sizes. Each row sums 48 assignments. The dollar columns are **planning scenarios**, not charges. The first applies [published prices](https://docs.typesafe.ai/models) of $0.021 and $0.042 per million inputs to the local ordinary token count of the request JSON. This is not Jev's tokenizer. The last reserves 65,536 inputs at the higher price per physical request. V7 had no new charges.
+The table counts each cap separately and holds candidate strings fixed between batch sizes. Each row sums 48 assignments. The dollar columns are **planning scenarios**. No usage was incurred. The first applies [published prices](https://docs.typesafe.ai/models) of $0.021 and $0.042 per million inputs to the local ordinary token count of the request JSON. This is not Jev's tokenizer. The last reserves 65,536 inputs at the higher price per physical request. V7 had no new charges.
 
 <!-- begin jev-requests -->
 
@@ -63,7 +63,7 @@ In the V7 growing-history simulation, an exact-digest LRU with 64 entries predic
 
 <!-- end jev-pilot -->
 
-Each lexical method found only 16 targets, all on literal questions. BM25 selected an injected alternative in 48 cases. These labels describe what survived, not a tool action. Fixed signed-status phrases and repeated syntax allow shortcuts. Jev winning here could reflect the construction. Jev losing would argue against expanding the study. There is no Jev result for V8, no reader and no judge.
+Each lexical method found only 16 targets, all on literal questions. BM25 selected an injected alternative in 48 cases. These labels describe what survived. No tool acted on those choices. Fixed signed-status phrases and repeated syntax allow shortcuts. Jev winning here could reflect the construction. Jev losing would argue against expanding the study. There is no Jev result for V8, no reader and no judge.
 
 ## Joint evidence
 
@@ -154,7 +154,7 @@ Prior is `d8a5503`, base is `e332860` and candidate is `8aa853b`. Prior to base 
 
 ### Growing history and cache exposure
 
-Each worker appended one exchange per step for 96 steps and changed tasks every 16. Columns show the median of three whole-run phase totals in ms. Compressed planning used a cap of 1,440. Full selection and verification were **separate no-scoring operations** with a one-million-token ceiling. They measure the cost of a complete recount and audit, not of an over-budget Jev result. The last column counts raw plain-list append readings below clock resolution across all three workers. No missing or zero time was imputed.
+Each worker appended one exchange per step for 96 steps and changed tasks every 16. Columns show the median of three whole-run phase totals in ms. Compressed planning used a cap of 1,440. Full selection and verification were **separate no-scoring operations** with a one-million-token ceiling. They measure the cost of a complete recount and audit. The cost after live Jev scoring remains unknown. The last column counts raw plain-list append readings below clock resolution across all three workers. No missing or zero time was imputed.
 
 <!-- begin jev-growth -->
 
@@ -193,7 +193,7 @@ All 18 growth workers had identical plan, full output and audit traces. A hypoth
 <!-- end jev-pairs -->
 
 - **Pair** joins at most two of the current pages while preserving every sibling, original source order and exact gaps. Feasibility increased from 222 to 238 of 432. All 16 gains occurred at 896 tokens. The smallest and largest caps gained nothing. Identical traffic, but 3,342 combinations for the oracle to consider instead of 224.
-- **Narrow** halves page width first. Feasibility rose to 396 of 432, with 36 unresolved separate-tool dependencies. Across the 12 plans counted once, requests grew from 34 to 64 and bytes from 317,297 to 494,036. Local request tokens rose from 110,617 to 155,604. The oracle considered 12,770 combinations. This is an enumeration cost, not a proposed runtime algorithm.
+- **Narrow** halves page width first. Feasibility rose to 396 of 432, with 36 unresolved separate-tool dependencies. Across the 12 plans counted once, requests grew from 34 to 64 and bytes from 317,297 to 494,036. Local request tokens rose from 110,617 to 155,604. The oracle considered 12,770 combinations. The enumeration runs only in the offline analysis.
 
 **Decision.** Neither design met the joint requirement of at least ten points at every cap, no regressions and at most 25% growth in both requests and bytes. At 1,600 tokens the current method selects much wider pages than at 896. More reader space can therefore leave little room for another page. Narrowing the view makes composition easier at the cost of more questions. Keep the production refusal. Do not infer that a real ranker could find the correct two pages among the alternatives.
 

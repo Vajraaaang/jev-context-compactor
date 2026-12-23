@@ -6,7 +6,7 @@ A tool-using agent can keep a log and lose the one line that explains a failure.
 
 [Scorecard](BENCHMARKS.md) · [Performance](research/JEV-RESULTS.md#planning-cost) · [Reproduce](#reproduce) · [Alternatives](research/FRONTIER.md) · [Public benchmarks](research/PUBLIC.md) · [Limits](#limits)
 
-**Recorded Jev kept every clue in 11 of 12 internal cases. A later local query window also got 11 of 12.** They missed different cases. Recency got 4 and simple word overlap got 10. The [recording](BENCHMARKS.md#replay-the-jev-run) used earlier views. There is no live result for the new page layout, no demonstrated downstream gain and no evidence of lower total cost.
+**Recorded Jev kept every clue in 11 of 12 internal cases. A later local query window matched that result.** They missed different cases. Recency kept all clues in 4 cases and simple word overlap in 10. The [recording](BENCHMARKS.md#replay-the-jev-run) used earlier views. There is no live result for the new page layout, no demonstrated downstream gain and no evidence of lower total cost.
 
 <picture>
   <source media="(max-width: 700px)" srcset="evidence/history-mobile.svg">
@@ -39,10 +39,12 @@ from jev_compactor import Block, Transcript, compact, plan
 
 async def main():
     history = Transcript([Block("rule", "Review only. No writes.", pinned=True)])
-    history.extend([
-        Block.call("ci", "test", '{"suite":"clock"}'),
-        Block.result("log", "ci", "Offset applied twice."),
-    ])
+    history.extend(
+        [
+            Block.call("ci", "test", '{"suite":"clock"}'),
+            Block.result("log", "ci", "Offset applied twice."),
+        ]
+    )
     for i in range(24):
         history.append(Block(f"job{i}", f"Worker {i} finished."))
 
@@ -86,8 +88,14 @@ async def prepare(session, history, task, budget, required):
     prefix = history.snapshot()
     spans = tuple(required)
     deadline = asyncio.get_running_loop().time() + 20
-    out = await compact(prefix, task=task, input_budget=budget,
-                        jev=session, required_ranges=spans, deadline=deadline)
+    out = await compact(
+        prefix,
+        task=task,
+        input_budget=budget,
+        jev=session,
+        required_ranges=spans,
+        deadline=deadline,
+    )
     out.verify(prefix, task, required_ranges=spans)
     if asyncio.get_running_loop().time() >= deadline:
         raise TimeoutError("Handoff expired")
@@ -139,7 +147,7 @@ Jev used **5.3% more packed tokens** than recency under the same caps. There wer
 
 ## Limits
 
-- One selected page can omit another necessary fact from the same exchange. Across [432 constructed checks](research/JEV-RESULTS.md#joint-evidence), every required span was individually visible, yet **210 combinations could not fit together**. The check needs trusted requirements from the caller. It cannot discover missing obligations, authenticate retrieved text or decide which correction is true.
+- One selected page can omit another necessary fact from the same exchange. Across [432 constructed checks](research/JEV-RESULTS.md#joint-evidence), every required span was individually visible, yet **210 combinations could not fit together**. Neither [two-page alternative](research/JEV-RESULTS.md#would-two-pages-help) met its feasibility and traffic targets. The check needs trusted requirements from the caller. It cannot discover missing obligations, authenticate retrieved text or decide which correction is true.
 - At around 164k source tokens the measured [local planning median](research/JEV-RESULTS.md#planning-cost) fell from 19.86 to 3.26 ms on a prepared, repeated workload. First use still cost 20.69 ms after 15.87 ms preparation and separate tokenizer startup. The plan required 24 unsent requests. **No provider latency or cache savings were measured.**
 - This text protocol cannot reproduce native hidden state, images or arbitrary provider tool schemas. Local counts include the serialized stdin and output schema, excluding any provider wrappers. Hard planning limits are 256 questions, 64 requests and 24,000 bytes per body. See [failure behavior](ARCHITECTURE.md#concurrency-and-faults).
 

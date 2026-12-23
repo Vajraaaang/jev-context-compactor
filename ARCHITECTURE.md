@@ -52,7 +52,7 @@ For the default additive count, the planner checks all required ranges within ea
 
 `selection.verify` independently reconstructs the input from source bytes, checks ordering, group integrity, protection flags, retained ranges and gaps, then rechecks counts and hashes. `plan.verify(selection)` separately recomputes packing and audit from local receipts. Neither verifies the origin of those receipts. Protect the trust boundary between each HTTP attempt and its response. Compare trusted budgets, source versions and response provenance separately. Hashes detect changes but anyone controlling both bytes and hashes can replace both.
 
-`selection.audit` retains one decision per source ID. `retained` and `gaps` partition original bytes. `unexamined` means bytes outside successful scoring, including protected content and no-score paths. A zero-length complete record can have range `(0, 0)`. `coverage` counts candidate views, including pages. A score on a result is the winning exchange score, not an independent judgment about every sibling.
+`selection.audit` retains one decision per source ID. `retained` and `gaps` partition original bytes. `unexamined` means bytes outside successful scoring, including protected content and no-score paths. A zero-length complete record can have range `(0, 0)`. `coverage` counts candidate views, including pages. Each sibling carries the score of its exchange. Jev makes no separate judgment about an individual sibling.
 
 ## Jev transport and reuse
 
@@ -70,7 +70,7 @@ One owning event loop, one writer per transcript and one session per conversatio
 
 | Situation | Observable outcome |
 | --- | --- |
-| More than four simultaneous scoring decisions, or insufficient remaining requests | `JevLimitError` before admitting the new decision. The default session ceiling is 64 physical attempts over its lifetime, not per turn. |
+| More than four simultaneous scoring decisions, or insufficient remaining requests | `JevLimitError` before admitting the new decision. The default session ceiling is 64 physical attempts across all turns. |
 | Identical in-flight bodies and matching scope | One shared physical task. Cache hits are fixed and all missing attempts reserved before the first await. Up to 4 × 64 pending tasks, at most 1–4 simultaneous transports (default 4). Session LRU holds 0–256 completed batches (default 64). |
 | One caller times out or cancels | Its wait ends. Other waiters keep a shared task alive. The last waiter cancels and drains unfinished work and closes the session conservatively. Cancellation is never proof that a remote operation did not occur. |
 | Transport fault, invalid response or per-send timeout | Stop the decision and close the session. Do not retry. Unknown usage remains unsettled. A valid late reply can settle usage but cannot produce a selection. Independent cleanup faults can surface in an exception group. |

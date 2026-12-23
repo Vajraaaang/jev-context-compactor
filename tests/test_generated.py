@@ -94,3 +94,37 @@ def test_integrity_inventory_covers_all_evidence_without_self_reference():
         for p in DATA.iterdir()
         if p.is_file() and p.name != "jev-integrity.json"
     }
+
+
+def test_readme_session_handoff_checks_status_and_propagates_failures(tmp_path):
+    import re
+
+    from test_offline import run
+
+    readme = Path("README.md").read_text(encoding="utf-8")
+    snippets = re.findall(r"```python\n(.+?)\n```", readme, re.S)
+    (integration,) = (s for s in snippets if "def conversation(" in s)
+    check = """
+from jev_compactor import Block, JevError, Transcript
+
+async def check():
+    history = Transcript(Block(f"row{i}", "build note") for i in range(12))
+    observed = []
+
+    async def refuse(body):
+        observed.append(body)
+        return 503, b"{}"
+
+    session = conversation(refuse)
+    full = await prepare(session, history, "review", 2000, [])
+    assert full.policy == "full" and not observed
+    try:
+        await prepare(session, history, "review", 250, [])
+    except JevError:
+        assert observed and session.closed and session.usage.unsettled == len(observed)
+    else:
+        raise RuntimeError("invalid transport did not stop handoff")
+
+asyncio.run(check())
+"""
+    assert not run(tmp_path, "-c", integration + check)
