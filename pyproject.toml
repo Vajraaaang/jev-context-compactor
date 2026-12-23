@@ -44,6 +44,10 @@ target-version = "py311"
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "ASYNC"]
 ignore = ["E501"]
 
+[tool.ruff.lint.isort]
+# Historical workers import this package from their original Git revisions.
+known-first-party = ["jev_compactor"]
+
 [tool.mypy]
 python_version = "3.11"
 strict = true

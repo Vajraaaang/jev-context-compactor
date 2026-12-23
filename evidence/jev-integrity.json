@@ -75,7 +75,7 @@
     "pilot/reserve.py": "sha256:2d89a84dff3f0b6e0add52d2edc9880b07cc9f4de20bd580078f381c0541bbd9",
     "pilot/study.py": "sha256:92c9ba1d753c7aa6c36bfd81ba052a9ea7396f67551f6feb3fe4b1b521b55aa1",
     "pilot/wire.py": "sha256:b0536be284fef03324c8b855f2f9350acd95b71403b575d95476c9c04aec7e2f",
-    "pyproject.toml": "sha256:f98353bdce0c7272999272507abfcfd93a24d5a4e7f956ac2634427cadfc8a55",
+    "pyproject.toml": "sha256:b5f41786e69b07996f5ed414a5e07af97f90d8e114408a1d63bf068057f6a8be",
     "research/ADOPTION.md": "sha256:460964320d45f87166defba8a63d8b8b57424b08c83fae8af73e9d4332d77ba1",
     "research/FRONTIER.md": "sha256:12c03cdb484c444df9ebae073f0b31080b4362e6c56a04b93986e3fa70b78fcf",
     "research/JEV-PILOT.md": "sha256:46439bae0d09ae29afbe6ad16573139fb5409ccae5bc01dc272ce20fc7205cb5",
