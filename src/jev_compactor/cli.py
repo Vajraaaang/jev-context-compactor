@@ -2,9 +2,11 @@
 
 import argparse
 import asyncio
+import os
 import sys
+from collections.abc import Iterator
 from dataclasses import asdict, fields
-from typing import Any
+from typing import Any, BinaryIO
 
 from .evaluation import demo, evaluate, table
 from .protocol import Block, dumps, load_object
@@ -13,6 +15,20 @@ from .synthetic import overlap
 from .tokens import TokenizerError
 
 _FIELDS = frozenset(f.name for f in fields(Block))
+_MAX_BYTES = 16 * 1024 * 1024
+_TOO_LARGE = {"ok": False, "error": {"code": "request_too_large", "max_bytes": _MAX_BYTES}}
+
+
+def _frames(source: BinaryIO, limit: int) -> Iterator[bytes | None]:
+    """Read one bounded request at a time. Drain a rejected line before resuming."""
+    while line := source.readline(limit + 1):
+        payload = line.removesuffix(b"\n")
+        if len(payload) <= limit:
+            yield payload
+        else:
+            while line and not line.endswith(b"\n"):
+                line = source.readline(limit + 1)
+            yield None
 
 
 async def request(data: bytes) -> dict[str, Any]:
@@ -55,10 +71,11 @@ def _emit(text: str) -> None:
 
 async def _run(args: argparse.Namespace) -> int:
     if args.command == "worker":
-        for line in sys.stdin.buffer:
-            _emit(dumps(await request(line)))
+        for line in _frames(sys.stdin.buffer, _MAX_BYTES):
+            _emit(dumps(_TOO_LARGE if line is None else await request(line)))
     elif args.command == "compact":
-        reply = await request(sys.stdin.buffer.read())
+        data = sys.stdin.buffer.read(_MAX_BYTES + 1)
+        reply = _TOO_LARGE if len(data) > _MAX_BYTES else await request(data)
         _emit(dumps(reply))
         return 0 if reply["ok"] else 2
     elif args.command == "evaluate":
@@ -83,6 +100,11 @@ def main() -> int:
     args = parser.parse_args()
     try:
         return asyncio.run(_run(args))
+    except BrokenPipeError:
+        # Stop immediately and prevent a second flush to the closed pipe at exit.
+        with open(os.devnull, "wb") as sink:
+            os.dup2(sink.fileno(), sys.stdout.fileno())
+        return 1
     except TokenizerError as exc:
         parser.exit(2, f"{exc}\n")
 

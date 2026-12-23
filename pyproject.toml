@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "jev-context-compactor"
-version = "0.2.0"
+version = "0.3.0"
 description = "Auditable context selection for Python agents under a local token budget."
 readme = "README.md"
 requires-python = ">=3.11"

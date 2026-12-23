@@ -6,11 +6,12 @@ import math
 from collections.abc import Awaitable, Callable, Iterable, Mapping
 from dataclasses import asdict, dataclass, field
 from hashlib import sha256
+from itertools import islice
 from typing import Any, Literal
 
 from .protocol import DEFAULT_INSTRUCTIONS, SCHEMA, Block, envelope
 from .tokens import MODE, count_tokens
-from .views import Candidate, Group, Ranges, gaps, snapshot
+from .views import Candidate, EvidenceError, Group, Ranges, gaps, snapshot
 
 Excerpts = Literal["anchors", "query"]
 Measure = Callable[[str], int]
@@ -25,6 +26,10 @@ class BudgetError(ValueError):
 
 class ScoringUnavailable(Exception):
     """Raise only for a recoverable, fully accounted failure. Other errors propagate."""
+
+
+class _InvalidScore(ValueError):
+    """Multiple invalid values in one batch still constitute a single contract error."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,6 +73,7 @@ class Selection:
     audit: tuple[Decision, ...]
     fallback_reason: str | None
     excerpts: Excerpts = "anchors"
+    protection_sha256: str = ""
 
     @property
     def blocks(self) -> tuple[dict[str, Any], ...]:
@@ -90,6 +96,7 @@ class Selection:
         instructions: str = DEFAULT_INSTRUCTIONS,
         tools: Mapping[str, object] | None = None,
         measure: Measure = count_tokens,
+        required_ranges: Iterable[tuple[str, int, int]] = (),
     ) -> None:
         """Rebuild selected bytes from the originals and verify both payloads before use."""
         if self.excerpts not in ("anchors", "query"):
@@ -99,6 +106,7 @@ class Selection:
         if tuple(d.id for d in self.audit) != tuple(v.block.id for g in full for v in g.views):
             raise ValueError("history or audit order changed")
         decisions = {d.id: d for d in self.audit}
+        _require(full, decisions, required_ranges)
         selected = []
         for group in full:
             batch = tuple(v.block for v in group.views)
@@ -122,7 +130,9 @@ class Selection:
         source_hash, source_count = _source(head, tail, full, measure)
         schema_cost = _count(measure, SCHEMA.decode())
         if (
-            self.schema != SCHEMA
+            type(self.budget) is not int
+            or _protection(full) != self.protection_sha256
+            or self.schema != SCHEMA
             or self.stdin != _wire(head, tail, selected).encode()
             or self.stdin_bytes != len(self.stdin)
             or self.schema_bytes != len(SCHEMA)
@@ -144,6 +154,40 @@ class Selection:
             "ids": self.ids,
             "omitted_ids": self.omitted_ids,
         }
+
+
+def _protection(groups: list[Group]) -> str:
+    # Bind flags by position without exposing them to the scorer or reader.
+    flags = bytes(v.block.pinned + 2 * v.block.unresolved for g in groups for v in g.views)
+    return sha256(flags).hexdigest()
+
+
+def _require(
+    groups: list[Group],
+    decisions: dict[str, Decision],
+    required: Iterable[tuple[str, int, int]],
+) -> None:
+    by_id: dict[str, list[tuple[int, int]]] = {}
+    for key, start, end in required:
+        if not isinstance(key, str) or type(start) is not int or type(end) is not int:
+            raise ValueError("expected a source ID and integer offsets")
+        if key not in decisions:
+            raise EvidenceError("required record absent from source")
+        by_id.setdefault(key, []).append((start, end))
+    if by_id:
+        for g in groups:
+            for v in g.views:
+                key = v.block.id
+                if key not in by_id:
+                    continue
+                data = v.block.text.encode()
+                for start, end in by_id[key]:
+                    if not 0 <= start < end <= len(data):
+                        raise ValueError("invalid required range")
+                    if data[start] & 0xC0 == 0x80 or (end < len(data) and data[end] & 0xC0 == 0x80):
+                        raise ValueError("required range splits a UTF-8 code point")
+                    if not any(i <= start and end <= j for i, j in decisions[key].retained):
+                        raise EvidenceError("required range absent from selected input")
 
 
 def _count(measure: Measure, text: str) -> int:
@@ -174,7 +218,7 @@ def _source(head: str, tail: str, groups: list[Group], measure: Measure) -> tupl
 
 
 async def _rank(
-    task: str, candidates: list[Candidate], scorer: Scorer
+    task: str, candidates: Iterable[Candidate], scorer: Scorer
 ) -> tuple[dict[str, float], int]:
     """At most four in flight. Stop at the first incomplete batch. No retries."""
     scores: dict[str, float] = {}
@@ -185,20 +229,39 @@ async def _rank(
         except ScoringUnavailable:
             return
         if type(score) not in (int, float) or not 0 <= score <= 3 or not math.isfinite(score):
-            raise ValueError("score must be a finite number from 0 to 3")
+            raise _InvalidScore("score must be a finite number from 0 to 3")
         scores[candidate.id] = float(score)
 
-    for start in range(0, len(candidates), 4):
-        batch = [asyncio.create_task(one(c)) for c in candidates[start : start + 4]]
+    pending = iter(candidates)
+    attempted = 0
+    while chunk := tuple(islice(pending, 4)):
+        batch = [asyncio.create_task(one(c)) for c in chunk]
+        attempted += len(batch)
         try:
             await asyncio.gather(*batch)
-        finally:
-            for pending in batch:
-                pending.cancel()
-            await asyncio.gather(*batch, return_exceptions=True)
-        if len(scores) != start + len(batch):
-            return scores, start + len(batch)
-    return scores, len(candidates)
+        except BaseException as primary:
+            for job in batch:
+                job.cancel()
+            settled = await asyncio.gather(*batch, return_exceptions=True)
+            other = [
+                e
+                for e in settled
+                if isinstance(e, BaseException)
+                and e is not primary
+                and not isinstance(e, asyncio.CancelledError)
+            ]
+            if (
+                other
+                and isinstance(primary, _InvalidScore)
+                and all(isinstance(e, _InvalidScore) for e in other)
+            ):
+                primary.add_note(f"{1 + len(other)} invalid scores in the batch")
+            elif other:
+                raise BaseExceptionGroup("concurrent scoring failures", [primary, *other]) from None
+            raise
+        if len(scores) != attempted:
+            break
+    return scores, attempted
 
 
 async def compact(
@@ -252,10 +315,11 @@ async def compact(
         used = before
     else:
         policy = "recency"
+        limit = input_budget - minimum if measure is count_tokens else None
         for original in groups:
             if original.protection:
                 continue
-            for group in original.choices(task if excerpts == "query" else None):
+            for group in original.choices(task if excerpts == "query" else None, limit=limit):
                 total = adding(minimum, group)
                 if total <= input_budget:
                     eligible.append(group)
@@ -266,8 +330,8 @@ async def compact(
                 reasons[original.index] = "too_large"
 
         if scorer is not None and eligible:
-            candidates = [c for group in eligible for c in group.candidates()]
-            requested = len(candidates)
+            candidates = (c for group in eligible for c in group.candidates())
+            requested = candidate_count
             scores, attempted = await _rank(task, candidates, scorer)
             if len(scores) == requested:
                 policy = "ranked"
@@ -332,4 +396,5 @@ async def compact(
         tuple(audit),
         "scorer_unavailable" if policy == "fallback" else None,
         excerpts,
+        _protection(groups),
     )

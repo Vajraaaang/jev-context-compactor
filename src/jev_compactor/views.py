@@ -2,13 +2,18 @@
 
 import re
 from collections.abc import Iterable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from functools import cached_property
 
 from .protocol import Block, dumps, exchanges
 from .tokens import count_tokens
 
 Ranges = tuple[tuple[int, int], ...]
+_WIDTHS = (2048, 1024, 512, 256, 128, 64, 32, 16, 8)
+
+
+class EvidenceError(ValueError):
+    """A source record or byte range required by the caller is unavailable."""
 
 
 def gaps(size: int, kept: Ranges) -> Ranges:
@@ -28,15 +33,23 @@ def gaps(size: int, kept: Ranges) -> Ranges:
 def _focus(text: str, terms: set[str]) -> int | None:
     """Byte midpoint of the first line with the most distinct query terms."""
     best = 0
-    center = None
+    winner = None
     for line in re.finditer(r"[^\r\n]+", text):
-        matches = len(terms.intersection(m[0] for m in re.finditer(r"\w+", line[0].casefold())))
+        matches = len(terms.intersection(m[0].casefold() for m in re.finditer(r"\w+", line[0])))
         if matches > best:
             best = matches
-            center = (line.start() + line.end()) // 2
+            winner = line
             if best == len(terms):
                 break
-    return None if center is None else len(text[:center].encode())
+    if winner is None:
+        return None
+    # No window can contain a whole oversized line. Anchor on a real match,
+    # using original offsets even when case folding expands a character.
+    center = (winner.start() + winner.end()) // 2
+    if len(winner[0].encode()) > _WIDTHS[0]:
+        word = next(m for m in re.finditer(r"\w+", winner[0]) if m[0].casefold() in terms)
+        center = winner.start() + (word.start() + word.end()) // 2
+    return len(text[:center].encode())
 
 
 def _windows(raw: bytes, width: int, focus: int | None) -> Ranges:
@@ -65,7 +78,7 @@ def _windows(raw: bytes, width: int, focus: int | None) -> Ranges:
 class View:
     block: Block
     ranges: Ranges
-    line: str
+    line: str = field(repr=False)
 
 
 def view(block: Block, width: int | None = None, focus: int | None = None) -> View:
@@ -89,7 +102,7 @@ class Candidate:
     """Exactly one record or a call and its matching observation, as rendered."""
 
     id: str
-    text: str
+    text: str = field(repr=False)
 
 
 @dataclass(frozen=True)
@@ -125,31 +138,53 @@ class Group:
             if v.block.role != "call"
         )
 
-    def choices(self, query: str | None = None) -> Iterator["Group"]:
+    @cached_property
+    def _anchor_cost(self) -> dict[int, int]:
+        # At most one integer per width. Never cache queries, matches or candidates.
+        return {}
+
+    def choices(self, query: str | None = None, *, limit: int | None = None) -> Iterator["Group"]:
         """Keep the full exchange if possible. Only optional tool results may shrink."""
         yield self
         if self.views[0].block.role == "call" and not self.protection:
-            terms = set(re.findall(r"\w+", query.casefold())) if query else set()
+            terms = {m[0].casefold() for m in re.finditer(r"\w+", query)} if query else set()
             points = {
                 v.block.id: _focus(v.block.text, terms)
                 for v in self.views
                 if terms and v.block.role == "result" and v.ranges[0][1] > 24
             }
-            for width in (2048, 1024, 512, 256, 128, 64, 32, 16, 8):
+            for width in _WIDTHS:
                 if all(v.block.role != "result" or v.ranges[0][1] <= 3 * width for v in self.views):
+                    continue
+                # A fourth range inserts bytes immediately before a decimal start
+                # offset, ending with another '"start":'. Both cuts are o200k
+                # pre-token boundaries, so the three-anchor cost is a lower bound.
+                if limit is not None and self._anchor_cost.get(width, 0) > limit:
                     continue
                 option = tuple(
                     view(v.block, width, points.get(v.block.id)) if v.block.role == "result" else v
                     for v in self.views
                 )
-                yield Group(self.index, option)
+                choice = Group(self.index, option)
+                yield choice
+                extra = any(len(v.ranges) == 4 for v in option)
+                if limit is not None and not extra:
+                    self._anchor_cost[width] = choice.tokens
                 # A fourth range cannot make an otherwise admissible exchange impossible.
-                if width == 8 and any(len(v.ranges) == 4 for v in option):
+                if width == 8 and extra:
                     yield Group(self.index, tuple(view(v.block, width) for v in self.views))
 
 
 def _groups(blocks: tuple[Block, ...], offset: int = 0) -> list[Group]:
     return [Group(i, tuple(map(view, batch))) for i, batch in enumerate(exchanges(blocks), offset)]
+
+
+@dataclass(frozen=True, slots=True)
+class _Snapshot:
+    _groups: tuple[Group, ...] = field(repr=False)
+
+    def __iter__(self) -> Iterator[Block]:
+        return (v.block for g in self._groups for v in g.views)
 
 
 class Transcript:
@@ -170,7 +205,29 @@ class Transcript:
         return len(self._ids)
 
     def __iter__(self) -> Iterator[Block]:
-        return (v.block for g in tuple(self._groups) for v in g.views)
+        return iter(self.snapshot())
+
+    def snapshot(self, *, required_ids: Iterable[str] = ()) -> Iterable[Block]:
+        """Freeze this prefix. Temporarily pin named records and their whole exchanges."""
+        if isinstance(required_ids, str):
+            raise ValueError("pass a collection of IDs")
+        ids = tuple(required_ids)
+        if not ids:
+            return _Snapshot(tuple(self._groups))
+        if not all(isinstance(key, str) for key in ids) or len(set(ids)) != len(ids):
+            raise ValueError("expected distinct string IDs")
+        needed = set(ids)
+        if not needed.issubset(self._ids):
+            raise EvidenceError("required record absent from transcript")
+        groups = self._groups.copy()
+        for g in groups:
+            if any(v.block.id in needed for v in g.views):
+                views = tuple(
+                    replace(v, block=replace(v.block, pinned=True)) if v.block.id in needed else v
+                    for v in g.views
+                )
+                groups[g.index] = Group(g.index, views)
+        return _Snapshot(tuple(groups))
 
     def append(self, block: Block) -> None:
         """Append a single message. Use extend for a complete tool batch."""
@@ -189,6 +246,6 @@ class Transcript:
 
 
 def snapshot(history: Iterable[Block]) -> list[Group]:
-    if isinstance(history, Transcript):
-        return history._groups.copy()
+    if isinstance(history, (Transcript, _Snapshot)):
+        return list(history._groups)
     return _groups(tuple(history))

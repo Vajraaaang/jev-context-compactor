@@ -12,7 +12,7 @@ from .selection import (
 )
 from .synthetic import overlap as word_overlap
 from .tokens import TokenizerError, count_tokens
-from .views import Candidate, Transcript
+from .views import Candidate, EvidenceError, Transcript
 
 __all__ = [
     "Block",
@@ -20,6 +20,7 @@ __all__ = [
     "Candidate",
     "Coverage",
     "Decision",
+    "EvidenceError",
     "Scorer",
     "ScoringUnavailable",
     "Selection",
