@@ -12,7 +12,7 @@ from ..execution.v16 import outcome
 from ..provenance import DATA
 from .matched import control, score
 
-PROTOCOL = DATA / "jev-v22-plan.json"
+PROTOCOL = DATA / "jev-v22.1-plan.json"
 
 
 def words(s):
@@ -50,9 +50,15 @@ def main():
     manifest, reqs = v21.metadata()
     index = {r.digest: binding(r) for r in reqs}
     answers = actions.decisions(json.loads((DATA / "jev-v21-measured.json").read_bytes()))
+    original = json.loads((DATA / "jev-v20-manifest.json").read_bytes())["rows"]
     rows = []
     for w, out, prior in zip(worlds, selections, manifest["rows"], strict=True):
-        check(out.source_sha256 == prior["source"] and out.budget == prior["cap"])
+        i = len(rows)
+        check(
+            prior["index"] == i
+            and out.source_sha256 == original[i]["source"]
+            and out.budget == prior["cap"] == original[i]["cap"]
+        )
         req = choice.question(out)
         action, cost = None, None
         if req.digest in answers:
@@ -110,7 +116,7 @@ def main():
             contrast=contrast,
         )
     return dict(
-        study="jev-prefix-control-v22",
+        study="jev-prefix-control-v22.1",
         protocol=sha(PROTOCOL.read_bytes()),
         rows=rows,
         summary=table,
