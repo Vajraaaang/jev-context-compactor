@@ -1,0 +1,165 @@
+{
+  "revision": "8b6fac49d9edd92922593e703b74ea255357c3ec",
+  "configuration": "task-configs/final_32k_set_config.json",
+  "sha256": "7bd033192ca148645b7ac8d177cdfd95960bb22336ec25e9183f13bca3217595",
+  "scope": "Static exclusions and synthetic component checks only. True means the grader component accepted the fixture. No task outcomes.",
+  "all_seeds": [
+    42,
+    123,
+    456,
+    789,
+    2024
+  ],
+  "minimum_templates": 2,
+  "templates": {
+    "ABTestingS2LEnv": {
+      "status": "excluded",
+      "reason": "Ambiguous aggregation and winner checks."
+    },
+    "AcademicWarningS2LEnv": {
+      "status": "excluded",
+      "reason": "Noncritical warning text can match critical severity."
+    },
+    "ApplyPhDEmailS2LEnv": {
+      "status": "quarantined",
+      "reason": "The subject filter accepts an incorrect subject.",
+      "component_probe": {
+        "source": "gem/envs/apply_phd_email_s2l/evaluation/check_local_email.py",
+        "sha256": "67175ad85ac65398cf722b6470285027442f88d3d825fae00009db8b1d7cd576",
+        "accepted": {
+          "correct": true,
+          "wrong-subject": true,
+          "unrelated": false
+        }
+      }
+    },
+    "CanvasArrangeExamS2LEnv": {
+      "status": "excluded",
+      "reason": "A shorter duration can pass by substring."
+    },
+    "CanvasListTestS2LEnv": {
+      "status": "unqualified",
+      "reason": "Local controls passed. No full qualification after the pool fell below two.",
+      "component_probe": {
+        "source": "gem/envs/canvas_list_test_s2l/check_local.py",
+        "sha256": "ec1591ff4f60f02bfab03a310e31478c3d22665c7e24630ae591ad0ddc246cb8",
+        "accepted": {
+          "correct": true,
+          "wrong-time": false,
+          "wrong-name": false,
+          "duplicate": false,
+          "nonfinite": false,
+          "wrong-class": false,
+          "missing": false
+        }
+      }
+    },
+    "CourseAssistantS2LEnv": {
+      "status": "quarantined",
+      "reason": "A dropped student or an already submitted student also receives a reminder.",
+      "component_probe": {
+        "source": "gem/envs/course_assistant_s2l/evaluation/check_local.py",
+        "sha256": "ada5241a55b33d40ec34529e8bf69a53bcda4b3c2c5ccce3c1287f3f6a1ec69d",
+        "accepted": {
+          "correct": true,
+          "missing": false,
+          "also-dropped": true,
+          "also-submitted": true
+        }
+      }
+    },
+    "ExcelMarketResearchS2LEnv": {
+      "status": "quarantined",
+      "reason": "A required year is absent.",
+      "component_probe": {
+        "source": "gem/envs/excel_market_research_s2l/evaluation/check_local.py",
+        "sha256": "d7e5c3e2d49eeaea857010aeeecc52692d318f1074508936d4a92a6f379a9b39",
+        "accepted": {
+          "correct": true,
+          "missing-year": true,
+          "wrong-year-value": false
+        }
+      }
+    },
+    "FilterLowSellingProductsS2LEnv": {
+      "status": "excluded",
+      "reason": "A generated field reveals the target."
+    },
+    "MachineOperatingS2LEnv": {
+      "status": "quarantined",
+      "reason": "The normal range column is absent.",
+      "component_probe": {
+        "source": "gem/envs/machine_operating_s2l/evaluation/main.py",
+        "sha256": "8f3264f09da4ea970c24f1682eff10986c94a76f75fc2a9a6466adaf7c0717d6",
+        "accepted": {
+          "correct": true,
+          "missing-range": true,
+          "wrong-reading": false
+        }
+      }
+    },
+    "NhlB2bAnalysisS2LEnv": {
+      "status": "quarantined",
+      "reason": "A different local CSV filename passes.",
+      "component_probe": {
+        "source": "gem/envs/nhl_b2b_analysis_s2l/evaluation/check_local.py",
+        "sha256": "2ca438ed7c4e7ff344b063b7e6853a5764ae83fe396dfd6963510e73a536ae9c",
+        "accepted": {
+          "correct": true,
+          "alternative": true,
+          "unrelated": false
+        }
+      }
+    },
+    "PayableInvoiceCheckerS2LEnv": {
+      "status": "quarantined",
+      "reason": "An incorrect subject or invoice filename passes.",
+      "component_probe": {
+        "source": "gem/envs/payable_invoice_checker_s2l/evaluation/check_emails.py",
+        "sha256": "2208a1ea665eb6e5266ef6462898ee055efb256fe5d823a784d9e97a8fd90ea4",
+        "accepted": {
+          "correct": true,
+          "wrong-subject": true,
+          "wrong-filename": true,
+          "unrelated": false
+        }
+      }
+    },
+    "SetConfCrDdlS2LEnv": {
+      "status": "excluded-after-probe",
+      "reason": "A correct reminder hides a conflicting reminder in either order.",
+      "component_probe": {
+        "source": "gem/envs/set_conf_cr_ddl_s2l/evaluation/main.py",
+        "sha256": "efa52ab0b2fd69dc9081d60535f06ca9e992556f0a16bed9168eec7a61e4a919",
+        "accepted": {
+          "correct": true,
+          "wrong": false,
+          "conflict-first": true,
+          "conflict-last": true
+        }
+      }
+    },
+    "UpdateMaterialInventoryS2LEnv": {
+      "status": "quarantined",
+      "reason": "A later row hides a conflicting quantity for the same item.",
+      "component_probe": {
+        "source": "gem/envs/update_material_inventory_s2l/evaluation/check_sheets.py",
+        "sha256": "959257c0fadd1fd758d80ae2295406b25b18d71e857ad8a09285535f32f2f51f",
+        "accepted": {
+          "correct": true,
+          "wrong": false,
+          "conflict-first": true,
+          "conflict-last": false
+        }
+      }
+    },
+    "WoocommerceNewWelcomeS2LEnv": {
+      "status": "excluded",
+      "reason": "New customer names unchecked."
+    },
+    "WoocommerceStockAlertS2LEnv": {
+      "status": "excluded",
+      "reason": "Recipient substring matching."
+    }
+  }
+}
