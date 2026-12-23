@@ -2,13 +2,21 @@
 
 Fit a conversation into a token budget while keeping protected instructions and complete tool exchanges. See exactly which source bytes survived and where evidence went missing.
 
-From a checkout with [uv](https://docs.astral.sh/uv/), run the demo in one command.
+**On 12 fictional histories, real Jev scores kept every labeled clue in 11 cases, word overlap in 10, and recency in 4.** Replay the [recorded comparison](BENCHMARKS.md) from a checkout with [uv](https://docs.astral.sh/uv/).
+
+```sh
+uv run --locked --no-dev python -m pilot.replay
+```
+
+## Try the synthetic demo
+
+For a short example of a correction that survives and an error that disappears, run the bundled demo.
 
 ```sh
 uv run --locked --no-dev jev-compact demo
 ```
 
-The first run installs dependencies and the tokenizer vocabulary. The demo runs locally without keys, Codex, Docker or a network connection.
+The first run installs dependencies and the tokenizer vocabulary. After setup the replay and demo both work offline without keys, Codex or Docker.
 
 ```text
 Jev Context Compactor · offline demo
@@ -27,10 +35,10 @@ Synthetic word overlap vs recency · local o200k_base tokens include the schema
     Move the same error 80 lines earlier. Its first byte (1920) falls
     in the omitted range [128, 3816). The log survives. The clue is gone.
 
-Live Jev ranking and downstream task success: unverified.
+Synthetic scores only. Downstream task success: unverified.
 ```
 
-**Live Jev performance is unverified.** This release ships an offline selector with an async scoring interface. The optional pilot exercises the official TypeSafe SDK against a mock transport only.
+The demo uses word overlap. The replay uses recorded scores from `jev-1.16.0`. Both measure evidence retention. No downstream agent answered the tasks.
 
 ## Python
 
@@ -84,18 +92,28 @@ Use `.venv/bin/jev-compact worker` for a stream. Each UTF-8 line is an independe
 
 ## What survived?
 
-`.venv/bin/jev-compact evaluate` compares four policies at the same cap for each of 12 fictional histories. These are exact source-retention checks. No answers were generated.
+The 23 December 2026 run used the original token cap for each fixture. Ten cases needed scoring. In the other two, the whole input fit or only protected material could fit.
 
-| Offline policy | Cases retaining every labeled clue | Changed selection vs recency |
-| --- | ---: | ---: |
-| Newest first | 4/12 | 0/12 |
-| Word overlap (synthetic) | 10/12 | 9/12 |
-| All scores tied (synthetic) | 4/12 | 0/12 |
-| Reversed overlap (synthetic) | 3/12 | 1/12 |
+| Policy | All clues kept | Among 10 scored cases | Packed tokens |
+| --- | ---: | ---: | ---: |
+| Jev 1.16.0 (recorded) | 11/12 | 9/10 | 3,056 |
+| Recency | 4/12 | 2/10 | 2,902 |
+| Word overlap | 10/12 | 8/10 | 3,066 |
+| All scores tied | 4/12 | 2/10 | 2,902 |
+| Reversed overlap | 3/12 | 1/10 | 2,903 |
 
-Word overlap kept the corrected observation but preferred a misleading instruction over the real verification phrase. Equal scores reproduced recency byte for byte. The example suite was designed to expose these behaviors. It cannot estimate real-world accuracy.
+Jev won seven cases against recency, lost none and tied five. It packed **5.3% more tokens** under the same caps. Jev beat word overlap in one case, where a misleading instruction repeated the task’s keywords. Every policy missed the error hidden in an excerpt gap. Several cases reuse evidence, so the results cannot establish general superiority.
 
-The [pilot protocol and evidence](BENCHMARKS.md) explain why no live trials qualified. See the [offline records](evidence/offline.json), [Codex input preview](examples/codex_stdin.py) and [development commands](AGENTS.md).
+Inspect the scores, source IDs and exact clue ranges locally.
+
+```sh
+.venv/bin/python -m pilot.replay --case injection
+.venv/bin/python -m pilot.replay --case log-gap
+```
+
+All 66 distinct requests completed with no retries or fallbacks. Reported usage cost **$0.000529662** at the published rate. See the [protocol and limitations](BENCHMARKS.md), [frozen inputs](evidence/jev-freeze.json), [sanitized scores](evidence/jev-scores.json) and [synthetic baseline records](evidence/offline.json).
+
+The [Codex input preview](examples/codex_stdin.py) only prepares bytes. The downstream LOCA study remains unqualified. [Development commands](AGENTS.md) reproduce the offline checks.
 
 ## Privacy and limits
 

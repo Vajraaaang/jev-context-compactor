@@ -11,6 +11,8 @@ uv sync --locked
 .venv/bin/jev-compact demo
 .venv/bin/jev-compact evaluate --json | cmp evidence/offline.json -
 .venv/bin/python examples/codex_stdin.py
+.venv/bin/python -m pilot.fixture_plan
+.venv/bin/python -m pilot.replay
 .venv/bin/python -m pilot.study
 uv build --offline
 ```
@@ -22,4 +24,5 @@ uv build --offline
 - Keep trusted controls separate from text. Never split a parallel exchange, truncate protected content, mutate the source or put audit data in the agent input.
 - Recount exact UTF-8 stdin plus schema before use. Verify ranges against source bytes. A missing vocabulary is a local error.
 - Keep labels outside the scorer. Review the record diff and update README output alongside deliberate fixture or counting changes. Preserve tied, adverse, missed-clue and no-trigger controls.
+- Keep the released fixture freeze and recording immutable. New results require a distinct plan and authorization.
 - The LOCA pilot remains offline. Only a separately authorized, isolated parent may use the frozen fixture-only transport. Never enable it from product entry points, tests, examples, CI or replay. Keep failures, liabilities and exclusions visible. Never insert real credentials, ledgers, transcripts, submissions, grader data or upstream workspaces into Git.

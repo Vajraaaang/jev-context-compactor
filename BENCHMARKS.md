@@ -1,8 +1,90 @@
 # Evidence and pilot protocol
 
-**Offline evidence retention is reproducible. Live Jev ranking and downstream performance remain unverified.** No live calibration, model review, scored task or held-out selection took place. There are zero matched outcomes. Success differences, confidence intervals and supplied-input reductions for the pilot are unavailable.
+**Jev retained every required clue in 11 of 12 fictional histories. Recency did so in 4, and word overlap in 10.** The scores came from the real `jev-1.16.0` model on 23 December 2026. The comparisons below replay those scores offline. No downstream agent attempted these tasks.
 
-## Reproduce the offline results
+## Replay the Jev run
+
+From a checkout with [uv](https://docs.astral.sh/uv/), run the comparison in one command. The initial dependency installation includes the vocabulary. Replay never imports an SDK, reads credentials or sends a request.
+
+```sh
+uv run --locked --no-dev python -m pilot.replay
+```
+
+```text
+Offline replay · jev-1.16.0 · clues retained at the original caps
+Case             Cap       jev   recency   overlap      tied  reversed   Jev selection
+correction       228       1/1       0/1       1/1       0/1       0/1   changed
+early            223       1/1       0/1       1/1       0/1       0/1   changed
+middle           223       1/1       0/1       1/1       0/1       0/1   changed
+late             223       1/1       1/1       1/1       1/1       0/1   same as recency
+switch-hatch     224       1/1       0/1       1/1       0/1       0/1   changed
+switch-radio     224       1/1       0/1       1/1       0/1       0/1   changed
+parallel         292       2/2       0/2       2/2       0/2       0/2   changed
+protected        244       2/2       2/2       2/2       2/2       2/2   no scoring
+injection        229       1/1       1/1       0/1       1/1       1/1   same as recency
+log-center       442       1/1       0/1       1/1       0/1       0/1   changed
+log-gap          442       0/1       0/1       0/1       0/1       0/1   changed
+fits             300       1/1       1/1       1/1       1/1       1/1   no scoring
+
+Policy       All clues   Scored   Clues   Jev W/L/T   Pairwise   Tokens
+jev              11/12     9/10   13/14           -     100.0%    3,056
+recency           4/12     2/10    5/14       7/0/5      30.2%    2,902
+overlap          10/12     8/10   12/14      1/0/11      93.7%    3,066
+tied              4/12     2/10    5/14       7/0/5      50.0%    2,902
+reversed          3/12     1/10    4/14       8/0/4       6.3%    2,903
+
+Matched 12/12 · pairwise on 9 visible-clue cases
+66 valid scores · 66 accounted replies · 0 fallback selections
+25,222 input tokens · 1,254 output tokens · USD 0.000529662 at published rates
+Fixture evidence only. Downstream task success remains unverified.
+```
+
+Each fixture cell gives retained clues over required clues. **All clues** counts cases with every required span present. **Scored** restricts that count to the ten cases where Jev actually scored candidates. **Jev W/L/T** compares all-clue success on each identical history and cap. **Tokens** sums the selected local inputs, including the response schema once per case.
+
+**Pairwise** measures the raw ranking before packing. For each eligible case, compare the labeled group with each other eligible group. Count a higher score as one, a tie as half and a lower score as zero. Use original position for recency and the maximum sibling score for a parallel exchange. Average within each case and then across cases equally. The nine cases require visible labeled evidence and at least one competitor. The two no-scoring controls and the log with the hidden clue are excluded from this metric. A perfect result here is compatible with a missed clue in the full suite.
+
+### What changed, and what failed?
+
+- **Against recency**, Jev won seven cases, lost none and tied five. It changed eight selections. The eighth change was `log-gap`, where both strategies missed the clue. The seven wins were `correction`, `early`, `middle`, both objective switches, `parallel` and `log-center`.
+- **Against word overlap**, the entire advantage came from `injection`. Jev rated the genuine phrase 2.96 and the misleading instruction 2.65 on a 0–3 scale. Recency also kept the correct phrase. One example cannot establish resistance to prompt injection.
+- **Both logs survived, but one clue was lost.** Jev kept the call and result in both log fixtures. Moving the decisive error 80 lines earlier put the labeled text in bytes [1978, 1999), outside all three inspected ranges. All five policies missed it. A ranker cannot recover evidence omitted before scoring.
+- **Two controls needed no calls.** In `fits` the entire history fit. In `protected` the pin and unresolved dependency left too little space for any optional record. Neither success can be attributed to Jev.
+- **Equal caps allowed different actual sizes.** Jev packed 3,056 tokens versus 2,902 for recency, 154 more (5.3%). The uncompressed total was 9,115. These measurements give no basis for a cost-savings or downstream efficiency claim.
+
+The cases are small and deliberately constructed. The position variants reuse the same evidence. Other cases share histories or differ by a single moved line. Treat these as diagnostic contrasts, with no assumption of twelve independent draws, generalization, or statistical superiority.
+
+### Inspect a decision
+
+After setup, these commands work offline from the repository root. `--case` shows the original task, scores, retained IDs and precise labeled offsets. `--json` returns every policy's ranges, input digest, coverage and totals.
+
+```sh
+.venv/bin/python -m pilot.replay --case injection
+.venv/bin/python -m pilot.replay --case log-gap
+.venv/bin/python -m pilot.replay --json
+.venv/bin/python -m pilot.fixture_plan
+```
+
+### Frozen protocol and provenance
+
+1. The [original fixtures](https://github.com/Vajraaaang/jev-context-compactor/blob/10959312b7a7878cc8324a1f32cf033b85dca378/src/jev_compactor/fixtures.py) and [four baselines](evidence/offline.json) predate the live run. [Commit 8472198](https://github.com/Vajraaaang/jev-context-compactor/commit/84721988b4a0646eb5753558a7af66e1b81e1ae8) fixed the [manifest](evidence/jev-freeze.json), including labels, tasks, caps, candidate hashes, order, rubric, model, endpoint, renderer checks and metrics. No fixture, cap, label or ranking rule was tuned after scoring.
+2. [Commit 2a2005e](https://github.com/Vajraaaang/jev-context-compactor/commit/2a2005e45e1483ca14e3abcc9ff1a74025797701) contains the [fixture evaluator](pilot/fixture_run.py) and analysis used for the run. The [SDK integration](pilot/jev.py) sent each distinct request body once. Each included the current task and the permitted candidate as evidence with a fixed [Score](https://docs.typesafe.ai/primitives/score) question. Ground-truth labels and grader information stayed outside the scorer.
+3. Ninety candidate positions reduced to 66 byte-distinct requests. The three position variants share nine scores, saving 18 repeated requests. The two log cases share six identical distractors. A different task or excerpt always has its own fingerprint. The 66 responses are observations from one pass. A replay repeats selection deterministically, without promising identical future provider outputs.
+4. The [sanitized recording](evidence/jev-scores.json) contains the model, manifest hash, rate, interruption status and one digest, score and token-count pair per request. It excludes credentials, headers, raw responses, transaction IDs, account details and the financial ledger. The release checks file integrity and reproduces the reported metrics. The digests bind the published files to this run's recorded values. They provide no independent provider attestation.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Frozen manifest | `f234b5cae97e2976a7e9f41bd85cfa1f8ceb46864b99ae832149018d28ba64dc` |
+| Sanitized scores | `a6e5168b173081ff7bc088358a0b839d55d8835a5a217c5d78320813a303d8f9` |
+
+### Usage and safety
+
+All 66 requests yielded HTTP 200, validated scores and usage. There were zero retries, redirects, failed calls, fallbacks and unresolved reservations. The serial requests took 11.036 seconds in aggregate, with a median of 162 ms per attempt including local validation and accounting. No Codex inference, OpenAI Platform call or external judge participated.
+
+At the [published Jev rate](https://docs.typesafe.ai/models) for the run date, 25,222 × $0.021 per million inputs plus 1,254 free output tokens gives **$0.000529662**. This is usage-priced spend. Provider statement rounding was not independently reconciled. The SDK request reservation used the higher standard rate, $0.002752512 per physical request. The resulting maximum across the entire allowlist was $0.181665792.
+
+Only the separate trusted parent can opt into collection. It requires a matching freeze, explicit account attestations, a fresh verified price, sufficient existing credit after a one-cent floor, an exclusive private record and an in-process credential reader. It does not load secrets from the repository. The [wire guard](pilot/wire.py) checks the serialized input and destination, consumes one reservation and inhibits resends. The [ledger](pilot/reserve.py) persists the maximum before transport and settles once against verified usage. An interrupted run cannot silently start over. This recorded experiment is closed. The product CLI, worker, examples, CI and replay remain offline.
+
+## Synthetic controls
 
 After `uv sync --locked`, these commands need no network, accounts or containers.
 
@@ -14,7 +96,7 @@ After `uv sync --locked`, these commands need no network, accounts or containers
 .venv/bin/python -m pilot.study
 ```
 
-The last command explains the current NO-GO. The repository has no live switch. The [48 records](evidence/offline.json) include case, policy, exact budget, input counts, source byte ranges, evidence hits and payload hashes. The [fixtures and labels](src/jev_compactor/fixtures.py) are fictional. The [synthetic scorers](src/jev_compactor/synthetic.py) see the active task and one candidate. They have no access to the labels.
+The last command explains why the separate downstream LOCA pilot remains closed. The [48 records](evidence/offline.json) include case, policy, exact budget, input counts, source byte ranges, evidence hits and payload hashes. The [fixtures and labels](src/jev_compactor/fixtures.py) are fictional. The [synthetic scorers](src/jev_compactor/synthetic.py) see the active task and one candidate. They have no access to the labels.
 
 ```text
 Offline fixtures · exact evidence retained at identical caps
@@ -37,13 +119,13 @@ fits              300        1/1        1/1        1/1        1/1
 All clues                   4/12      10/12       4/12       3/12
 Changed vs recency          0/12       9/12       0/12       1/12
 
-Live Jev ranking and downstream task success: unverified.
+Synthetic scores only. Downstream task success: unverified.
 ```
 
 A hit requires the entire labeled UTF-8 substring at its original source ID inside one retained range. “All clues” requires every label for that case. “Changed” compares ordered IDs and ranges with recency on the same history. Caps match within each row. Actual packed sizes can differ.
 
 - **Deterministic correctness.** Tests verify source order, protected blocks, complete tool exchanges, exact whole-input counts, hashes, no cross-request state, and reconstruction of all excerpt bytes. The equal-score control reproduces recency exactly.
-- **Sensitivity to ranking.** Word overlap scores the fraction of distinct task terms found in candidate content, scaled to 0–3. The tied control always returns 1.5. The adverse control subtracts overlap from 3. Word overlap loses the injection case to recency. Both rankings miss the off-center error. These hand-designed cases test the selection mechanism. They supply no estimate of Jev quality.
+- **Sensitivity to ranking.** Word overlap scores the fraction of distinct task terms found in candidate content, scaled to 0–3. The tied control always returns 1.5. The adverse control subtracts overlap from 3. Word overlap loses the injection case to recency. Both rankings miss the off-center error. These controls test the selection mechanism independently of the recorded Jev run.
 - **Downstream success.** No model answered a task. An included clue could be ignored, a stale observation could be believed, or an omitted clue could be recovered later.
 
 ### Counting and selection
@@ -59,6 +141,8 @@ Rank groups by maximum candidate score, newer position, then stable ID. Admit wh
 A [Hermes comparison](https://github.com/NousResearch/hermes-agent/blob/main/evals/compaction/results/SCORECARD-2026-09-19-jev.md) found a tie with recency under a matched budget in its own setup. The [Pi extension](https://github.com/dpaluy/pi-jev-compact) prunes tool pairs. The distinction to test here is whether reranking both optional prose and tool evidence for the active task changes which decisive source ranges survive, with exactly the same excerpt and packing rules as recency.
 
 ## LOCA feasibility
+
+**No live LOCA trials ran.** Independent implementation review is required before calibration. Two valid development triples and a separate freeze are required before any scored downstream study.
 
 The pilot targets [LOCA-bench at 8b6fac4](https://github.com/hkust-nlp/LOCA-bench/tree/8b6fac49d9edd92922593e703b74ea255357c3ec) and the [32K environment configuration](https://github.com/hkust-nlp/LOCA-bench/blob/8b6fac49d9edd92922593e703b74ea255357c3ec/task-configs/final_32k_set_config.json). Environment size does not determine input length. This is an adapted pilot with no leaderboard submission.
 
@@ -79,11 +163,11 @@ An isolated synthetic round trip used Docker Desktop 29.10.1 on ARM64. Disposabl
 
 A separate local probe of the signed Codex CLI 0.172.0 read-only sandbox denied writes but read a harmless marker outside its working directory. The [read policy](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/protocol/src/permissions.rs#L610-L628) and [built-in retry defaults](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/model-provider-info/src/lib.rs#L74-L82) prevent treating the [noninteractive flags](https://learn.chatgpt.com/docs/non-interactive-mode) as proof of isolation or a single underlying request. Zero internal retries could not be enforced on the approved route. No real review or downstream inference was invoked.
 
-The optional `pilot/` code lives outside the installed package. It contains an offline action adapter, bounded file snapshots, an SDK mock contract, reservation checks and analysis helpers. The reusable safety checks are in [the tests](tests/). The one-time Docker and upstream component observations are reported separately. Default tests never download LOCA or run Docker.
+The optional `pilot/` code lives outside the installed package. It contains the fixture collector and offline replay alongside the separate unqualified LOCA adapter, bounded file snapshots, reservation checks and analysis helpers. The reusable safety checks are in [the tests](tests/). The one-time Docker and upstream component observations are reported separately. Default tests never download LOCA or run Docker.
 
 ## Conditions for a future pilot
 
-The following design remains unexecuted. Qualification needs a sufficiently large reliable pool, verified account and routing controls, and a fresh independent read-only review of the exact implementation **before** calibration. The reviewer must observe the safety tests and explicitly clear calibration. Material changes invalidate clearance. Implementers cannot self-approve. Two valid development triples and a separate frozen manifest are required before any scored study.
+The following LOCA design remains unexecuted. Qualification needs a sufficiently large reliable pool, verified account and routing controls, and a fresh independent read-only review of the exact implementation **before** calibration. The reviewer must observe the safety tests and explicitly clear calibration. Material changes invalidate clearance. Implementers cannot self-approve. Two valid development triples and a separate frozen manifest are required before any scored study.
 
 **Isolation and actions.** Freeze a single generated initial state per instance under a fixed clock, timezone and virtual paths. Hash and independently restore visible observations, tool definitions, workspace and mock state. Require functioning tools and a nonempty reset. Isolate untrusted computation from the driver, model credentials, graders, source tree, sibling arms and all networks. Quiesce writers and transfer bounded snapshots of allowlisted regular files for mock operations in both directions and final grading. Refuse links, escapes, unstable or special files and extra destinations. Never run submissions in a grader.
 
@@ -93,7 +177,7 @@ The application owns history. Use a fresh ephemeral, schema-constrained decision
 
 **Scoring and accounting.** The mock exercises `typesafe-sdk==0.7.6` and `httpx2==2.18.1` with a dummy credential, one fixed question and a locally allowlisted task/candidate. Fractional 0–3 relevance ranges from irrelevant through background and useful evidence to indispensable. Confidence describes concentration. The [model specification](https://docs.typesafe.ai/models) gives `jev-1.16.0` a default 32K per question and 64K per request. The simulation also caps the serialized one-question body at 30,000 bytes. Real billing, input limits and availability would need fresh verification.
 
-The [SDK](https://docs.typesafe.ai/sdk/python/api/clients/async) uses zero retries. Its in-memory transport has no network or automatic resend. Final request validation fixes the global endpoint, headers, model, body and timeout. Redirects, inherited proxies, overrides and extended context are excluded. Allow at most four concurrent sends, 60 seconds each. The parent must durably reserve 65,536 × 42 nanodollars ($0.002752512) before every send. Count settlements plus full unresolved liabilities against group and global limits across restarts. Preserve a $0.01 floor. Uncertain usage, interruption or refusal halts new work. No real credit was assessed or spent.
+The separate LOCA adapter exercises only an in-memory transport. Its [SDK](https://docs.typesafe.ai/sdk/python/api/clients/async) is configured with zero retries. Final request validation fixes the global endpoint, headers, model, body and timeout. Redirects, inherited proxies, overrides and extended context are excluded. Allow at most four concurrent sends, 60 seconds each. The parent must durably reserve 65,536 × 42 nanodollars ($0.002752512) before every send. Count settlements plus full unresolved liabilities against group and global limits across restarts. Preserve a $0.01 floor. Uncertain usage, interruption or refusal halts new work. The LOCA path consumed no credit.
 
 **Development and freeze.** Use seed 42 and the lexically first and last distinct eligible classes in ABC then CBA order. Start at 16,000 local tokens. Only if the first B never activates and required material fits may the second use 12,000. Freeze the last demonstrated cap after two healthy triples and at least one fully scored selection there. Each development group is capped at $0.50. Unused development funds stay unallocated.
 

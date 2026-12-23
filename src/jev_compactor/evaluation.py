@@ -88,7 +88,7 @@ def table(records: list[Record]) -> str:
             count = sum(r.hits == r.required if metric == "all" else r.changed for r in rows)
             totals.append(f"{count}/{len(rows)}")
         lines.append(f"{label:<21}" + "".join(f"{x:>11}" for x in totals))
-    lines.extend(("", "Live Jev ranking and downstream task success: unverified."))
+    lines.extend(("", "Synthetic scores only. Downstream task success: unverified."))
     return "\n".join(lines)
 
 
@@ -126,6 +126,6 @@ async def demo() -> str:
             f"    Move the same error 80 lines earlier. Its first byte ({position}) falls",
             f"    in the omitted range [{gap[0]}, {gap[1]}). The log survives. The clue is gone.",
             "",
-            "Live Jev ranking and downstream task success: unverified.",
+            "Synthetic scores only. Downstream task success: unverified.",
         )
     )

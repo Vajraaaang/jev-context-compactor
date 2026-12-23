@@ -11,6 +11,7 @@ from jev_compactor import TokenizerError, compact, tokens
 from jev_compactor.evaluation import evaluate
 from jev_compactor.fixtures import LABELS, cases
 from jev_compactor.synthetic import overlap
+from pilot.replay import recording, report
 
 ROOT = Path(__file__).resolve().parents[1]
 GUARD = b"offline guard active\n"
@@ -158,15 +159,34 @@ def test_readme_example_and_table_are_reproducible(tmp_path):
     code = readme.split("```python\n")[1].split("```")[0]
     output = run(tmp_path, "-c", code).decode()
     assert output.strip() and f"```text\n{output}```" in readme
-    rows = asyncio.run(evaluate())
-    table = re.findall(r"^\| [^|]+ \| (\d+/\d+) \| (\d+/\d+) \|$", readme, re.M)
-    assert len(table) == 4
-    for name, (all_clues, changed) in zip(
-        ("recency", "overlap", "tied", "reversed"), table, strict=True
+    result = asyncio.run(report(recording()))
+    table = re.findall(r"^\| [^|]+ \| (\d+/\d+) \| (\d+/\d+) \| ([\d,]+) \|$", readme, re.M)
+    assert len(table) == 5
+    for name, (all_clues, on_scored, packed_tokens) in zip(
+        ("jev", "recency", "overlap", "tied", "reversed"), table, strict=True
     ):
-        data = [r for r in rows if r.policy == name]
-        assert all_clues == f"{sum(r.hits == r.required for r in data)}/{len(data)}"
-        assert changed == f"{sum(r.changed for r in data)}/{len(data)}"
+        values = result["summary"][name]
+        assert all_clues == f"{values['all']}/{result['matched']}"
+        assert on_scored == f"{values['on_scored']}/{result['scored_cases']}"
+        assert packed_tokens == f"{values['tokens']:,}"
+
+
+def test_replay_and_case_inspection_with_dummy_credentials(tmp_path):
+    # This isolated child has the local source checkout plus the network and process guard.
+    def replay(*options):
+        return run(
+            tmp_path,
+            "-c",
+            f"import runpy,sys;sys.path.insert(0,{str(ROOT)!r});"
+            "runpy.run_module('pilot.replay',run_name='__main__')",
+            *options,
+        ).decode()
+
+    assert replay() in (ROOT / "BENCHMARKS.md").read_text(encoding="utf-8")
+    assert json.loads(replay("--json"))["usage_nanodollars"] == 529662
+    assert "Missed · log bytes [1978, 1999)" in replay("--case", "log-gap")
+    assert "2.96" in replay("--case", "injection")
+    assert "Scoring skipped" in replay("--case", "protected")
 
 
 def test_process_spy_rejects_inference_without_launching_anything():
