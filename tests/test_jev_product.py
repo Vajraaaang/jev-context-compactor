@@ -439,16 +439,19 @@ def test_sdk_serializes_the_planned_batch_without_auth_or_network():
         return httpx2.Response(200, content=reply(req).body)
 
     async def run():
-        async with httpx2.AsyncClient(
-            transport=httpx2.MockTransport(handler), trust_env=False, follow_redirects=False
-        ) as http, AsyncTypeSafeClient(
-            api_key="test-only",
-            model="jev-1.16.0",
-            base_url="https://invalid.invalid",
-            http_client=http,
-            compression=False,
-            retry=RetryPolicy(max_retries=0),
-        ) as client:
+        async with (
+            httpx2.AsyncClient(
+                transport=httpx2.MockTransport(handler), trust_env=False, follow_redirects=False
+            ) as http,
+            AsyncTypeSafeClient(
+                api_key="test-only",
+                model="jev-1.16.0",
+                base_url="https://invalid.invalid",
+                http_client=http,
+                compression=False,
+                retry=RetryPolicy(max_retries=0),
+            ) as client,
+        ):
             data = json.loads(req.body)
             result = await client.system_one(
                 state=data["state"],
@@ -461,3 +464,129 @@ def test_sdk_serializes_the_planned_batch_without_auth_or_network():
 
     asyncio.run(run())
     assert called == [1]
+
+
+def test_competing_objectives_cannot_spend_each_others_reserved_requests():
+    async def run():
+        calls = []
+        gate = asyncio.Event()
+        started = asyncio.Event()
+
+        async def send(req):
+            calls.append(json.loads(req.body)["state"]["task"])
+            started.set()
+            await gate.wait()
+            return reply(req)
+
+        # A has two batches, one waiting behind the semaphore. B needs two.
+        session = jc.JevSession(send, concurrency=1, request_limit=3)
+        first = asyncio.create_task(compact(notes(9), "A", 230, jev=session))
+        await started.wait()
+        second = asyncio.create_task(compact(notes(9), "B", 230, jev=session))
+        await asyncio.sleep(0)
+        gate.set()
+        await first
+        with pytest.raises(jc.JevLimitError):
+            await second
+        assert calls == ["A", "A"]
+        await compact(notes(6), "C", 230, jev=session)
+        assert calls == ["A", "A", "C"] and not session.closed
+
+    asyncio.run(run())
+
+
+def test_full_plan_pins_cache_hits_before_an_earlier_batch_evicts_them():
+    async def run():
+        calls = []
+
+        async def send(req):
+            calls.append(req.digest)
+            return reply(req)
+
+        session = jc.JevSession(send, cache_size=1, request_limit=9)
+        history = notes(33)
+        first = await compact(history, "q", 230, jev=session)
+        second = await compact(history, "q", 230, jev=session)
+        assert first.stdin == second.stdin and len(calls) == 9
+        assert second.receipts[-1].origin == "cache"
+
+    asyncio.run(run())
+
+
+def test_oversize_reader_admissible_result_can_be_scored_in_pages():
+    data = [Block.call("c", "read", "{}"), Block.result("r", "c", "data 1 " * 4000 + "END")]
+    cap = jc.plan(data, "task", 100000).before
+    assert not jc.plan(data, "task", cap).requests
+    history = [*data, Block("extra", "other")]
+    p = jc.plan(history, "task", cap)
+    assert all(len(r.body) <= 24000 for r in p.requests)
+    result = p.resolve(reply(r, "END") for r in p.requests)
+    result.verify(history, "task", required_ranges=[("r", 28000, 28003)])
+    assert result.ids == ("c", "r") and result.after == cap
+
+
+def test_cross_objective_shared_session_out_of_order_and_exact_batch_reuse():
+    async def run():
+        first = asyncio.Event()
+        release = asyncio.Event()
+
+        async def send(req):
+            task = json.loads(req.body)["state"]["task"]
+            if task == "A":
+                first.set()
+                await release.wait()
+            return reply(req, "sensor 0" if task == "A" else "sensor 1")
+
+        s = jc.JevSession(send, request_limit=2)
+        t = Transcript(notes(7))
+        a = asyncio.create_task(compact(t, "A", 230, jev=s))
+        await first.wait()
+        b = await compact(t, "B", 230, jev=s)
+        release.set()
+        old = await a
+        assert "b0" in old.ids and "b1" not in old.ids
+        assert "b1" in b.ids and "b0" not in b.ids
+        assert (await compact(t, "A", 230, jev=s)).stdin == old.stdin
+        assert s.usage.cache_hits == 1
+
+    asyncio.run(run())
+
+
+def test_wire_limit_preserves_greedy_boundaries_with_json_escapes():
+    from jev_compactor.jev import MAX_BYTES, batches, build
+
+    items = [(('🧭\n"\\\t' * (i * 47)), bytes([i]) * 32) for i in range(1, 34)]
+    for size in range(1, 9):
+        expected = []
+        start = 0
+        while start < len(items):
+            n = min(size, len(items) - start)
+            while len((req := build("雪", items[start : start + n], b"")).body) > MAX_BYTES:
+                n -= 1
+            expected.append(req)
+            start += n
+        assert batches("雪", items, b"", size) == tuple(expected)
+
+
+def test_more_than_256_admissible_records_with_no_decision_bypass_scoring():
+    source = notes(260)
+    budget = jc.plan(source, "task", 100000).before
+    result = jc.plan([*source, Block("large", "log " * budget)], "task", budget).resolve()
+    assert result.after == budget and result.policy == "admissible"
+
+
+def test_late_reply_cannot_turn_a_timed_out_attempt_into_a_selection():
+    async def run():
+        async def send(req):
+            try:
+                await asyncio.Event().wait()
+            except asyncio.CancelledError:
+                return reply(req)
+
+        session = jc.JevSession(send, timeout=0.01)
+        with pytest.raises(TimeoutError):
+            await compact(notes(6), "q", 230, jev=session)
+        assert session.closed and session.usage.requests == 1
+        assert session.usage.input_tokens == 100 and session.usage.unsettled == 0
+
+    asyncio.run(run())

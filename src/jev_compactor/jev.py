@@ -92,21 +92,28 @@ def build(task: str, evidence: list[tuple[str, bytes]], scope: bytes) -> JevRequ
 def batches(
     task: str, items: list[tuple[str, bytes]], scope: bytes, size: int
 ) -> tuple[JevRequest, ...]:
-    ready = []
-    pending: list[tuple[str, bytes]] = []
-    for item in items:
-        if pending and (
-            len(pending) == size or len(build(task, [*pending, item], scope).body) > MAX_BYTES
-        ):
-            ready.append(build(task, pending, scope))
-            pending = []
-        if not pending and len(build(task, [item], scope).body) > MAX_BYTES:
-            raise JevLimitError("one view exceeds the Jev request byte ceiling")
-        pending.append(item)
-    if pending:
-        ready.append(build(task, pending, scope))
-    if len(ready) > MAX_REQUESTS:
-        raise JevLimitError("too many Jev requests")
+    ready: list[JevRequest] = []
+    start = 0
+    while start < len(items):
+        if len(ready) == MAX_REQUESTS:
+            raise JevLimitError("too many Jev requests")
+        # Serialize once on the common path. On overflow find the longest
+        # admissible prefix using the actual escaped bytes, including the task.
+        stop = min(start + size, len(items))
+        request = build(task, items[start:stop], scope)
+        if len(request.body) > MAX_BYTES:
+            lo, hi = start, stop
+            while hi - lo > 1:
+                mid = (lo + hi) // 2
+                trial = build(task, items[start:mid], scope)
+                if len(trial.body) <= MAX_BYTES:
+                    request, lo = trial, mid
+                else:
+                    hi = mid
+            if lo == start:
+                raise JevLimitError("one view exceeds the Jev request byte ceiling")
+        ready.append(request)
+        start += request.count
     return tuple(ready)
 
 
@@ -213,6 +220,7 @@ class JevSession:
         self._cache: OrderedDict[str, Receipt] = OrderedDict()
         self._pending: dict[str, _Flight] = {}
         self._loop: asyncio.AbstractEventLoop | None = None
+        self._reserved: set[str] = set()
         self._active = 0
         self._closed = False
         self._usage = Usage()
@@ -238,10 +246,11 @@ class JevSession:
             raise JevError("Jev session belongs to a different loop")
 
     async def _send_one(self, req: JevRequest) -> Receipt:
+        # Defer even under an eager task factory until admission is complete.
+        await asyncio.sleep(0)
         async with self._slots:
             self._check()
-            if self._usage.requests >= self._limit:
-                raise JevLimitError("session request limit reached")
+            self._reserved.remove(req.digest)
             self._usage = replace(
                 self._usage,
                 requests=self._usage.requests + 1,
@@ -272,35 +281,6 @@ class JevSession:
                     self._cache.popitem(last=False)
             return result
 
-    async def _one(self, req: JevRequest) -> Receipt:
-        self._check()
-        key = req.digest
-        if key in self._cache:
-            self._cache.move_to_end(key)
-            self._usage = replace(self._usage, cache_hits=self._usage.cache_hits + 1)
-            return replace(self._cache[key], origin="cache")
-        flight = self._pending.get(key)
-        owner = flight is None
-        if flight is None:
-            flight = _Flight(asyncio.create_task(self._send_one(req)))
-            self._pending[key] = flight
-        else:
-            self._usage = replace(self._usage, shared=self._usage.shared + 1)
-        flight.waiters += 1
-        try:
-            answer = await asyncio.shield(flight.task)
-            return replace(answer, origin="sent" if owner else "shared")
-        finally:
-            flight.waiters -= 1
-            if not flight.waiters:
-                del self._pending[key]
-                if not flight.task.done():
-                    # Close before yielding so no other caller can resend while
-                    # cancellation and provider accounting remain unresolved.
-                    self.close()
-                    flight.task.cancel()
-                    await asyncio.gather(flight.task, return_exceptions=True)
-
     async def _resolve(self, requests: tuple[JevRequest, ...]) -> tuple[Receipt, ...]:
         self._check()
         if self._active >= 4:
@@ -308,21 +288,55 @@ class JevSession:
         missing = sum(
             r.digest not in self._cache and r.digest not in self._pending for r in requests
         )
-        if self._usage.requests + missing > self._limit:
+        if self._usage.requests + len(self._reserved) + missing > self._limit:
             raise JevLimitError("decision would exceed the remaining request limit")
+
+        # Snapshot hits and claim every physical attempt before the first await.
+        # At most 4 decisions x 64 flights. Only semaphore holders enter transport.
         self._active += 1
         self._loop = asyncio.get_running_loop()
-        results = []
+        hits: dict[str, Receipt] = {}
+        shared: set[str] = set()
+        joined: dict[str, _Flight] = {}
         try:
-            for start in range(0, len(requests), 4):
-                jobs = [asyncio.create_task(self._one(req)) for req in requests[start : start + 4]]
-                try:
-                    results.extend(await asyncio.gather(*jobs))
-                finally:
-                    for job in jobs:
-                        job.cancel()
-                    await asyncio.gather(*jobs, return_exceptions=True)
+            for req in requests:
+                key = req.digest
+                if key in self._cache:
+                    self._cache.move_to_end(key)
+                    self._usage = replace(self._usage, cache_hits=self._usage.cache_hits + 1)
+                    hits[key] = replace(self._cache[key], origin="cache")
+                    continue
+                flight = self._pending.get(key)
+                if flight is None:
+                    flight = _Flight(asyncio.create_task(self._send_one(req)))
+                    self._reserved.add(key)
+                    self._pending[key] = flight
+                else:
+                    shared.add(key)
+                    self._usage = replace(self._usage, shared=self._usage.shared + 1)
+                flight.waiters += 1
+                joined[key] = flight
+
+            if joined:
+                await asyncio.gather(*(asyncio.shield(f.task) for f in joined.values()))
             self._check()
-            return tuple(results)
+            for key, flight in joined.items():
+                hits[key] = replace(
+                    flight.task.result(), origin="shared" if key in shared else "sent"
+                )
+            return tuple(hits[r.digest] for r in requests)
         finally:
             self._active -= 1
+            drain = []
+            for key, flight in joined.items():
+                flight.waiters -= 1
+                if flight.waiters:
+                    continue
+                del self._pending[key]
+                self._reserved.discard(key)
+                if not flight.task.done():
+                    self.close()
+                    flight.task.cancel()
+                drain.append(flight.task)
+            if drain:
+                await asyncio.gather(*drain, return_exceptions=True)

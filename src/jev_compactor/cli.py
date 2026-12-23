@@ -107,11 +107,13 @@ async def _run(args: argparse.Namespace) -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(prog="jev-compact", description="Offline context selection")
+    parser = argparse.ArgumentParser(
+        prog="jev-compact", description="Plan Jev scoring and verify supplied replies offline"
+    )
     commands = parser.add_subparsers(required=True, dest="command")
     commands.add_parser("compact", help="read a single JSON request from stdin")
     commands.add_parser("worker", help="read and flush one independent JSON response per line")
-    commands.add_parser("demo", help="see what survives a tight budget")
+    commands.add_parser("demo", help="preview a Jev request plan without sending it")
     args = parser.parse_args()
     try:
         return asyncio.run(_run(args))

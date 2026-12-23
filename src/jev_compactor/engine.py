@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from hashlib import sha256
 
 from .jev import (
+    MAX_BYTES,
     MAX_QUESTIONS,
     JevError,
     JevLimitError,
@@ -14,6 +15,7 @@ from .jev import (
     JevSession,
     Receipt,
     batches,
+    build,
     validate,
 )
 from .protocol import DEFAULT_INSTRUCTIONS, Block, dumps
@@ -72,7 +74,14 @@ class JevPlan:
             raise JevError("missing batch receipts")
         for req, receipt in zip(self.requests, selection.receipts, strict=True):
             if (
-                req.digest != receipt.digest
+                not isinstance(receipt, Receipt)
+                or req.digest != receipt.digest
+                or receipt.origin not in ("supplied", "sent", "shared", "cache")
+                or type(receipt.input_tokens) is not int
+                or not 1 <= receipt.input_tokens <= 65_536
+                or type(receipt.output_tokens) is not int
+                or receipt.output_tokens < 0
+                or type(receipt.scores) is not tuple
                 or len(receipt.scores) != req.count
                 or any(type(s) is not float or not 0 <= s <= 3 for s in receipt.scores)
             ):
@@ -102,6 +111,13 @@ class JevPlan:
             # One alternative per exchange. Earliest page breaks a within-group tie.
             if group.index not in weights or score > weights[group.index]:
                 weights[group.index] = score
+                original = self._ctx.groups[group.index]
+                # A scorer-only split keeps the original as the packing unit.
+                if (
+                    group is not original
+                    and self._ctx.adding(self.minimum, original) <= self._ctx.budget
+                ):
+                    group = original
                 best[group.index] = group
         for i, g in best.items():
             for v in g.views:
@@ -120,21 +136,27 @@ class JevPlan:
         )
 
 
-def _alternatives(ctx: _Context, group: Group, remaining: int) -> list[Group]:
-    if ctx.adding(ctx.minimum, group) <= ctx.budget:
+def _alternatives(
+    ctx: _Context, group: Group, remaining: int, *, wire_limit: int | None = None
+) -> list[Group]:
+    whole = ctx.adding(ctx.minimum, group) <= ctx.budget
+    if whole and wire_limit is None:
         return [group]
     if group.views[0].block.role != "call":
         return []
     for width in _WIDTHS:
         key = ("pages", width)
         if (
-            ctx.measure is count_tokens
+            not whole
+            and ctx.measure is count_tokens
             and group.rejected_cost.get(key, 0) > ctx.budget - ctx.minimum
         ):
             continue
         options: list[Group] = []
         for page in pages(group, width):
-            if ctx.adding(ctx.minimum, page) > ctx.budget:
+            if wire_limit is not None and not _fits_wire(page, wire_limit):
+                break
+            if not whole and ctx.adding(ctx.minimum, page) > ctx.budget:
                 if ctx.measure is count_tokens:
                     group.rejected_cost[key] = page.tokens
                 break
@@ -145,6 +167,38 @@ def _alternatives(ctx: _Context, group: Group, remaining: int) -> list[Group]:
             if options:
                 return options
     return []
+
+
+def _fits_wire(group: Group, limit: int) -> bool:
+    # Rendered JSONL contains no raw control chars except newlines. Escaping
+    # each code point inside outer JSON costs at most four UTF-8 bytes.
+    lines = group.lines
+    return 4 * len(lines) <= limit or len(dumps(lines).encode()) - 2 <= limit
+
+
+def _score_views(ctx: _Context, options: list[Group], task: str) -> list[Group]:
+    if len(task.encode()) > MAX_BYTES:
+        raise JevLimitError("task exceeds the Jev request byte ceiling")
+    limit = MAX_BYTES - len(build(task, [("", b"")], b"").body)
+    views: list[Group] = []
+    split: set[int] = set()
+    for option in options:
+        if not _fits_wire(option, limit):
+            split.add(option.index)
+    for option in options:
+        if option.index not in split:
+            views.append(option)
+        elif not views or views[-1].index != option.index:
+            # Regenerate the entire group on overflow, never drop a page.
+            parts = _alternatives(
+                ctx, ctx.groups[option.index], MAX_QUESTIONS - len(views), wire_limit=limit
+            )
+            if not parts:
+                raise JevLimitError("one exchange exceeds the Jev request byte ceiling")
+            views.extend(parts)
+        if len(views) > MAX_QUESTIONS:
+            raise JevLimitError("too many Jev questions for one decision")
+    return views
 
 
 def plan(
@@ -166,8 +220,7 @@ def plan(
         for group in ctx.groups:
             if not group.protection:
                 options.extend(_alternatives(ctx, group, MAX_QUESTIONS - len(options)))
-                if len(options) > MAX_QUESTIONS:
-                    raise JevLimitError("too many Jev questions for one decision")
+
     if not options:
         return JevPlan((), ctx, ())
     if all(o is ctx.groups[o.index] for o in options):
@@ -179,6 +232,9 @@ def plan(
         )
         if total <= input_budget:
             return JevPlan((), ctx, tuple(options))
+    if len(options) > MAX_QUESTIONS:
+        raise JevLimitError("too many Jev questions for one decision")
+    options = _score_views(ctx, options, task)
     # Bind reuse to all transmitted candidate bytes and all local mandatory context.
     # The digest is local. Never send protected records or trusted instructions.
     context = _wire(ctx.head, ctx.tail, ctx.protected).encode()
