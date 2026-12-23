@@ -10,6 +10,7 @@ from .tokens import count_tokens
 
 Ranges = tuple[tuple[int, int], ...]
 _WIDTHS = (2048, 1024, 512, 256, 128, 64, 32, 16, 8)
+_WORDS = re.compile(r"\w+")
 
 
 class EvidenceError(ValueError):
@@ -35,7 +36,13 @@ def _focus(text: str, terms: set[str]) -> int | None:
     best = 0
     winner = None
     for line in re.finditer(r"[^\r\n]+", text):
-        matches = len(terms.intersection(m[0].casefold() for m in re.finditer(r"\w+", line[0])))
+        value = line[0]
+        # On short ASCII lines folding cannot change word boundaries. Keep
+        # other lines streaming so a huge single-line log needs no word list.
+        if len(value) <= _WIDTHS[0] and value.isascii():
+            matches = len(terms.intersection(_WORDS.findall(value.casefold())))
+        else:
+            matches = len(terms.intersection(m[0].casefold() for m in _WORDS.finditer(value)))
         if matches > best:
             best = matches
             winner = line

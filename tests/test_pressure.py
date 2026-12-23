@@ -46,10 +46,10 @@ def test_pressure_record_is_complete_and_versioned():
     from pathlib import Path
 
     from research import pressure as p
-    from research.measure import fingerprint
+    from research.provenance import V3
 
     data = json.loads((p.ROOT / "evidence/local-pressure-v3.json").read_bytes())
-    assert data["libraries"] == {"v2": p.PLAN["base_library_sha256"], "v3": fingerprint()}
+    assert data["libraries"] == {"v2": p.PLAN["base_library_sha256"], "v3": V3}
     assert data["revisions"] == {"v2": p.PLAN["base"], "v3": p.REVISION}
     assert data["script_sha256"] == sha256(Path(p.__file__).read_bytes()).hexdigest()
     assert data["summary"] == p.summarize(data["runs"])

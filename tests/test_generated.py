@@ -16,7 +16,13 @@ def test_recorded_windows_and_objective_replays():
     from research.boundaries import main
 
     recorded = json.loads(Path("evidence/local-boundaries-v4.json").read_bytes())
-    assert json.loads(json.dumps(main())) == recorded
+    from research.measure import fingerprint
+    from research.provenance import V3
+
+    fresh = json.loads(json.dumps(main()))
+    assert fresh.pop("library") == fingerprint()
+    assert recorded.pop("library") == V3
+    assert fresh == recorded
     grid = [r for r in recorded["grid"] if "excluded" not in r]
     assert len(grid) == 68
     for row in grid:
@@ -69,3 +75,13 @@ def test_internal_links_and_media_paths():
                 assert anchor in {
                     re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-") for h in headings
                 }, (doc, link)
+
+
+def test_integrity_inventory_covers_all_evidence_without_self_reference():
+    from research.provenance import DATA, inventory
+
+    recorded = json.loads((DATA / "integrity.json").read_bytes())
+    assert recorded["sha256"] == inventory()
+    assert set(recorded["sha256"]) >= {
+        f"evidence/{p.name}" for p in DATA.iterdir() if p.is_file() and p.name != "integrity.json"
+    }

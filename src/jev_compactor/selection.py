@@ -9,6 +9,7 @@ from hashlib import sha256
 from itertools import islice
 from typing import Any, Literal
 
+from .lexical import tfidf
 from .protocol import DEFAULT_INSTRUCTIONS, SCHEMA, Block, envelope
 from .tokens import MODE, count_tokens
 from .views import Candidate, EvidenceError, Group, Ranges, gaps, snapshot
@@ -270,7 +271,7 @@ async def compact(
     input_budget: int,
     *,
     measure: Measure = count_tokens,
-    scorer: Scorer | None = None,
+    scorer: Scorer | Literal["tfidf"] | None = None,
     excerpts: Excerpts = "anchors",
     instructions: str = DEFAULT_INSTRUCTIONS,
     tools: Mapping[str, object] | None = None,
@@ -278,9 +279,11 @@ async def compact(
     """Fit history, trusted controls, task and response schema in one input budget.
 
     Use a Transcript to amortize rendering. Default to newest-first selection.
-    Pass scorer=word_overlap for local lexical ranking or an async scorer of your own.
+    Use scorer="tfidf" for corpus-aware ranking, word_overlap or an async callback.
     For oversized tool text, excerpts="query" allows a fourth matching-line window.
     """
+    if scorer is not None and not callable(scorer) and scorer != "tfidf":
+        raise ValueError("scorer must be an async callback, 'tfidf' or None")
     if excerpts not in ("anchors", "query"):
         raise ValueError("excerpts must be anchors or query")
     if type(input_budget) is not int or input_budget < 0:
@@ -332,7 +335,11 @@ async def compact(
         if scorer is not None and eligible:
             candidates = (c for group in eligible for c in group.candidates())
             requested = candidate_count
-            scores, attempted = await _rank(task, candidates, scorer)
+            if isinstance(scorer, str):
+                scores = await tfidf(task, candidates)
+                attempted = requested
+            else:
+                scores, attempted = await _rank(task, candidates, scorer)
             if len(scores) == requested:
                 policy = "ranked"
                 weights = {

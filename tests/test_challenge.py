@@ -33,10 +33,10 @@ def test_challenge_grid_and_source_ranges_reconstruct_the_labels():
     from pathlib import Path
 
     from research.challenge import DATA, DESIGN, cells, comparisons, workload
-    from research.measure import fingerprint
+    from research.provenance import V3
 
     doc = json.loads((DATA / "local-quality-v3.json").read_bytes())
-    assert doc["library_sha256"] == fingerprint()
+    assert doc["library_sha256"] == V3
     for filename, expected in doc["sources"].items():
         source = (DATA if filename.endswith(".json") else Path("research")) / filename
         assert hashlib.sha256(source.read_bytes()).hexdigest() == expected

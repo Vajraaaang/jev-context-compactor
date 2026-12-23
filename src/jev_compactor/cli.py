@@ -35,7 +35,7 @@ async def request(data: bytes) -> dict[str, Any]:
     try:
         obj = load_object(data.decode("utf-8"))
         ranking = obj.pop("ranking", "recency")
-        if ranking not in ("recency", "overlap"):
+        if ranking not in ("recency", "overlap", "tfidf"):
             raise ValueError
         if obj.keys() - {"history", "task", "input_budget", "instructions", "tools", "excerpts"}:
             raise ValueError
@@ -46,7 +46,7 @@ async def request(data: bytes) -> dict[str, Any]:
             raise ValueError
         result = await compact(
             [Block(**item) for item in history],
-            scorer=overlap if ranking == "overlap" else None,
+            scorer="tfidf" if ranking == "tfidf" else overlap if ranking == "overlap" else None,
             **obj,
         )
         return {"ok": True, "result": result.to_dict()}
