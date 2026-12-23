@@ -1,4 +1,4 @@
-"""V10.1 local CPU study. Compare pinned request plans without ever resolving Jev scores."""
+"""V10.2 local CPU study. Compare pinned request plans without ever resolving Jev scores."""
 
 import hashlib
 import json
@@ -18,7 +18,7 @@ from statistics import median
 from .measure import percentile
 from .provenance import DATA, ROOT, digest, git, source_files
 
-PROTOCOL = DATA / "jev-planning-v10.1-plan.json"
+PROTOCOL = DATA / "jev-planning-v10.2-plan.json"
 SPEC = json.loads(PROTOCOL.read_bytes())
 VERSIONS = {**SPEC["versions"], "candidate": "8aa853bc9d5bbe970986868c2e2198c384381424"}
 SIZES = (8, 32, 96)
@@ -173,7 +173,8 @@ def summarize(runs, steps):
             if (
                 r["trace"] != fingerprint(steps)
                 or len(r["timings"]) != 96
-                or any(len(t) != 4 or min(t) <= 0 for t in r["timings"])
+                or any(len(t) != 4 or t[0] < 0 or min(t[1:]) <= 0 for t in r["timings"])
+                or sum(t[0] for t in r["timings"]) <= 0
             ):
                 raise ValueError("growth drift")
         else:
@@ -202,6 +203,7 @@ def summarize(runs, steps):
             cold_ms=round(median(r["cold"] for r in group) / 1e6, 4),
         )
         if key[1] is None:
+            row["subtick_appends"] = [sum(t[0] == 0 for t in r["timings"]) for r in group]
             row["totals_ms"] = [
                 [round(sum(col) / 1e6, 4) for col in zip(*r["timings"], strict=True)] for r in group
             ]
