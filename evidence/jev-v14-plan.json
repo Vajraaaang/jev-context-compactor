@@ -1,0 +1,12 @@
+{
+  "id":"jev-contract-v14",
+  "base":"0ae5bdedea85731413912a5f91b90dd91c2b5329",
+  "purpose":"Diagnose the published Score response interface with an entirely new synthetic task. V8 is closed, all its outcomes stay missing and the entire unresolved maximum remains withheld. No replay or resubmission of any V8 body.",
+  "population":"One synthetic weather-station inspection task with eight distinct prose records and one ordinary Jev Score question per record. Single default eight-question batch over product views. No user data or public benchmarks. No reader, grade or quality claim.",
+  "arms":"One live HTTP response. Apply both the unchanged product validator and independent structural and numerical diagnostics to those same bytes before disposal. Do not generate a selection on failed validation.",
+  "hypothesis":"Null: the frozen validator accepts this independent response. Alternative: the independent diagnostic identifies a response-contract deviation. This cannot determine why the first V8 reply failed.",
+  "metrics":"Accepted or refused, precise validation stage, expected model and field agreement flags, normalized key presence, usage validity, question count, finite in-range numerical scores, confidence, probability vectors, sum and expected-level residuals where available. Record transport timing for every initiated attempt, no text or raw reply. No pooling across questions, no interval or performance inference for one request.",
+  "limits":"One new allowlisted request maximum, one trial, 8 questions, zero retries, single outstanding, 60 seconds attempt, 120 seconds study, USD 0.003 hard cap including unknown liability. Global grant accounting unchanged. Prepay worst-case reservation. HTTPS global endpoint only, Jev 1.16.0. Never count absent data as free. Preserve the old reservation permanently, even across restarts. No network in tests, replay or product entry points.",
+  "stopping":"Stop at the first response or failure. Record usage independently of answer validity only for a bound, complete HTTP 200 with exact model and strict valid token counts. Never dispatch an invalid selection. Suspend new work on any ambiguous transport, usage, account or journal failure. A later experiment requires its own separate protocol and body hashes.",
+  "decision":"If the new response fails identify the specific mismatch before any subsequent scored study. If it passes, uncertainty about V8 remains and a separately versioned controlled reliability test is still needed. No tuning V8 or reopening other closed studies."
+}
