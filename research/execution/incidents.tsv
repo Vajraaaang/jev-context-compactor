@@ -1,0 +1,33 @@
+setting	symptom	current	earlier	traced	alternative
+badge	Why does the entrance refuse staff identification?	Reader antenna snapped at its mounting point.	A daily access file contained old values.	The afternoon shift arrived after closing.	The ticket stock ran out.
+tickets	Why were seats offered before the box office opened?	Launch window was set two hours early.	An incorrect seat number was imported.	The order index contains a duplicate row.	The kiosk motor stopped.
+binder	Why is a chapter missing from the second print run?	The source manifest pointed to a shorter file.	Delivery slots overlapped lunch.	No rolls of binding tape remain.	The order table used old prices.
+invitations	Why did the envelope line stop halfway through?	The hopper ran out of blank stationery.	A sorting motor lost power.	Feed roller seized during inspection.	The pickup was scheduled too late.
+stage	Why did the curtain freeze between scenes?	The winch motor has a fractured shaft.	A cue was assigned the wrong time.	The ushers were booked for different hours.	The guest log is out of date.
+photobooth	Why was the graduation album session cut short?	The next reservation started an hour early.	The camera sensor stopped responding.	The customer record lists a former address.	We ran out of paper.
+catalog	Why are purchases attributed to a different branch?	The location mapping stores a stale office code.	One station lost a cable.	Cartons were exhausted before packing ended.	The stock file doubled every entry.
+coffee	Why did the dispenser refuse another drink?	All portions of ground beans were used.	The controller overheated.	The pressure valve is physically jammed.	The opening slot expired.
+fountain	Why was the courtyard feature no longer flowing?	The pump impeller broke under load.	A timer used the wrong local zone.	The delivery window had already closed.	The database returned a stale tenant.
+classroom	Why was the tutorial empty when the instructor arrived?	Students were booked for the following day.	The roster had duplicate names.	A grade column was imported under the wrong key.	The presentation device broke.
+listings	Why did the marketplace advertise the wrong dimensions?	The product table swapped length and height.	The publishing slot overlapped maintenance.	We have no remaining packing material.	The camera lens cracked.
+signage	Why did the graphic shop stop producing banners?	There was no vinyl left in storage.	The cutter blade snapped.	The backlight failed electrically.	The session was set for tomorrow.
+sorting	Why did boxes remain stationary after startup?	A drive belt tore on the conveyor.	All transfer bins were occupied.	Two loading windows coincided.	The catalog had the wrong department.
+sewing	Why was nobody available to finish the uniforms?	The team rota ended before the fitting began.	The supply of thread was exhausted.	The order file is missing recent amendments.	The needle mount broke.
+itinerary	Why were travelers sent to the previous terminal?	The directory held an outdated departure location.	The arrival window changed at noon.	The stack of blank passes is empty.	The speaker unit failed.
+rehearsal	Why could the orchestra not distribute sheet music?	The supply of blank folders was exhausted.	The printer power supply burned out.	The microphone socket cracked.	The rehearsal started late.
+fabric	Why do recurring tears appear at the same edge?	A damaged metal guide snagged the material.	The adjustment session ran late.	The designer booked the wrong morning.	The order list had duplicate rows.
+rental	Why did both crews demand the same truck?	The two booking periods overlapped.	A brake pedal was physically damaged.	The depot list contains an obsolete assignment.	The depot ran out of locks.
+labels	Why does the package show an old customer name?	The address index was restored from last year.	The office opened an hour later.	All label rolls have been consumed.	The printer cable broke.
+magazine	Why was the final set of copies never assembled?	The shop ran out of staples.	The finishing press failed inspection.	The paper feed motor is damaged.	Duplicate entries inflated the subscriber list.
+soundboard	Why did the callers hear a constant buzz?	The amplifier socket has a broken ground pin.	The music cue started too early.	The performance now overlaps a sound check.	All replacement tickets were used.
+volunteers	Why were the welcome desks unattended?	The staff rotation starts after doors open.	The sign-in terminal was broken.	The attendee registry merged two accounts.	The staff badges ran out.
+archive	Why does the search tool return last month's draft?	The version index targets an obsolete revision.	The indexing window had ended.	The stock of slide sleeves was exhausted.	The network switch was damaged.
+merchandise	Why did the booth decline further gift wrapping?	There is no decorative paper left.	The counter display failed.	The drawer hinge snapped.	The handover time moved.
+conservatory	Why are the overhead blinds stuck shut?	The electric actuator stripped a gear.	The sunrise timer ran too late.	The tour slot conflicts with another group.	One account number is incorrect.
+copyroom	Why was access unavailable during the requested hour?	The building reservation ended at noon.	The latch mechanism broke.	The membership table contains an old expiry date.	The ink stock reached zero.
+shipment	Why did the driver head to an outdated location?	The order database still held a former address.	The loading slot was missed.	The warehouse has no shipping sleeves left.	The docking unit failed.
+uniforms	Why did the last group receive no team shirts?	Stock was exhausted at the first fitting.	The roster omitted one group.	The sewing machine shuttle fractured.	The fitting time was missed.
+elevator	Why was the upper floor unreachable from reception?	The lift controller lost a circuit board.	The operating window had closed.	An appointment was scheduled outside opening hours.	The visitor table had stale records.
+projection	Why was the hall empty for the screening?	The start time clashed with the closing ceremony.	The film transfer used an incorrect name.	The stock table lists a discontinued item.	The projection motor broke.
+depot	Why was an unavailable item offered at checkout?	The inventory snapshot was two days old.	The sales period ended early.	We depleted the supply of crate liners.	The hoist cable broke.
+cafe	Why was an order of pastries left unboxed?	The last cardboard carrier had been used.	The delivery timetable was wrong.	The oven fan bearing seized.	Two collections were booked together.
