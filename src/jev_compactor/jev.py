@@ -126,7 +126,7 @@ def _valid(value: object, maximum: int) -> bool:
     )
 
 
-def _score_matches(probabilities: list[float], score: float) -> bool:
+def _score_matches(probabilities: list[float], score: float, *, normalized: bool = False) -> bool:
     """Check the reported expectation without replacing Jev's score.
 
     A hundredth-rounded probability and score can each hide half a hundredth.
@@ -154,7 +154,20 @@ def _score_matches(probabilities: list[float], score: float) -> bool:
         return total
 
     target = 2 * round(score * 100)
-    return bound(range(4)) <= target + 1 and bound(range(3, -1, -1)) >= target - 1
+
+    def possible() -> bool:
+        return bound(range(4)) <= target + 1 and bound(range(3, -1, -1)) >= target - 1
+
+    if possible():
+        return True
+    # Only a unique, non-saturated largest cell can be identified as
+    # the normalization residual. All other cells keep their original bins.
+    peak = max(centers)
+    if not normalized or sum(centers) != 200 or peak == 200 or centers.count(peak) != 1:
+        return False
+    i = centers.index(peak)
+    lower[i], upper[i] = 0, 200
+    return possible()
 
 
 def validate(req: JevRequest, reply: JevReply) -> Receipt:
@@ -203,7 +216,7 @@ def validate(req: JevRequest, reply: JevReply) -> Receipt:
             not isinstance(p, dict)
             or p.keys() != legend.keys()
             or not all(_valid(x, 1) for x in p.values())
-            or not _score_matches([p[str(i)] for i in range(4)], a["score"])
+            or not _score_matches([p[str(i)] for i in range(4)], a["score"], normalized=True)
         ):
             raise JevError("invalid Jev probability distribution")
         scores.append(float(a["score"]))
