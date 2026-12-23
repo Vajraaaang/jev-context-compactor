@@ -204,7 +204,9 @@ def _alternatives(
         ):
             continue
         options: list[Group] = []
-        for page in pages(group, width):
+        reuse = not whole and ctx.measure is count_tokens
+        counts = group.page_counts.get(width, ()) if reuse else ()
+        for page in pages(group, width, counts=counts):
             if wire_limit is not None and not _fits_wire(page, wire_limit):
                 break
             if not whole and ctx.adding(ctx.minimum, page) > ctx.budget:
@@ -216,6 +218,9 @@ def _alternatives(
             options.append(page)
         else:
             if options:
+                if reuse and not counts:
+                    group.page_counts.clear()
+                    group.page_counts[width] = tuple(page.tokens for page in options)
                 return options
     return []
 

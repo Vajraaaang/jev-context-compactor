@@ -366,7 +366,7 @@ def test_repeated_preparation_avoids_known_impossible_page_counts(monkeypatch):
 
     monkeypatch.setattr(views, "count_tokens", record)
     assert jc.plan(t, "tag", 350).requests == first.requests
-    assert max(counted) < 1800
+    assert counted == []  # Both rejected widths and the last accepted layout are known.
     assert jc.plan(t, "tag", 800).requests == jc.plan(tuple(t), "tag", 800).requests
 
 
@@ -590,3 +590,37 @@ def test_late_reply_cannot_turn_a_timed_out_attempt_into_a_selection():
         assert session.usage.input_tokens == 100 and session.usage.unsettled == 0
 
     asyncio.run(run())
+
+
+def test_page_token_reuse_is_bounded_and_matches_fresh_plans(monkeypatch):
+    import jev_compactor.views as views
+
+    t = Transcript(
+        [
+            Block.call("c", "fetch", "{}"),
+            Block.result("r", "c", "item: 🌎 ☄ note\n" * 400),
+        ]
+    )
+    counted = []
+    original = views.count_tokens
+
+    def record(text):
+        counted.append(len(text))
+        return original(text)
+
+    monkeypatch.setattr(views, "count_tokens", record)
+    first = jc.plan(t, "task", 480)
+    assert counted and first.requests
+    counted.clear()
+    assert jc.plan(t, "task", 480).requests == first.requests
+    assert not counted
+    for cap in (910, 380, 480, 1800, 910, 480):
+        for task in ("other", "task", "雪雪"):
+            cached = jc.plan(t, task, cap)
+            fresh = jc.plan(tuple(t), task, cap, measure=lambda text: jc.count_tokens(text))
+            assert fresh.requests == cached.requests
+            assert len(views.snapshot(t)[0].page_counts) <= 1
+            a = cached.resolve(reply(r) for r in cached.requests)
+            b = fresh.resolve(reply(r) for r in fresh.requests)
+            assert a.stdin == b.stdin and a.audit == b.audit
+            a.verify(t, task)

@@ -57,6 +57,7 @@ def view(block: Block, *, ranges: Ranges | None = None, raw: bytes | None = None
 class Group:
     index: int
     views: tuple[View, ...]
+    _page_tokens: int | None = field(default=None, repr=False, compare=False)
 
     @property
     def id(self) -> str:
@@ -76,7 +77,12 @@ class Group:
 
     @cached_property
     def tokens(self) -> int:
-        return count_tokens(self.lines)
+        return count_tokens(self.lines) if self._page_tokens is None else self._page_tokens
+
+    @cached_property
+    def page_counts(self) -> dict[int, tuple[int, ...]]:
+        # Only the last complete layout. No page text, tasks or scores.
+        return {}
 
     @cached_property
     def rejected_cost(self) -> dict[tuple[str, int], int]:
@@ -84,7 +90,7 @@ class Group:
         return {}
 
 
-def pages(group: Group, width: int) -> Iterator[Group]:
+def pages(group: Group, width: int, *, counts: tuple[int, ...] = ()) -> Iterator[Group]:
     """Expose all result bytes without making a partial call. Advance siblings together."""
     if group.protection or group.views[0].block.role != "call":
         return
@@ -96,6 +102,7 @@ def pages(group: Group, width: int) -> Iterator[Group]:
     if not buffers:
         return
     cursors = dict.fromkeys(buffers, 0)
+    index = 0
     while True:
         parts = []
         more = False
@@ -117,7 +124,8 @@ def pages(group: Group, width: int) -> Iterator[Group]:
                 while raw[new] & 0xC0 == 0x80:
                     new += 1
                 cursors[key] = new
-        yield Group(group.index, tuple(parts))
+        yield Group(group.index, tuple(parts), counts[index] if counts else None)
+        index += 1
         if not more:
             return
 
