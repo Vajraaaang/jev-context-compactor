@@ -1,0 +1,71 @@
+import json
+from pathlib import Path
+
+import pytest
+
+
+def test_tables_fail_on_a_missing_or_duplicated_region():
+    from research.tables import section
+
+    for malformed in ("", "<!-- begin t -->", "<!-- begin t --><!-- end t -->" * 2):
+        with pytest.raises(ValueError):
+            section(malformed, "t", ["x"])
+
+
+def test_recorded_windows_and_objective_replays():
+    from research.boundaries import main
+
+    recorded = json.loads(Path("evidence/local-boundaries-v4.json").read_bytes())
+    assert json.loads(json.dumps(main())) == recorded
+    grid = [r for r in recorded["grid"] if "excluded" not in r]
+    assert len(grid) == 68
+    for row in grid:
+        assert sum(b - a for a, b in row["fixed"]) == sum(b - a for a, b in row["moved"])
+    for r in recorded["switches"]:
+        sequence = [s["selected"] for s in r["steps"]]
+        assert sequence == list("aba" if r["policy"] == "source" else "aaa")
+
+
+def test_generated_numeric_tables_are_in_sync():
+    from research.tables import generated
+
+    for path, text in generated().items():
+        assert path.read_text(encoding="utf-8") == text
+
+
+@pytest.mark.parametrize("file", ["README.md", "ARCHITECTURE.md", "research/ADOPTION.md"])
+def test_python_documentation_in_an_offline_process(file, tmp_path):
+    import re
+
+    from test_offline import run
+
+    text = Path(file).read_text(encoding="utf-8")
+    examples = re.findall(r"```python\n(.+?)\n```", text, re.S)
+    assert examples
+    for body in examples:
+        result = run(tmp_path, "-c", body).decode()
+        if result:
+            assert f"```text\n{result}```" in text
+
+
+def test_internal_links_and_media_paths():
+    import re
+    from urllib.parse import unquote
+
+    for doc in [
+        *Path(".").glob("*.md"),
+        *Path("examples").glob("*.md"),
+        *Path("research").glob("*.md"),
+    ]:
+        text = doc.read_text(encoding="utf-8")
+        for link in re.findall(r"\]\(([^)]+)\)", text) + re.findall(r'src(?:set)?="([^"]+)"', text):
+            if link.startswith("https://"):
+                continue
+            path, _, anchor = unquote(link).partition("#")
+            target = doc.parent / path if path else doc
+            assert target.exists(), (doc, link)
+            if anchor:
+                headings = re.findall(r"^#+ (.*)$", target.read_text(encoding="utf-8"), re.M)
+                assert anchor in {
+                    re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-") for h in headings
+                }, (doc, link)

@@ -1,17 +1,19 @@
 # Jev Context Compactor
 
-Keep the evidence a tool-using agent needs within a token budget. This async Python library selects verbatim source ranges, protects required context and keeps parallel calls with their results.
+A debugging agent can keep the log and still lose the line that explains the failure. This async Python library packs **verbatim evidence** into a token budget, keeps tool exchanges together and refuses to drop caller-protected context. Keep the source and select again when the objective changes.
+
+[Quickstart](#quickstart) · [Python](#python) · [Examples](examples/README.md) · [Architecture](ARCHITECTURE.md) · [Security](ARCHITECTURE.md#security-and-migration) · [Limitations](#limits)
+
+[Scorecard](BENCHMARKS.md) · [Performance](research/RESULTS.md#v3--repeated-selection-under-excerpt-pressure) · [Reproduce](#reproduce) · [Alternatives](research/FRONTIER.md) · [Public benchmarks](research/PUBLIC.md)
+
+**Start locally.** On 12 internal fixtures, recorded Jev scores kept every clue in 11 cases, recency in 4 and a later local lexical method in 11. The failures differed. In a [separate stress test](research/RESULTS.md), two sparse controls beat the local method. **No paid advantage, public benchmark result or improvement in agent decisions has been demonstrated.**
 
 <picture>
   <source media="(max-width: 700px)" srcset="evidence/history-mobile.svg">
   <img src="evidence/history.svg" width="100%" alt="The freezer code is in block 5 of 9. Under a 223-token cap, recency keeps block 9 and misses the code. Recorded Jev scores keep block 5.">
 </picture>
 
-**[Benchmark scorecard](BENCHMARKS.md)** · [Public benchmark assessment](research/PUBLIC.md) · [Python API](#python) · [CLI and JSONL](#cli-and-jsonl)
-
-On **12 internal fixtures**, recorded Jev scores preserved every labeled clue in 11 cases, versus 4 for recency. A later local word-matching method also reached 11, with a different failure. Independent public benchmarks and downstream task completion remain **unverified**.
-
-## Try it
+## Quickstart
 
 From a checkout with [uv](https://docs.astral.sh/uv/), run the local demo.
 
@@ -62,7 +64,7 @@ uv run --locked --no-dev python -m pilot.replay
 
 ## Python
 
-Use Python 3.11+ and `python -m pip install .` from the checkout, or use the environment created by uv.
+Use Python 3.11+ with `python -m pip install .` from the checkout, or use the environment created by uv. The basic call is `selected = await compact(history, task=current_task, input_budget=16_000)`. It uses recency and never calls a model. For query-aware lexical ranking, try this complete example.
 
 ```python
 import asyncio
@@ -79,8 +81,9 @@ async def main():
         ]
     )
     task = "Why is the clock an hour behind?"
-    selected = await compact(history, task, 260, scorer=word_overlap, excerpts="query")
-    selected.verify(history, task)
+    prefix = history.snapshot()
+    selected = await compact(prefix, task, 260, scorer=word_overlap, excerpts="query")
+    selected.verify(prefix, task, required_ranges=[("r1", 0, 20)])
     print(selected.ids, selected.before, selected.after)
 
 
@@ -91,7 +94,9 @@ asyncio.run(main())
 ('rule', 'c1', 'r1') 760 248
 ```
 
-Use a plain iterable of `Block` for one decision. For a long-running agent, keep one `Transcript` per conversation and append complete exchanges. Each decision takes a snapshot and recomputes relevance for the current task. Prepared transcripts reuse rendering and local counts. They keep the source in process memory. Use a single writer and rebuild from the originals if a protection flag changes.
+Use a plain iterable of `Block` for one decision. For a long-running agent, keep one `Transcript` per conversation and append complete exchanges. Each decision takes a snapshot and recomputes relevance for the current task. Prepared transcripts reuse rendering and local counts. They keep the source in process memory. Use a single writer on one event loop. To require a dependency for one decision, use `history.snapshot(required_ids=["r1"])`. The full exchange becomes mandatory. A later append cannot change that snapshot.
+
+A required range names an ID, start byte and exclusive end byte. If an expected record or span is missing, `EvidenceError` stops the handoff. Check the live request revision before acting. See [the concurrent handoff](examples/support.py) and [failure contract](ARCHITECTURE.md#concurrency-and-faults).
 
 Pass `selected.stdin` and `selected.schema` to the downstream adapter. Keep `selected.audit` local. It records IDs, reasons, scores, retained ranges, gaps and bytes without a successful score. `selected.blocks` returns a fresh decoded copy. See the [Codex input preview](examples/codex_stdin.py) for byte-level integration without inference.
 
@@ -99,7 +104,7 @@ Pass `selected.stdin` and `selected.schema` to the downstream adapter. Keep `sel
 
 - **Protect.** Pass trusted `instructions=` and `tools=` separately. Mark a record `pinned=True` or `unresolved=True` to keep its whole exchange. Incomplete tool batches, duplicate IDs and orphan results raise `ValueError`. An oversized mandatory input raises `BudgetError` with `required` and `budget` before scoring.
 - **Rank.** Full inputs bypass scoring when they fit. Otherwise the default is greedy recency. `word_overlap` is a small English lexical heuristic. A custom async `scorer(task, candidate)` returns a finite 0–3 score. It sees only the task and candidate JSON Lines. The highest sibling score ranks an exchange. Ties favor newer groups. The final payload stays chronological.
-- **Excerpt.** Only oversized optional tool results may be clipped. The default uses start, middle and end windows. `excerpts="query"` can add a fourth window around a matching line. It can narrow the other windows. All ranges are half-open UTF-8 byte offsets.
+- **Excerpt.** Only oversized optional tool results may be clipped. The default uses start, middle and end windows. `excerpts="query"` can add a fourth window around a matching line. On a line longer than 2,048 bytes the first matched word is the focus. The extra window can narrow the other windows. All ranges are half-open UTF-8 byte offsets.
 - **Recover.** Only a fully accounted `ScoringUnavailable` triggers whole-selection fallback to recency. All other exceptions propagate. No automatic retry is added.
 - **Measure.** The default counts ordinary `o200k_base` tokens in the complete UTF-8 stdin and response schema. A custom `measure: str -> int` counts each separately. Use the same measure, task, tools and instructions for verification.
 
@@ -110,7 +115,7 @@ echo '{"history":[{"id":"n1","text":"Port 8080"}],"task":"Which port?","input_bu
   .venv/bin/jev-compact compact
 ```
 
-Use `.venv/bin/jev-compact worker` for a stream. Each line is independent. The worker flushes one `{"ok":true,"result":...}` or `{"ok":false,"error":...}` reply and continues after bad input. Choose `ranking` of `recency` or `overlap`, and `excerpts` of `anchors` or `query`. Calls have `role="call"`, `name` and JSON object text. Results have `role="result"` and `call_id` referencing a call's unique ID.
+Use `.venv/bin/jev-compact worker` for a stream. Frames above 16 MiB return `request_too_large` and the worker drains that line. Each line is independent. The worker flushes one `{"ok":true,"result":...}` or `{"ok":false,"error":...}` reply and continues after bad input. Choose `ranking` of `recency` or `overlap`, and `excerpts` of `anchors` or `query`. Calls have `role="call"`, `name` and JSON object text. Results have `role="result"` and `call_id` referencing a call's unique ID.
 
 ## What changed when a clue was lost?
 
@@ -124,6 +129,8 @@ The original scorer never saw the decisive line. Searching locally before excerp
 <details>
 <summary>Original frozen comparison · 12 cases, 10 requiring scores</summary>
 
+<!-- begin recorded -->
+
 | Policy | All clues kept | Among 10 scored cases | Packed tokens |
 | --- | ---: | ---: | ---: |
 | Jev 1.16.0 (recorded) | 11/12 | 9/10 | 3,056 |
@@ -132,16 +139,35 @@ The original scorer never saw the decisive line. Searching locally before excerp
 | All scores tied | 4/12 | 2/10 | 2,902 |
 | Reversed overlap | 3/12 | 1/10 | 2,903 |
 
+<!-- end recorded -->
+
 Jev used **5.3% more packed tokens** than recency under the same caps. There were 66 distinct requests, no retries or fallbacks and **$0.000529662** of usage at published rates. See [frozen inputs](evidence/jev-freeze.json), [recorded scores](evidence/jev-scores.json) and [baseline records](evidence/offline.json).
 
 </details>
 
-## Architecture and limits
+## Limits
 
 `Blocks → complete exchanges → protected and optional views → ranking → packing → verified bytes`
 
 The package has no credential lookup, network client, persistent store or agent runtime. Scorers are injected. Treat candidate text as untrusted, protect JSONL output like the source, and never forward sensitive evidence to an unapproved scorer. The separate research collector is outside the wheel.
 
-The local selector cannot resolve contradictory claims, guarantee recall or observe hidden model context and provider caching. In a repeated-log [CPU test](BENCHMARKS.md#local-processing-cost), a prepared history cut median warm selection from 50.3 ms to 1.65 ms at 510,142 source tokens. Preparing it took 49.2 ms. This measures application work only.
+The selector cannot infer truth, resolve contradictory claims or guarantee sufficient evidence. In [48 new synthetic cases](research/RESULTS.md) at 480 tokens, local overlap plus query windows kept all required spans in 42 cases. BM25 and TF-IDF each kept 44. Their extra matches came from a single incidental word. Every feasible method retained all nine marked stale or malicious spans.
 
-[Development](AGENTS.md) · [MIT](LICENSE) · [Tokenizer notice](NOTICE) · [Geist font license](research/fonts/OFL.txt)
+In a [repeated-log CPU test](research/RESULTS.md#v3--repeated-selection-under-excerpt-pressure), median warm query selection fell from 48.889 to 30.066 ms across revisions at about 128k source tokens. Preparing the transcript took about 13 ms and the first selection with verification about 51 ms, plus tokenizer initialization. Stateless selection got slightly slower. There is no measurement of provider cache hits or end-to-end savings.
+
+## Reproduce
+
+After `uv sync --locked`, use the complete Git checkout. These checks run locally. [The original recording](BENCHMARKS.md#replay-the-jev-run) stays tied to its exact synthetic views and caps.
+
+```sh
+.venv/bin/python -m pilot.replay
+.venv/bin/python -m research.ablation | cmp evidence/local-quality-v2.json -
+.venv/bin/python -m research.challenge | cmp evidence/local-quality-v3.json -
+.venv/bin/python -m research.boundaries | cmp evidence/local-boundaries-v4.json -
+.venv/bin/python -m research.provenance
+.venv/bin/python -m research.tables --check
+.venv/bin/python -m research.plot --check
+.venv/bin/python -m pytest -q
+```
+
+[Development](AGENTS.md) · [Adoption and economics](research/ADOPTION.md) · [Next proposed study](research/NEXT.md) · [MIT](LICENSE) · [Tokenizer notice](NOTICE) · [Geist font license](research/fonts/OFL.txt)

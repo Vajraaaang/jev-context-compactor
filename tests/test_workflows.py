@@ -3,6 +3,7 @@
 import asyncio
 import importlib
 import json
+from pathlib import Path
 
 import pytest
 
@@ -11,6 +12,8 @@ import pytest
 def test_integration(module):
     example = importlib.import_module(f"examples.{module}")
     first = asyncio.run(example.run())
+    recorded = json.loads(Path("evidence/workflows-v3.json").read_bytes())
+    assert json.loads(json.dumps(first)) == recorded[module]
     assert first == asyncio.run(example.run())
     assert first["scenario"] == module and first["offline"]
     assert len(first["decisions"]) >= 2
@@ -43,4 +46,8 @@ def test_integration(module):
     else:
         views = first["decisions"]
         assert views[0]["policies"]["query"] == views[-1]["policies"]["query"]
+        assert "r1" in views[0]["policies"]["query"]["kept"]
+        assert "r1" in views[1]["policies"]["query"]["omitted"]
+        assert "r2" in views[1]["policies"]["query"]["kept"]
+        assert first["review"]["policies"]["query"]["status"] == "ready"
         assert len(first["source_hashes"]) >= 2

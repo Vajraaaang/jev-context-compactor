@@ -96,8 +96,9 @@ def test_performance_provenance_without_wall_time_assertions():
 
 def test_public_review_records_absence_of_execution():
     inventory = load("public-screen.json")["candidates"]
-    assert len(inventory) == len({r["name"] for r in inventory}) == 18
+    assert len(inventory) == len({r["name"] for r in inventory}) == 19
     assert {
+        "COMPINT / ConPact",
         "RULER",
         "InfiniteBench",
         "BFCL",

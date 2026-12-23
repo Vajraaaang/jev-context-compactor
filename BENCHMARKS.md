@@ -4,9 +4,11 @@
 
 | Evidence | Coverage | Supported conclusion |
 | --- | --- | --- |
-| [Independent public benchmarks](research/PUBLIC.md) | 18 candidates reviewed, **0 tasks executed** | No external accuracy, competitive ranking or commercial-readiness claim |
+| [Independent public benchmarks](research/PUBLIC.md) | 19 candidates reviewed, **0 tasks executed** | No external accuracy, competitive ranking or commercial-readiness claim |
 | [Recorded Jev, v1](#replay-the-jev-run) | 12 internal cases, 66 real scoring requests | 11/12 all clues retained vs 4/12 for recency and 10/12 for word overlap |
 | [Local alternatives, v2](#offline-v2) | Same 12 cases, 7 local policies, 6 budget settings | A lexical query window reached 11/12 at the original caps. Its failure differed from Jev's. |
+| [New stress tests, v3 and v4](research/RESULTS.md) | 48 paired cases, 68 valid window placements, six orderings | Sparse methods beat overlap by two cases at the primary cap. Moving the middle window hurt joint coverage. |
+| [Changing objectives](research/RESULTS.md#v3--repeated-selection-under-excerpt-pressure) | 1,800 timed decisions under a 512-token cap | Reusing rejected anchor costs improved warm selection. Stateless query selection regressed. |
 | [Application performance](#local-processing-cost) | 3,600 timed selections and three 256-step growth traces | Reuse reduces local rendering and counting work on repeated tool logs |
 | [LOCA](#loca-feasibility) | Synthetic grader components only | Unqualified, no independent implementation clearance or scored rollouts |
 
@@ -19,13 +21,15 @@ The matrix compares **whole-case evidence retention**. Each column uses the same
 
 [Public benchmark selection, licensing and grading](research/PUBLIC.md) · [Machine-readable screening record](evidence/public-screen.json) · [Scoring and safety](#usage-and-safety)
 
-All internal measurements were made on 23 December 2026, on an Apple M3 Max, 14 logical CPUs, 36 GiB RAM, macOS 26.3.1 arm64, CPython 3.13.5. The only external model was `jev-1.16.0` for v1 scoring. No downstream executor, embeddings, summary model or judge ran. Task completion, response accuracy, cache effects and downstream execution time are unavailable. Measured inputs cover the local renderer and fixed output schema only.
+The original measurements on this page were made on 23 December 2026, on an Apple M3 Max, 14 logical CPUs, 36 GiB RAM, macOS 26.3.1 arm64, CPython 3.13.5. The only external model was `jev-1.16.0` for v1 scoring. No downstream executor, embeddings, summary model or judge ran. Task completion, response accuracy, cache effects and downstream execution time are unavailable. Measured inputs cover the local renderer and fixed output schema only.
 
 ## Offline v2
 
 This is an **exploratory follow-up on the original internal cases**. Independent validation remains open. The [plan](evidence/offline-v2-plan.json) was committed at `f48c0cd` before implementing the alternatives. Version 0.2.0 of the core is at `768a5ab`. The [v1 release](https://github.com/Vajraaaang/jev-context-compactor/tree/09e41c5d5d113c4a683f4ee6fb2b8e7c6c792ef3) remains separately reproducible. The frozen v1 candidate hashes, scores, budgets, labels and output bytes are unchanged.
 
 ### Does a local baseline match Jev?
+
+<!-- begin original -->
 
 | Method at the original caps | Cases with all clues | Labeled spans kept | Summed tokens | Reduction from full |
 | --- | ---: | ---: | ---: | ---: |
@@ -38,6 +42,8 @@ This is an **exploratory follow-up on the original internal cases**. Independent
 | Word overlap + query | 11/12 | 13/14 | 3,059 | 66.4% |
 | BM25 + query | 11/12 | 13/14 | 3,059 | 66.4% |
 | Jev, recorded v1 | 11/12 | 13/14 | 3,056 | 66.5% |
+
+<!-- end original -->
 
 The full transcript exceeded the original cap in 11 cases. Full retention there is an upper reference only. There were **504 local case/configuration selections**, no missing outputs and no observed loss of a protected block or broken exchange. Changing view and ranker together is a policy comparison. It cannot isolate the effect of ranking. Replaying the twelve fixed Jev selections adds no new provider observations.
 
@@ -57,6 +63,8 @@ The full transcript exceeded the original cap in 11 cases. Full retention there 
 
 The left panel varies the share of optional input above each mandatory floor. “Lexical” represents two methods with coincident all-clue counts, word overlap and BM25. “Recent + query” applies the same fourth-window option to recency. At 100% all methods reproduce the full input. The right panel shows **all 42 measured local method/budget points**, including original caps, with coincident points drawn once. Jev was observed at one configuration and is excluded from the curves and frontier.
 
+<!-- begin curve -->
+
 | Share of optional input | Total cap | Suffix | Recency | Recency + query | Lexical | Lexical + query |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | 12.5% | 3,111 | 3 | 4 | 4 | 9 | 10 |
@@ -65,11 +73,15 @@ The left panel varies the share of optional input above each mandatory floor. �
 | 75% | 7,399 | 4 | 5 | 6 | 10 | 11 |
 | 100% | 9,115 | 12 | 12 | 12 | 12 | 12 |
 
+<!-- end curve -->
+
 Each cell counts cases retaining every clue out of 12. For a fraction `f`, cap = mandatory count + floor(`f` × optional count). Actual packed tokens can be lower. The original budgets sum to 3,294. The offline frontier minimizes actual total tokens and maximizes cases keeping every clue. The observed pairs (tokens, cases) are **(2,799, 3), (2,847, 4), (2,999, 9), (3,021, 10), (3,059, 11), (9,115, 12)**. This two-dimensional comparison ignores latency and memory. The points are discrete observations. No intermediate performance is inferred.
 
 ### Sensitivity to the chosen histories
 
 Eight source families group the three position variants, the two task switches and the two log variants. The remaining cases are singletons. At the original caps, resample eight entire families with replacement 10,000 times, seed 42. Within each draw compute the case-weighted difference in all-clue success. Use the nearest-rank 2.5th and 97.5th percentiles and omit degenerate intervals. Leave out each family once for the sensitivity range. These exploratory intervals describe this constructed suite. They have no population-level interpretation.
+
+<!-- begin sensitivity -->
 
 | Recorded Jev minus control | Wins / losses / ties | Difference (pp) | Leave one family out (pp) | Paired resampling (pp) |
 | --- | ---: | ---: | ---: | ---: |
@@ -79,11 +91,15 @@ Eight source families group the three position variants, the two task switches a
 | Word overlap + query | 1 / 1 / 10 | 0.0 | -9.1 to 10.0 | -21.4 to 27.3 |
 | BM25 + query | 1 / 1 / 10 | 0.0 | -9.1 to 10.0 | -21.4 to 27.3 |
 
+<!-- end sensitivity -->
+
 The apparent lead over lexical ranking disappears if the single adversarial family is omitted. The comparison with the local query window can change sign. A new study needs unseen data and a fixed independent grader. No external benchmark has been run to resolve that uncertainty.
 
 ## Local processing cost
 
 The [fixed-history profile](research/measure.py) compares the published v1 selector with v2 on a plain iterable and on a prepared `Transcript`. Each input repeats the original `log-center` exchange with new IDs. There are no new questions, model calls or quality labels. At each size a 4,096-token cap leaves a 2,182-token payload. Input digests, selected bytes and budgets matched across versions. This synthetic CPU load does not establish performance on production traffic.
+
+<!-- begin systems -->
 
 | Source tokens | Mode | Prepare ms | Select p50 / p95 / p99 ms | Verify p50 ms | Peak RSS MiB |
 | ---: | --- | ---: | ---: | ---: | ---: |
@@ -100,13 +116,15 @@ The [fixed-history profile](research/measure.py) compares the published v1 selec
 | 510,142 | v2 stateless | — | 50.275 / 51.310 / 52.963 | 50.023 | 139.3 |
 | 510,142 | v2 prepared | 49.217 | 1.648 / 1.708 / 1.745 | 1.388 | 111.2 |
 
+<!-- end systems -->
+
 Each row pools 100 timed decisions in each of three fresh processes after three warmups. Method order rotates. The table uses nearest-rank percentiles, the median one-time preparation cost and the largest process lifetime peak RSS. RSS includes Python, vocabulary loading and history. Input strings are reused. The tokenizer's median cold start was 114.3 ms across 36 processes, excluded from warm selection. Preparation stores rendered evidence and counts in memory. Reuse still traverses groups and hashes the source. The results apply to local recency only. Network and custom-scorer costs can dominate. The p99 is supported by only three observations in the upper 1% per row.
 
 **Growing history.** A [secondary profiling check](research/growth.py) appends one fresh call/result pair per step, switches objectives every 16 steps and alternates which implementation goes first. The source grows over 256 steps to 510,142 tokens. Both paths used exactly 557,440 cumulative input tokens, versus 65,576,320 summed full-history tokens. These are computed payloads with no downstream dispatch. Across three runs the median total time for append, selection and verification was **13.308 s stateless and 0.521 s prepared**. The three totals ranged from 13.213–13.327 s and 0.518–0.525 s. Every output and audit matched. This is an append-only history test. An agent retaining only its previous compacted artifact has a different memory contract.
 
 ### Reproduce the engineering checks
 
-Use the complete Git history so the local reference commit is available. After `uv sync --locked`, all commands below operate offline. Each performance invocation writes new observations to stdout. Hardware, allocator state and concurrent activity affect those measurements. CI verifies the stored measurements and hashes without enforcing machine-specific times.
+For new v2 **timings**, use a separate checkout of `974492b` with complete Git history so both the measured implementation and local reference commit are available. The current code can still reproduce the v2 quality record and figures. After `uv sync --locked`, all commands below operate offline. Each performance invocation writes new observations to stdout. Hardware, allocator state and concurrent activity affect those measurements. CI verifies the stored measurements and hashes without enforcing machine-specific times.
 
 ```sh
 .venv/bin/python -m research.ablation | cmp evidence/local-quality-v2.json -
@@ -188,10 +206,14 @@ After setup, these commands work offline from the repository root. `--case` show
 3. Ninety candidate positions reduced to 66 byte-distinct requests. The three position variants share nine scores, saving 18 repeated requests. The two log cases share six identical distractors. A different task or excerpt always has its own fingerprint. The 66 responses are observations from one pass. A replay repeats selection deterministically, without promising identical future provider outputs.
 4. The [sanitized recording](evidence/jev-scores.json) contains the model, manifest hash, rate, interruption status and one digest, score and token-count pair per request. It excludes credentials, headers, raw responses, transaction IDs, account details and the financial ledger. The release checks file integrity and reproduces the reported metrics. The digests bind the published files to this run's recorded values. They provide no independent provider attestation.
 
+<!-- begin digests -->
+
 | Artifact | SHA-256 |
 | --- | --- |
 | Frozen manifest | `f234b5cae97e2976a7e9f41bd85cfa1f8ceb46864b99ae832149018d28ba64dc` |
 | Sanitized scores | `a6e5168b173081ff7bc088358a0b839d55d8835a5a217c5d78320813a303d8f9` |
+
+<!-- end digests -->
 
 ### Usage and safety
 
@@ -252,13 +274,13 @@ A hit requires the entire labeled UTF-8 substring at its original source ID insi
 
 The renderer writes one UTF-8 header containing trusted instructions, format, tool definitions and output contract, then history lines, then the active task once. The response schema is a second byte sequence. Sum ordinary tokens of the two decoded sequences separately, without normalization. Use `tiktoken==0.14.0`, `o200k_base` and the offline rank data installed by `puretiktoken==0.2.1`. The [loader](src/jev_compactor/tokens.py) verifies the vocabulary digest locally. The schema SHA-256 is `4c5b455133be0e4962eafd455ad2f681f0f41903a7dcc7b206d2c1d23cb406ee`.
 
-Freeze one candidate per prose record or matching call/result pair. Protect whole groups first. For an optional exchange that cannot fit beside protected input, try equal beginning, centered and ending windows of 2,048 bytes each, halving through 8. Align inward to UTF-8 boundaries. Leave short siblings intact. Use the first fitting view, otherwise omit the group. Include labels and offsets in every fit check. A group ranked lower cannot shrink again to fill leftover space.
+Freeze one candidate per prose record or matching call/result pair. Protect whole groups first. For an optional exchange that cannot fit beside protected input, try equal beginning, centered and ending windows of 2,048 bytes each, halving through 8. Align inward to UTF-8 boundaries. Leave short siblings intact. Use the first fitting view, otherwise omit the group. Include excerpt field names and offsets in every fit check. Evaluation labels stay outside the input. A group ranked lower cannot shrink again to fill leftover space.
 
 Rank groups by maximum candidate score, newer position, then stable ID. Admit whole groups greedily and restore chronological order. For a fully accounted recoverable failure, abandon the ranking for the entire selection. Log partial coverage and use newest first. Unsafe or uncertain accounting stops the attempt. Reselect from the original transcript for changed objectives.
 
 ### Why use matched recency?
 
-A [Hermes comparison](https://github.com/NousResearch/hermes-agent/blob/main/evals/compaction/results/SCORECARD-2026-09-19-jev.md) found a tie with recency under a matched budget in its own setup. The [Pi extension](https://github.com/dpaluy/pi-jev-compact) prunes tool pairs. The distinction to test here is whether reranking both optional prose and tool evidence for the active task changes which decisive source ranges survive, with exactly the same excerpt and packing rules as recency.
+A [Hermes comparison](https://github.com/NousResearch/hermes-agent/blob/c1fd8fa5a7991c77351be28a0ae7a082ff191957/evals/compaction/results/SCORECARD-2026-09-19-jev.md) found a tie with recency under a matched budget in its own setup. The [Pi extension](https://github.com/dpaluy/pi-jev-compact) prunes tool pairs. The distinction to test here is whether reranking both optional prose and tool evidence for the active task changes which decisive source ranges survive, with exactly the same excerpt and packing rules as recency.
 
 </details>
 

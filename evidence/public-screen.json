@@ -254,6 +254,21 @@
       "data_revision": null,
       "data_license_signal": null,
       "paper": "https://www.microsoft.com/en-us/research/wp-content/uploads/2026/10/CompactionBench_preprint.pdf"
+    },
+    {
+      "name": "COMPINT / ConPact",
+      "candidate_configuration": "Side-constraint retention and forced-choice compliance, static release",
+      "assessment": "Supplemental only. Mixed rights and trace privacy require clearance. Reader and judge unavailable.",
+      "execution": "not run",
+      "assigned": 0,
+      "result": null,
+      "repository": "ZhiqiEliWang/compaction-integrity",
+      "revision": "e38e2987870111ed33784484a5efe0b4de07a2d0",
+      "code_license_signal": "MIT",
+      "data": "ZhiqiEliWang/conpact",
+      "data_revision": "9381c98d6fe131a7e622986389800502a9ad055b",
+      "data_license_signal": "mixed-source",
+      "paper": "https://arxiv.org/abs/2608.11242"
     }
   ]
 }
