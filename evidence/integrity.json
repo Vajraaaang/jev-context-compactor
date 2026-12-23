@@ -140,6 +140,7 @@
     "research/plot.py": "sha256:c9dbba19ba635eea5cfb4852f00660aedf1b4c3349aeba64de69097ae61fcba6",
     "research/pressure.py": "sha256:425e69638ad8558c1d8e38d5690fbec753e53153289366ed1a4379e59d5efa31",
     "research/provenance.py": "sha256:251b8b3318a9d737cb12ddd13ce0e365840e22c8e27115b3801ae19cfbf47c45",
+    "research/rank_cost.py": "sha256:7aaad07afec0f3ae63d637e5accfaedbf2f8b5a8ff53059db226c4db698b01db",
     "research/tables.py": "sha256:977e300b3c5aacef1c207ec60d962746a277955110a06ac4644a58464171883f",
     "src/jev_compactor/__init__.py": "sha256:9970726b4ffe140ff6250f7aadd1fc0d722e032aab0f33e45c174eaaae127e57",
     "src/jev_compactor/cli.py": "sha256:ba2f51eb7dce2f6b0a4719656821623c36aa3a9ca3566fe667ad7a6abb4c76a7",
