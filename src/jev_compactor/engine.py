@@ -8,6 +8,7 @@ from hashlib import sha256
 from typing import Literal
 
 from .jev import (
+    DEFAULT_REQUESTS,
     MAX_BYTES,
     MAX_QUESTIONS,
     JevError,
@@ -269,11 +270,14 @@ def plan(
     *,
     required_ranges: Iterable[Requirement] = (),
     batch_size: int | Literal["joint"] = 8,
+    max_requests: int = DEFAULT_REQUESTS,
     measure: Measure = count_tokens,
     instructions: str = DEFAULT_INSTRUCTIONS,
     tools: Mapping[str, object] | None = None,
 ) -> JevPlan:
     """Build the manifest before transport. Joint requires one shared state or fails."""
+    if type(max_requests) is not int or not 1 <= max_requests <= MAX_QUESTIONS:
+        raise ValueError("max_requests must be an integer from 1 through 256")
     if batch_size != "joint" and (type(batch_size) is not int or not 1 <= batch_size <= 8):
         raise ValueError("batch_size must be 1 through 8 or 'joint'")
     ctx = _prepare(history, task, input_budget, measure, instructions, tools)
@@ -317,7 +321,7 @@ def plan(
             raise JevLimitError("joint judgment exceeds the Jev request byte ceiling")
         requests: tuple[JevRequest, ...] = (shared,)
     else:
-        requests = batches(task, items, scope, batch_size)
+        requests = batches(task, items, scope, batch_size, max_requests)
     return JevPlan(requests, ctx, tuple(options), required)
 
 
@@ -330,6 +334,7 @@ async def compact(
     deadline: float | None = None,
     required_ranges: Iterable[Requirement] = (),
     batch_size: int | Literal["joint"] = 8,
+    max_requests: int = DEFAULT_REQUESTS,
     measure: Measure = count_tokens,
     instructions: str = DEFAULT_INSTRUCTIONS,
     tools: Mapping[str, object] | None = None,
@@ -351,6 +356,7 @@ async def compact(
         input_budget,
         required_ranges=required_ranges,
         batch_size=batch_size,
+        max_requests=max_requests,
         measure=measure,
         instructions=instructions,
         tools=tools,

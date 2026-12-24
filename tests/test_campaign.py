@@ -188,7 +188,6 @@ def test_inspector_replays_real_record_and_sends_nothing():
 
 def test_pressure_measurements_and_retention_rules_are_reproducible():
     from research.execution import compare_host, host_cost
-    from research.measure import fingerprint
 
     profile = json.loads((DATA / "jev-v32.1-profile.json").read_bytes())
     assert profile["summary"] == host_cost.summarize(profile["runs"])
@@ -196,7 +195,12 @@ def test_pressure_measurements_and_retention_rules_are_reproducible():
         p = json.loads((DATA / f"jev-v{version}-profile.json").read_bytes())
         assert p["comparison"] == compare_host.comparison(p["runs"], version)
         assert p["comparison"]["retain"] is kept
-        assert p["runs"][int(kept)]["library"] == fingerprint()
+        # The V33.1 winner is also the V34 control. It predates wider manifests.
+        assert (
+            p["runs"][int(kept)]["library"]
+            == p["versions"]["b5c6294fd4c78e3e8e57cd5ccaca8b8a7878db40"]["library"]
+            == "b2ac8108974fb1bbe434266e58b0a046ac7adced1fe642af784a5bed36253e44"
+        )
         with pytest.raises(Stop):
             compare_host.comparison(p["runs"][:-1], version)
     for v in ("32", "33"):

@@ -19,7 +19,8 @@ LEVELS = (
 )
 MAX_BYTES = 24_000
 MAX_QUESTIONS = 256
-MAX_REQUESTS = 64
+DEFAULT_REQUESTS = 64
+MAX_PENDING = 256
 
 
 class JevError(RuntimeError):
@@ -90,16 +91,31 @@ def build(task: str, evidence: list[tuple[str, bytes]], scope: bytes) -> JevRequ
 
 
 def batches(
-    task: str, items: list[tuple[str, bytes]], scope: bytes, size: int
+    task: str,
+    items: list[tuple[str, bytes]],
+    scope: bytes,
+    size: int,
+    max_requests: int = DEFAULT_REQUESTS,
 ) -> tuple[JevRequest, ...]:
     ready: list[JevRequest] = []
     start = 0
     while start < len(items):
-        if len(ready) == MAX_REQUESTS:
+        if len(ready) == max_requests:
             raise JevLimitError("too many Jev requests")
         # Serialize once on the common path. On overflow find the longest
         # admissible prefix using the actual escaped bytes, including the task.
-        stop = min(start + size, len(items))
+        # Every character costs at least one UTF-8 byte. Skip impossible
+        # prefixes before paying to serialize large repeated tool results.
+        stop = start
+        remaining = MAX_BYTES
+        end = min(start + size, len(items))
+        while stop < end:
+            remaining -= len(items[stop][0])
+            if remaining < 0:
+                break
+            stop += 1
+        if stop == start:
+            raise JevLimitError("one view exceeds the Jev request byte ceiling")
         request = build(task, items[start:stop], scope)
         if len(request.body) > MAX_BYTES:
             lo, hi = start, stop
@@ -262,7 +278,7 @@ class JevSession:
         cache_size: int = 64,
         concurrency: int = 4,
         timeout: float = 30,
-        request_limit: int = 64,
+        request_limit: int = DEFAULT_REQUESTS,
     ):
         if (
             not callable(send)
@@ -368,9 +384,11 @@ class JevSession:
         )
         if self._usage.requests + len(self._reserved) + missing > self._limit:
             raise JevLimitError("decision would exceed the remaining request limit")
+        if len(self._pending) + missing > MAX_PENDING:
+            raise JevLimitError("decision would exceed the pending request limit")
 
         # Snapshot hits and claim every physical attempt before the first await.
-        # At most 4 decisions x 64 flights. Only semaphore holders enter transport.
+        # A larger decision must still fit the same shared pending-task bound.
         self._active += 1
         self._loop = asyncio.get_running_loop()
         hits: dict[str, Receipt] = {}
