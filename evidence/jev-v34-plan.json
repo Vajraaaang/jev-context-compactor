@@ -1,0 +1,10 @@
+{
+  "id": "jev-call-bound-v34",
+  "base": "b5c6294fd4c78e3e8e57cd5ccaca8b8a7878db40",
+  "motivation": "The V33.1 call-only lower bound cut mandatory handoff time, but increased 96-exchange first planning time in 6/6 comparisons. Test one cheap prerequisite before exact tokenization.",
+  "intervention": "For o200k only, skip the extra call token count whenever remaining room exceeds four times the number of characters in fixed call lines. Each Unicode scalar has at most four UTF-8 bytes and each token consumes at least one byte. Do not change any page, budget, score or sorting rule. Preserve custom measures.",
+  "null": "The guard cannot deliver a useful cold improvement without offsetting regressions. Retain V33.1 if the measured benefit fails the gate. No further tuning on these trials.",
+  "design": "Repeat all V33.1 conditions with a new code pair, unchanged rig, six ordered process pairs, 3 rotations twice, all failures visible. V32.1 host worker, V10.2 manifests, V29 registered metadata, identical cold, warm, growth, peak RSS, pressure and first-use controls. Record times for both arms. No inference, public benchmark, credential, external submission or expenditure. 180 s maximum per process, stop on any unexpected failure or mismatch. Descriptive engineering repetitions only.",
+  "prior": "dbb3a999f8cad3d8f7e754eb2091145ea668b7113ee9655d16a706ce20e4a550",
+  "gate": "Require at least five of six pairs faster on cold planning and at least three percent reduction in median paired ratio. Require median paired ratios <=1.05 on initial and repeat pinned, warm, growth, first joint, first split and peak process RSS. Require all deterministic and saturation checks."
+}
