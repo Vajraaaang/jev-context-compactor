@@ -30,6 +30,8 @@ V14 = "jev-contract-v14"
 V14_MANIFEST = "d3d826dcb2bcb00a324ce9ec10c75502b7bd95ccbc25e1e67ea2659f87defdae"
 V15 = "jev-precision-v15"
 V15_MANIFEST = "04512afdc6cc8365502bcba1668d184d2d269a62c1cf094054ef27ef83cf37a8"
+V29 = "jev-transfer-v29"
+V30 = "jev-transfer-actions-v30"
 V23 = "jev-incidents-v23"
 V24 = "jev-compare-v24"
 V25 = "jev-routing-v25"
@@ -130,6 +132,22 @@ class Study:
                     4,
                     1200,
                 )
+            )
+        if self.name == V29:
+            check(
+                (self.manifest, self.cap, self.count, self.parallel, self.duration)
+                == (
+                    "21f9fe8fbec8526496fd38859d7c709ee33e9430f2ca6f249f8d4524f1a25f03",
+                    90_000_000,
+                    288,
+                    4,
+                    1200,
+                )
+            )
+        if self.name == V30:
+            check(
+                self.count <= 768
+                and (self.cap, self.parallel, self.duration) == (80_000_000, 4, 1200)
             )
         if self.name == "jev-joint-v28":
             check(
@@ -388,7 +406,7 @@ class Journal:
                 check(
                     HEX.fullmatch(body)
                     and HEX.fullmatch(digest)
-                    and integer(count, 1, 16 if spec.name == "jev-joint-v28" else 8)
+                    and integer(count, 1, 16 if spec.name in ("jev-joint-v28", V29) else 8)
                 )
                 check(body not in self._seen and integer(e["index"], 0, spec.count - 1))
                 check(len(rows) < spec.count and all(r["index"] != e["index"] for r in rows))
@@ -517,7 +535,7 @@ class Journal:
                             stats["diagnostic"]["model_match"]
                             and stats["diagnostic"]["usage_valid"]
                         )
-                    elif spec.name in (V21, V25):
+                    elif spec.name in (V21, V25, V30):
                         check(row["count"] == 1 and len(stats["answers"]) == 1)
                         verify_choice(stats["answers"][0])
                     else:
@@ -594,7 +612,7 @@ class Journal:
 
     @property
     def choice(self):
-        return self._active is not None and self._active.name in (V21, V25)
+        return self._active is not None and self._active.name in (V21, V25, V30)
 
     @property
     def routing(self):

@@ -176,3 +176,38 @@ def test_routing_choice_cannot_be_interchanged_with_permission_answers():
     with pytest.raises(JevError):
         choice.metrics(q, r, choice.ROUTES)
     assert choice.verify_choice([0, 0.9, 0.9, 0.1, 0, 0, 0], choice.ROUTES) == "hardware"
+
+
+def test_transfer_uses_measured_local_checks_and_two_inputs():
+    from research.execution import v29
+
+    for suite in v29.SUITES:
+        assert v29.artifact(suite, "review", True)
+        assert not v29.artifact(suite, "review", False)
+    for unit in v29.releases():
+        for i, arm, c, p in v29.layouts(unit):
+            selected = v29.lookup(p, unit.key)
+            selected.verify(c.history, c.task, required_ranges=c.required)
+            assert len(selected.ids) == 5
+            if i >= 0:
+                assert len(p.requests) == (1 if arm == "joint" else 2)
+                assert sum(r.count for r in p.requests) == 9
+    spec, reqs, _ = v29.prepare()
+    assert len(reqs) == spec.count == 288 and sum(r.count for r in reqs) == 1536
+
+
+def test_transfer_cannot_send_duplicates_or_alter_original_handoff():
+    from test_jev_product import reply
+
+    from research.execution import v29
+
+    used = set()
+
+    async def send(r):
+        assert r.digest not in used
+        used.add(r.digest)
+        await asyncio.sleep(0)
+        return reply(r)
+
+    notes = asyncio.run(v29.trace(0, next(v29.releases()), send))
+    assert len(notes) == len(used) == 9
