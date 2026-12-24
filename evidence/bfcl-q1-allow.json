@@ -1,0 +1,65 @@
+{
+  "acquire_sha256": "0fc29c2b8a206fc3af95fa62f9b357e952e8f9f939967e3f46fbb533ff757f24",
+  "assigned": 200,
+  "cost_nano": 0,
+  "disk_bytes": 1073741824,
+  "file": "BFCL_v4_multi_turn_long_context.json",
+  "id": "bfcl-static-q1",
+  "inbound_bytes": 268435456,
+  "license": "Apache-2.0",
+  "objects": {
+    "BFCL_v4_multi_turn_long_context.json": {
+      "mode": "100644",
+      "sha": "bc6584c32771f9f14168a2802e6b454e480ace4e",
+      "size": 392016
+    },
+    "gorilla_file_system.json": {
+      "mode": "100644",
+      "sha": "b9a6d2d314febe8ccf201887ef87cfe081ffbf4e",
+      "size": 13953
+    },
+    "math_api.json": {
+      "mode": "100644",
+      "sha": "52a911035a2b71390027e02af70c1abb904c71b3",
+      "size": 9158
+    },
+    "message_api.json": {
+      "mode": "100644",
+      "sha": "a178734ad47f269571c877e6e433b26171516024",
+      "size": 6027
+    },
+    "posting_api.json": {
+      "mode": "100644",
+      "sha": "2a8737a376640ba304c313d23d63049927f823eb",
+      "size": 10573
+    },
+    "ticket_api.json": {
+      "mode": "100644",
+      "sha": "f8281657b64c4b6410a8590cc82b9584bc39729f",
+      "size": 6648
+    },
+    "trading_bot.json": {
+      "mode": "100644",
+      "sha": "7dce37326156f65efc55df30db26064d68e8dc8c",
+      "size": 12608
+    },
+    "travel_booking.json": {
+      "mode": "100644",
+      "sha": "95008945fa5a9bc104a77647e4990d1e36ce7ec5",
+      "size": 16979
+    },
+    "vehicle_control.json": {
+      "mode": "100644",
+      "sha": "7139dfc3bf2646be8f71ac383760f28899b17f85",
+      "size": 17545
+    }
+  },
+  "passes": 1,
+  "public_card_revision": "61fc0608cfd831fcfbbaa676ebdfef0ed963eeda",
+  "revision": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+  "rss_bytes": 2147483648,
+  "seconds": 1800,
+  "source": "https://github.com/ShishirPatil/gorilla",
+  "terms": "Private local, static analysis of author-created multi-turn simulator inputs and eight public schema files only. No upstream execution, examples, reference actions, graders, rollouts, redistribution or model disclosure. Reject unexpected data. Preserve only counts, hashes, reasons and source identifiers.",
+  "workers": 1
+}
