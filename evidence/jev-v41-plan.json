@@ -1,0 +1,17 @@
+{
+  "id": "jev-packing-v41",
+  "base": "ca7551da1d2631d2fb2eab71d5ae85112642085d",
+  "type": "Retrospective engineering audit after V40. No new requests, authorization, objective, Jev score or reader outcome. All contrary evidence is retained.",
+  "hypothesis": "At a fixed byte history and cap, an exact knapsack over already observed Jev scores could save multiple complementary signals displaced by one long high-scoring item. The competing hypothesis is overpacking short irrelevant items and losing large decisive ones.",
+  "population": "All 96 primary V18 paged-log decisions, 128 V29 release updates in each of split and joint modes, 96 V37 linked decisions and eight V40 pressure cases including the two protected controls. Each complete record replayed once. These are dependent alternative layouts. Do not pool for a quality or generalization estimate. Histories containing missing, invalid or unavailable scored views are outside this finite predeclared population.",
+  "arms": "Original greedy first-fit versus exact maximum total displayed Jev score and exact total positive surplus above the legend's background level of one. One highest-scoring page per group as in production. Compare full UTF-8 payload plus schema and every required source range. No labels enter the decisions. Exact integer hundredths, maximize utility, then minimize total spent tokens, then prefer lexicographically earlier ranks under production order. No truncating protected content, new views, local relevance features or change to product.",
+  "outputs": "Per population and case retain coverage of required and marked adverse spans, total tokens, paired wins losses ties and hash, plus selection size and score records through the frozen references. For each loss distinguish unavailable best page, packing displacement and lack of capacity. Keep weighted utility separate from support. Compare dynamic-programming choices to independent exhaustive subset search up to 12 winners. Exact finite summaries only. No new task or reader accuracy.",
+  "gate": "No promotion. Only justify a fresh trial if either candidate corrects both unprotected V40 failures with no new misses or adverse exposures in any population, at most five percent aggregate retained-token increase within each population and no integrity failures. No tuning or choosing another exponent.",
+  "limits": "One pass under the network/process guard. At most 32 eligible groups, 2048 local tokens per DP budget, 120 seconds, zero external spending. Stop on mismatched packet hashes, requests, integrity, cost, bounds, prior versions or unexpected inputs. No new inference.",
+  "inputs": {
+    "jev-v18-measured.json": "24fa6c10779595a73f78c927e53d128aa29a1e1a89290110b05a6f9689db93a6",
+    "jev-v29-measured.json": "03474235118ae93db75764c4e6d86b5cb48d3a426e1e49f88356c59a46333519",
+    "independent-v37-measured.json": "4c68bc01139db3db032d6d95df7514596e60c0cf4f2cb38c2b0c976f78c1fb16",
+    "independent-v40-measured.json": "74e6b291da45be7beddfe634f79665bdb0fd164dfb35f7deaf4b2eab1a2b33a1"
+  }
+}
