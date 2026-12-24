@@ -13,7 +13,7 @@ from jev_compactor import JevError, JevReply
 from jev_compactor.jev import MODEL, validate
 from jev_compactor.protocol import load_object
 
-from .choice import OPTIONS, ROUTES
+from .choice import OPTIONS, PATCHES, ROUTES
 from .choice import metrics as choice_metrics
 from .diagnostic import inspect
 from .journal import Stop, binding, check, integer
@@ -249,7 +249,13 @@ class Sender:
                     result = dict(diagnostic=diagnostic, **load_object(payload.decode())["usage"])
                 elif self._journal.choice:
                     result = choice_metrics(
-                        req, reply, ROUTES if self._journal.routing else OPTIONS
+                        req,
+                        reply,
+                        ROUTES
+                        if self._journal.routing
+                        else PATCHES
+                        if self._journal.patch_reader
+                        else OPTIONS,
                     )
                 else:
                     result = metrics(req, reply)

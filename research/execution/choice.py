@@ -125,3 +125,12 @@ def metrics(req, reply, options=OPTIONS):
     ]
     verify_choice(values, options)
     return dict(**usage, answers=[values])
+
+
+PATCHES = {
+    "canonical_first": "NFC, preserve width distinctions. Keep smallest revision.",
+    "canonical_last": "NFC, preserve width distinctions. Keep greatest revision.",
+    "compatible_first": "NFKC, collapse width variants. Keep smallest revision.",
+    "compatible_last": "NFKC, collapse width variants. Keep greatest revision.",
+    "insufficient": "Missing or conflicting approved policies.",
+}

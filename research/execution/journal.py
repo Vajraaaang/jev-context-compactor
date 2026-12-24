@@ -51,7 +51,13 @@ V17_MANIFEST = "845cf5a5bf773d223e0bd8e0753ce30980a2da06f63bc9515ed31c064754f247
 V39 = "jev-companions-v39"
 V45 = "jev-bundles-v45"
 V46 = "jev-bundle-reader-v46"
-CHOICE_STUDIES = (V21, V25, V30, V38, V39, V46)
+V52 = "jev-catalog-v52"
+V53 = "jev-patch-reader-v53"
+V54 = "jev-paths-v54"
+V55 = "jev-path-reader-v55"
+V56 = "jev-stream-v56"
+AGENT_STUDIES = (V52, V53, V54, V55, V56)
+CHOICE_STUDIES = (V21, V25, V30, V38, V39, V46, V53, V55)
 MAX_LINE = 8192
 MAX_EVENTS = AMENDED_LIMIT * 7 + 128
 HEX = re.compile("[0-9a-f]{64}")
@@ -828,6 +834,10 @@ class Journal:
     @property
     def choice(self):
         return self._active is not None and self._active.name in CHOICE_STUDIES
+
+    @property
+    def patch_reader(self):
+        return self._active is not None and self._active.name == V53
 
     @property
     def routing(self):

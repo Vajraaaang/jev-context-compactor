@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import AsyncExitStack
 
 from .journal import (
+    AGENT_STUDIES,
     MAX_CHARGE,
     V8,
     V17,
@@ -23,6 +24,10 @@ from .journal import (
     V39,
     V45,
     V46,
+    V52,
+    V53,
+    V54,
+    V55,
     check,
 )
 from .transport import Sender, transport
@@ -38,6 +43,8 @@ async def collect(owner, spec, requests, execute, credential):
             or owner.studies.get(V8, {}).get("withheld") == MAX_CHARGE,
             "V8 unresolved without a sealed loss bound",
         )
+    if spec.name in AGENT_STUDIES:
+        check(owner.amended, "requires the amended grant")
     start = time.perf_counter_ns()
     async with asyncio.timeout(spec.duration), AsyncExitStack() as stack:
 
@@ -67,12 +74,22 @@ async def collect(owner, spec, requests, execute, credential):
             V39,
             V45,
             V46,
+            *AGENT_STUDIES,
             "jev-wide-v44",
             "jev-workflows-v40",
             "jev-lifecycle-v27",
             "jev-joint-v28",
         ):
-            parent = {V21: V20, V24: V23, V25: V24, V30: V29, V38: V37, V46: V45}.get(spec.name)
+            parent = {
+                V21: V20,
+                V24: V23,
+                V25: V24,
+                V30: V29,
+                V38: V37,
+                V46: V45,
+                V53: V52,
+                V55: V54,
+            }.get(spec.name)
             if parent:
                 check(owner.studies.get(parent, {}).get("complete"), "incomplete packet stage")
             writer = stack.enter_context(
