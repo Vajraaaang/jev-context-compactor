@@ -5,6 +5,7 @@ import sys
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from hashlib import sha256
+from typing import Literal
 
 from .jev import (
     MAX_BYTES,
@@ -263,14 +264,14 @@ def plan(
     input_budget: int,
     *,
     required_ranges: Iterable[Requirement] = (),
-    batch_size: int = 8,
+    batch_size: int | Literal["joint"] = 8,
     measure: Measure = count_tokens,
     instructions: str = DEFAULT_INSTRUCTIONS,
     tools: Mapping[str, object] | None = None,
 ) -> JevPlan:
-    """Build the full request manifest before starting any transport."""
-    if type(batch_size) is not int or not 1 <= batch_size <= 8:
-        raise ValueError("batch_size must be an integer from 1 through 8")
+    """Build the manifest before transport. Joint requires one shared state or fails."""
+    if batch_size != "joint" and (type(batch_size) is not int or not 1 <= batch_size <= 8):
+        raise ValueError("batch_size must be 1 through 8 or 'joint'")
     ctx = _prepare(history, task, input_budget, measure, instructions, tools)
     required = _validated(ctx.groups, required_ranges)
     options: list[Group] = []
@@ -303,7 +304,16 @@ def plan(
         i: sha256(dumps(i).encode() + b"\0" + ctx.groups[i].lines.encode()).digest()
         for i in {o.index for o in options}
     }
-    requests = batches(task, [(o.lines, parents[o.index]) for o in options], scope, batch_size)
+    items = [(o.lines, parents[o.index]) for o in options]
+    if batch_size == "joint":
+        if len(items) > 16:
+            raise JevLimitError("joint judgment requires at most 16 views")
+        shared = build(task, items, scope)
+        if len(shared.body) > MAX_BYTES:
+            raise JevLimitError("joint judgment exceeds the Jev request byte ceiling")
+        requests: tuple[JevRequest, ...] = (shared,)
+    else:
+        requests = batches(task, items, scope, batch_size)
     return JevPlan(requests, ctx, tuple(options), required)
 
 
@@ -315,7 +325,7 @@ async def compact(
     jev: JevSession | None = None,
     deadline: float | None = None,
     required_ranges: Iterable[Requirement] = (),
-    batch_size: int = 8,
+    batch_size: int | Literal["joint"] = 8,
     measure: Measure = count_tokens,
     instructions: str = DEFAULT_INSTRUCTIONS,
     tools: Mapping[str, object] | None = None,
