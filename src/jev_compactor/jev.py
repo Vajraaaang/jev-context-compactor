@@ -126,7 +126,9 @@ def _valid(value: object, maximum: int) -> bool:
     )
 
 
-def _score_matches(probabilities: list[float], score: float, *, normalized: bool = False) -> bool:
+def _score_matches(
+    probabilities: list[float], score: float, *, confidence: float | None = None
+) -> bool:
     """Check the reported expectation without replacing Jev's score.
 
     A hundredth-rounded probability and score can each hide half a hundredth.
@@ -160,14 +162,27 @@ def _score_matches(probabilities: list[float], score: float, *, normalized: bool
 
     if possible():
         return True
-    # Only a unique, non-saturated largest cell can be identified as
-    # the normalization residual. All other cells keep their original bins.
+    # The largest reported cell can absorb the rounding residual. Even
+    # when maxima tie we require *one* feasible location, and independent
+    # agreement with the documented confidence on displayed probabilities.
     peak = max(centers)
-    if not normalized or sum(centers) != 200 or peak == 200 or centers.count(peak) != 1:
+    if confidence is None or peak == 200 or sum(centers) != 200:
         return False
-    i = centers.index(peak)
-    lower[i], upper[i] = 0, 200
-    return possible()
+    compatible = 0
+    confidence_ok = False
+    for mode, value in enumerate(centers):
+        if value != peak:
+            continue
+        lo, hi = lower[mode], upper[mode]
+        lower[mode], upper[mode] = 0, 200
+        compatible += possible()
+        lower[mode], upper[mode] = lo, hi
+        # For four levels the mean absolute distance under a uniform
+        # distribution around its midpoint is exactly one.
+        distance = sum(n * abs(i - mode) for i, n in enumerate(centers))
+        expected = max(0, 200 - distance) / 200
+        confidence_ok |= abs(expected - confidence) <= 0.005 + 1e-12
+    return compatible == 1 and confidence_ok
 
 
 def validate(req: JevRequest, reply: JevReply) -> Receipt:
@@ -216,7 +231,9 @@ def validate(req: JevRequest, reply: JevReply) -> Receipt:
             not isinstance(p, dict)
             or p.keys() != legend.keys()
             or not all(_valid(x, 1) for x in p.values())
-            or not _score_matches([p[str(i)] for i in range(4)], a["score"], normalized=True)
+            or not _score_matches(
+                [p[str(i)] for i in range(4)], a["score"], confidence=a["confidence"]
+            )
         ):
             raise JevError("invalid Jev probability distribution")
         scores.append(float(a["score"]))

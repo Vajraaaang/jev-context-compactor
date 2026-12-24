@@ -80,15 +80,15 @@ def test_largest_cell_residual_never_rescores_the_rated_item():
     case = v16["attempts"][-1]["observation"]["diagnostic"]["cells"][0]
     p, s = case["probabilities"], case["score"]
     assert not _score_matches(p, s)
-    assert _score_matches(p, s, normalized=True)
+    assert _score_matches(p, s, confidence=case["confidence"])
     assert feasible(p, s, residual=True)
-    assert not _score_matches(p, s - 0.01, normalized=True)
-    assert not _score_matches([0.59, 0.195, 0.115, 0.10], s, normalized=True)
+    assert not _score_matches(p, s - 0.01, confidence=case["confidence"])
+    assert not _score_matches([0.59, 0.195, 0.115, 0.10], s, confidence=case["confidence"])
     for name in ("v14", "v15", "v17"):
         record = json.loads((DATA / f"jev-{name}-measured.json").read_bytes())
         for r in record["attempts"]:
             for c in r["result"]["diagnostic"]["cells"]:
-                assert _score_matches(c["probabilities"], c["score"], normalized=True)
+                assert _score_matches(c["probabilities"], c["score"], confidence=c["confidence"])
 
 
 def test_normalized_feasibility_is_bounded_by_exhaustive_extrema():
@@ -97,12 +97,10 @@ def test_normalized_feasibility_is_bounded_by_exhaustive_extrema():
     for v in product(range(11), repeat=4):
         if sum(v) != 10 or max(v) == 10:
             continue
-        if v.count(max(v)) > 1:
-            p = [n / 10 for n in v]
-            for x in range(301):
-                assert _score_matches(p, x / 100, normalized=True) == _score_matches(p, x / 100)
-            continue
-        cells = []
+        p = [n / 10 for n in v]
+        mode = v.index(max(v))
+        confidence = max(0, 1 - sum(x * abs(j - mode) for j, x in enumerate(p)))
+        candidates = []
         for i, peak in enumerate(v):
             if peak != max(v):
                 continue
@@ -110,13 +108,35 @@ def test_normalized_feasibility_is_bounded_by_exhaustive_extrema():
                 range(max(0, 20 * n - 1), min(200, 20 * n + 1) + 1) if j != i else (0,)
                 for j, n in enumerate(v)
             ]
+            cells = []
             for row in product(*choices):
                 mass = 200 - sum(row)
                 if 0 <= mass <= 200:
                     cells.append(sum(j * n for j, n in enumerate(row)) + i * mass)
-        p = [n / 10 for n in v]
-        center = sum(j * n for j, n in enumerate(v)) * 10
-        for score in range(max(0, center - 5), min(300, center + 5) + 1):
-            assert _score_matches(p, score / 100, normalized=True) == (
-                min(cells) <= 2 * score + 1 and max(cells) >= 2 * score - 1
+            candidates.append((min(cells), max(cells)))
+        for value in range(301):
+            possible = (
+                sum(lo <= 2 * value + 1 and hi >= 2 * value - 1 for lo, hi in candidates) == 1
             )
+            assert _score_matches(p, value / 100, confidence=confidence) == (
+                _score_matches(p, value / 100) or possible
+            )
+
+
+def test_all_retained_numeric_inputs_without_reopening_failed_studies():
+    from jev_compactor.jev import _score_matches
+    from research.execution.quantization import VERSIONS, numeric
+
+    count = 0
+    for v in VERSIONS:
+        record = json.loads((DATA / f"jev-v{v}-measured.json").read_bytes())
+        for row in record["attempts"]:
+            for value, confidence, *p in numeric(row):
+                count += 1
+                assert _score_matches(p, value, confidence=confidence)
+                if not _score_matches(p, value):
+                    # An inconsistent confidence cannot justify a wider range.
+                    assert not _score_matches(p, value, confidence=0.999)
+    assert count == 13250
+    assert not _score_matches([0.25] * 4, 1.53, confidence=0.0)
+    assert not _score_matches([1, 0, 0, 0], 0.03, confidence=1.0)
