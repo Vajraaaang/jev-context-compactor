@@ -1,0 +1,56 @@
+{
+  "acquisition": "ba34e0b05e08e7ec5bd3e593b3cccc03a7ce0ea90f89a89a3dac6d6affb15297",
+  "design": "Account for 35 assignments by a unique exact stem over histories and snapshots. Compare published SHA-256 and LFS IDs where both exist. Do not infer a content hash from a Git ID. Count repository clusters. Inspect setup, restore, model call, method injection and retry contract statically. Require trace and repository rights, separately accessible base metadata, snapshot and image integrity, reproducibility, no retry and endpoint readiness to clear. Stop progression if any missing. No opening archives, instance file, tests or trace payloads. No T2.",
+  "environment": {
+    "dependencies": {
+      "jsonschema": "4.26.0",
+      "puretiktoken": "0.2.1",
+      "tiktoken": "0.14.0"
+    },
+    "library": "b2ac8108974fb1bbe434266e58b0a046ac7adced1fe642af784a5bed36253e44",
+    "lock": "deb104d68aadbd9d182777396e4fe8569e404078c4a2248853f0333bf6832c45",
+    "machine": "arm64",
+    "python": "3.13.5",
+    "python_sha256": "8b48fff12a0ebe55376a88660c7fb3b9390c093759be2aff07129839bdece0d4",
+    "release": "25.3.0",
+    "system": "Darwin"
+  },
+  "id": "inventory-t1",
+  "isolation": "One deterministic read-only metadata pass. No assignment execution, network, write, fork, SDK, model, containers, grader, protected material or private data in worker. Isolated interpreter plus Darwin sandbox. Memory watchdog as in Q2. No replacement or second pass. Metadata and protocol inspection before seal for allowlisting and boundary review. Abort on unexpected content or limits. Unread items are missing. Aggregate only. Delete upstream copies.",
+  "resources": {
+    "disk_bytes": 2147483648,
+    "external_spend": 0,
+    "inbound_bytes": 1073741824,
+    "rss_bytes": 2147483648,
+    "wall_seconds": 3600,
+    "workers": 1
+  },
+  "runner": {
+    "parent.py": "a4aa282f7d9e857e54240f79e8b1fae830850948b1a806a63556d0866e8bec15",
+    "worker.py": "e5f63da44419dc0b5f2d751f99dba25bb4184ea4ae6965d51e82b4712ffd1409"
+  },
+  "sha256": {
+    "Dockerfile": "c9efd6c2fb0376fe85282e012df7114a66708522e4c05b87ae66d6ca8eb2fa1e",
+    "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "NOTICE.md": "d230f3934d303d631d2b3e97d0899af76dda12c168d9d8e94c2b23051696fede",
+    "README.md": "56f67073ee162083b1494e83bab2d591ad10b6e88bb8b1e75924e9022ab14e56",
+    "SHA256SUMS": "94a7c6975d773538ca7122313fa21015fdc13b82fadbc33afc9cfbd08bb620fc",
+    "cb_common.py": "714c354cc6c95b6691d0332bd4a30ab392156b1ca3ad5ed008676997e5bfe113",
+    "compose.yaml": "dad741d80ffb231b1692079df00bbfdbbba39188f38affb446d89d14817f3ee2",
+    "data-schemas.json": "bddd92b0f2a8f53ed2c6f27b4b09cea188b396a8a8f119e55b66f3414c49d44e",
+    "e1_runner.py": "6ea01364100795a99ee3fb3615e36111012b649b6dc4bd3a7ba0ec72d08a9740",
+    "environment-recipes.md": "6c1a959b66ee3d761300b49c76bc717cc0a457b2e0b6c87d972572ec86d09dcc",
+    "hf-e1_H3.json": "6fdc6def536b8402b342c8d1db880654671efdca4241f639dc4a742a6ef9eec2",
+    "hf-e1_d3snap.json": "46dff52cd3e3d61783b06584ea75f5f9200aa402e9eebaee56dfefa7a155f732",
+    "release.json": "82c5b45691e6841210e91a970a5b85e4ea03933c4aaf13aecb93ec2b785d1671",
+    "requirements.txt": "97858b8c4319f48f8bea2164f568cdbefb9dad2fc6925542c16a6a5a5f182e31"
+  },
+  "upstream": {
+    "cases": 35,
+    "data": "caijanfeng/compact-bench",
+    "data_revision": "ff20521e6a2293ba74317efb076f0c338ca5fb6b",
+    "repository": "cai-jianfeng/compact-bench",
+    "revision": "9dd9a3f5a91b2de5acdf56cee2fc0a4d16dcefc5"
+  },
+  "worker": "360358e81d3fd818443487c64d07c428ee033230ac17079c1ba04340a24a1d48"
+}

@@ -1,0 +1,58 @@
+{
+  "acquisition": "ba34e0b05e08e7ec5bd3e593b3cccc03a7ce0ea90f89a89a3dac6d6affb15297",
+  "design": "Boundary first. Verify public mixed release version, scorer, documented denominators, shard metadata and pinned replacement and budget contract. If the distribution cannot supply segregated input without protected answers, stop before any case. Require all 48, 240 cycle boundaries, verified count of 4546, complete tool pairing, tag removal, no history or cache across replacements, official rendered accounting, rights and safe disclosure before progression. No P2.",
+  "environment": {
+    "dependencies": {
+      "jsonschema": "4.26.0",
+      "puretiktoken": "0.2.1",
+      "tiktoken": "0.14.0"
+    },
+    "library": "b2ac8108974fb1bbe434266e58b0a046ac7adced1fe642af784a5bed36253e44",
+    "lock": "deb104d68aadbd9d182777396e4fe8569e404078c4a2248853f0333bf6832c45",
+    "machine": "arm64",
+    "python": "3.13.5",
+    "python_sha256": "8b48fff12a0ebe55376a88660c7fb3b9390c093759be2aff07129839bdece0d4",
+    "release": "25.3.0",
+    "system": "Darwin"
+  },
+  "id": "inventory-p1",
+  "isolation": "One deterministic read-only metadata pass. No assignment execution, network, write, fork, SDK, model, containers, grader, protected material or private data in worker. Isolated interpreter plus Darwin sandbox. Memory watchdog as in Q2. No replacement or second pass. Metadata and protocol inspection before seal for allowlisting and boundary review. Abort on unexpected content or limits. Unread items are missing. Aggregate only. Delete upstream copies.",
+  "resources": {
+    "disk_bytes": 1073741824,
+    "external_spend": 0,
+    "inbound_bytes": 536870912,
+    "rss_bytes": 2147483648,
+    "wall_seconds": 1800,
+    "workers": 1
+  },
+  "runner": {
+    "parent.py": "d2d23c540f84854c430e4b7403d4875ad00f0bdca5ca6971fc12659c6b77264f",
+    "worker.py": "6f2d10c25aa43ff22812fa5cd8ff5f9ef58b40029098d1c84a31c7d36896b226"
+  },
+  "sha256": {
+    "LICENSE": "f51b32af9d6ec801f08092517c157f983b5c533cc9e9979f0fca02cae44dd583",
+    "README.md": "231189a07c5bb7e1a405d9fd75ba6091ad10681278c0358234b7425970782f72",
+    "THIRD_PARTY_NOTICES.md": "e7b4ccb72350755c9b2c4d43c93544013f691a59e6d819d7c0415b487361be6e",
+    "_retry.py": "eee9657eea9feacc66c2410396d7daa85e06ee92ea1722d35e3d75f3c6e671cc",
+    "anthropic.py": "01f5ba5b9ec0d8541c2d222a3e5007f4b325349add2cdd0f79036a14cb5a1b43",
+    "artifact.py": "6518b7356d6e7f68942f29936790ae4442179cd389675c4564e57504d9df3306",
+    "config.py": "1534de8e66888c587f35d52da30cec2d497c9add42e28d90816145c70eaa0ccf",
+    "cycle.py": "588bdc741e7ec4f9cec8ba6fee1ffc8e18033009f094f7c4b8b9177625f215af",
+    "hf-data.json": "ba8fecf16c0f363cbdc3767394916f6838c22947a90c7bce3065f5f3283d14eb",
+    "methodology.md": "394d76e837b4b954ea5c765efd5f80d937d5bd1371cfbdae26cf85767f7c9dc0",
+    "privacy.md": "f249038035bc9880fc9edeeec6b3dbe0ad0705795a41080164bf74e2ffc9c1ef",
+    "pyproject.toml": "8171fcf8a38a8dba6d0402904cd1612e320acf9c00ed85f7d6439ba355074e85",
+    "rendering.py": "551f8acd762c52a60f93d47475eba04f5a6b8cd0a55ad7e923ae093cba11f8ce",
+    "request.py": "3ff9a2170c7f06fcadc3d24e2e2a9530d6d5f1fc938c939d49d8aca50f40aa8c",
+    "tokens.py": "68f92386058c893739e30e42e18859ae2d2942fe1eaeac2db158ad0dc8d94673",
+    "writing-a-compactor.md": "63134423739a89a31215f11ba7903d5e1bc11690ad42c95d932bb4ec30cf5a03"
+  },
+  "upstream": {
+    "cases": 48,
+    "data": "compactbench/compactbench",
+    "data_revision": "3789a8babeda0c870b602a2d22bea8871e55c12a",
+    "repository": "compactbench/compactbench",
+    "revision": "6ab2d5e818ab60863d53676f159491edee03687e"
+  },
+  "worker": "360358e81d3fd818443487c64d07c428ee033230ac17079c1ba04340a24a1d48"
+}
