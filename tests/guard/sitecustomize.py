@@ -21,9 +21,18 @@ def network(event, args):
     }
 
 
+def credential_access(event, args):
+    if event == "import":
+        return args[0].split(".")[0] in {"Security", "keyring", "keychain", "keyrings"}
+    # truststore loads the same system framework to resolve certificate functions.
+    if event in {"ctypes.dlsym", "ctypes.dlsym/handle"}:
+        return str(args[-1]).startswith(("SecKeychain", "SecItem"))
+    return False
+
+
 def guard(event, args):
     sdk = event == "import" and args[0].split(".")[0] in {"typesafe_sdk", "openai"}
-    if event in PROCESS or sdk or network(event, args):
+    if event in PROCESS or sdk or network(event, args) or credential_access(event, args):
         os._exit(91)
 
 

@@ -1,6 +1,10 @@
 # Measuring Jev under an explicit grant
 
-**Current checkpoint.** A [single amended grant](../evidence/grant-amendment-v2.json) supersedes the original physical ceiling only. See [the complete usage ledger reconstruction](AGENT-STUDIES.md#physical-usage) and [V54 stop](AGENT-STUDIES.md#the-stopped-design). No closed study may restart.
+**Historical checkpoint.** A [single amended grant](../evidence/grant-amendment-v2.json) superseded the original physical ceiling only. See [the complete usage reconstruction](AGENT-STUDIES.md#physical-usage) and [V54 stop](AGENT-STUDIES.md#the-stopped-design). No closed study may restart.
+
+**Current checkout.** The [collector](execution/owner.py) only simulates recorded cohorts. It binds the whole ordered request sequence, checks the journal without writing before allocating a pool, then repeats admission under lock before creating a start marker. The [transport](execution/transport.py) requires a fixed dummy value and an in-memory HTTP backend. The original supervisor is separate from the checkout. Replays use sanitized receipts. No remaining grant capacity or local access to a credential confers execution permission.
+
+On macOS, wrap offline commands with `/usr/bin/sandbox-exec -f research/offline.sb` in a clean environment with no secrets. The [profile](offline.sb) denies networking, Keychain services, the system credential tool and private account storage. Use the Python process guard for workers as well. An audit hook detects mistakes in trusted code. Arbitrary same-user native code requires an OS boundary. No Keychain lookup belongs in the library, examples, workers, CI or tests.
 
 The historical [V8 proposal](JEV-PILOT.md), [protocol](../evidence/jev-pilot-v8-plan.json) and [request allowlist](../evidence/jev-pilot-v8.json) remain frozen. The proposal records its status when written. A separate, subsequent authorization permitted its execution on 23 December 2026. The original fixture-only collection and LOCA remain closed. No account operation is available in the CLI, wheel, continuous integration or replay.
 

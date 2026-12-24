@@ -1,4 +1,4 @@
-"""Decompose existing physical calls and matched reader outcomes. No new inference."""
+"""Closed V63 retrospective. Its one-pass source is preserved at 1827413."""
 
 import heapq
 import itertools
@@ -15,6 +15,14 @@ from jev_compactor.tokens import _encoding
 from ..execution import agent, v52, v53, v56, v57, v58, v59
 from ..execution.analysis import latency, paired
 from ..execution.journal import check, sha
+from ..qualification import preflight
+
+
+def _retired(_operation):
+    def closed():
+        raise preflight.Rejected("V63 is closed. Inspect the frozen numeric record.")
+
+    return closed
 
 
 def inside(text):
@@ -213,6 +221,7 @@ def verification(d, h, p, out):
     )
 
 
+@_retired
 def catalog():
     raw = capture()
     meter = Bill()
@@ -293,6 +302,7 @@ def catalog():
     return dict(steps=steps, patch=counts, wire=bill, verification=verified)
 
 
+@_retired
 def switch():
     """Exact decomposition of elapsed time, then an explicitly conditional scheduling replay."""
     record = json.loads(agent.read(56, "measured"))
@@ -372,6 +382,7 @@ def switch():
     )
 
 
+@_retired
 def attribution():
     """Replay all original score outputs against exact recorded reader bodies only."""
     v57data = v57.metadata()
@@ -465,8 +476,9 @@ def attribution():
 
 
 def analyze():
+    preflight.claim(analyze)
     return dict(catalog=catalog(), switch=switch(), routes=attribution(), provider_requests=0)
 
 
 if __name__ == "__main__":
-    print(dumps(analyze()))
+    raise SystemExit("V63 is closed. Inspect evidence/jev-v63-analysis.json.")

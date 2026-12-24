@@ -1,4 +1,4 @@
-"""Opt-in host adapter. No credential lookup, retries, proxy support or import-time I/O."""
+"""Offline HTTP framing and fault simulation. No live route or credential source."""
 
 import asyncio
 import ssl
@@ -7,6 +7,7 @@ from importlib.metadata import version
 from typing import Final
 
 import certifi
+import httpcore2
 import httpx2
 
 from jev_compactor import JevError, JevReply
@@ -23,6 +24,14 @@ TARGET: Final = b"/v1/systemone"
 LIMIT = 128_000
 
 
+def check_dummy(value):
+    check(type(value) is bytes and value == b"test-only", "simulation requires a dummy credential")
+
+
+def _offline(pool):
+    check(isinstance(pool._pool._network_backend, httpcore2.AsyncMockBackend), "offline pool only")
+
+
 def transport(width, keep_alive):
     """Use a dedicated HTTP/1.1 pool. Never invoke a retry-capable high-level client."""
     check(integer(width, 1, 4) and type(keep_alive) is bool)
@@ -30,7 +39,7 @@ def transport(width, keep_alive):
     tls = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     tls.load_verify_locations(cafile=certifi.where())
     check(tls.check_hostname and tls.verify_mode == ssl.CERT_REQUIRED and not tls.keylog_filename)
-    return httpx2.AsyncHTTPTransport(
+    pool = httpx2.AsyncHTTPTransport(
         verify=tls,
         trust_env=False,
         proxy=None,
@@ -41,6 +50,9 @@ def transport(width, keep_alive):
             max_connections=width, max_keepalive_connections=width if keep_alive else 0
         ),
     )
+    # Keep the real HTTP/1.1 encoder for fault injection, never its network backend.
+    pool._pool._network_backend = httpcore2.AsyncMockBackend([])
+    return pool
 
 
 async def _read(response):
@@ -76,12 +88,8 @@ class Sender:
 
     def __init__(self, journal, pool, credential, *, width=1, timeout=60, writer=None):
         check(integer(width, 1, 4) and integer(timeout, 1, 60))
-        check(
-            type(credential) is bytes
-            and 0 < len(credential) <= 4096
-            and all(33 <= x <= 126 for x in credential),
-            "invalid credential",
-        )
+        check_dummy(credential)
+        _offline(pool)
         self._auth = b"Bearer " + credential
         self._journal = journal
         self._pool = pool
@@ -134,6 +142,7 @@ class Sender:
             "physical backpressure",
         )
         self._journal.validate_send(req)
+        _offline(self._pool)
         self._active += 1
         self.peak = max(self.peak, self._active)
         try:
@@ -229,6 +238,7 @@ class Sender:
         try:
             async with asyncio.timeout_at(deadline):
                 stage = "connection"
+                _offline(self._pool)
                 response = await self._pool.handle_async_request(outgoing)
                 try:
                     http = response.status_code

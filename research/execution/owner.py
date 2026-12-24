@@ -1,11 +1,13 @@
-"""Study lifetime. Only an independently authorized, isolated parent can supply the account."""
+"""Simulate closed protocols with an in-memory HTTP backend and a scratch journal."""
 
 import asyncio
+import json
 import resource
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import AsyncExitStack
+from dataclasses import asdict
 
 from .journal import (
     AGENT_STUDIES,
@@ -33,14 +35,48 @@ from .journal import (
     V59,
     check,
     preflight,
+    sha,
 )
-from .transport import Sender, transport
+from .transport import Sender, check_dummy, transport
+
+
+def _frozen_sequence(spec, bound):
+    """A valid request in the wrong cohort or position is still inadmissible."""
+    from ..provenance import DATA
+    from . import audit
+
+    if spec.name == V8:
+        raw = (DATA / "jev-pilot-v8.json").read_bytes()
+        check(sha(raw) == spec.manifest)
+        expected = [
+            (q["body"], q["digest"], q["questions"])
+            for row in json.loads(raw)["rows"]
+            for arm in ("grouped", "single")
+            for q in row.get(arm, ())
+        ]
+    else:
+        versions = (*audit.CAMPAIGNS, *audit.FOLLOW_UP, 52, 53, 56, 57, 58, 59)
+        version = next((v for v in versions if spec.name.endswith(f"-v{v}")), None)
+        check(version is not None and version not in audit.STOPPED, "no closed simulation fixture")
+        record = (
+            audit.measurement(version)
+            if version < 52
+            else json.loads((DATA / f"agent-v{version}-measured.json").read_bytes())
+        )
+        check(record["complete"] and record["definition"] == asdict(spec))
+        check(spec.manifest == audit.allowed(version))
+        rows = sorted(record["attempts"], key=lambda row: row["index"])
+        check([r["index"] for r in rows] == list(range(spec.count)))
+        expected = [(r["body"], r["digest"], r["count"]) for r in rows]
+    check(bound == expected, "request sequence differs from the frozen cohort")
 
 
 async def collect(owner, spec, requests, execute, credential, *, protocol_width=16):
-    """Execute a frozen study once and close the entire transport before finalization."""
-    requests, _ = preflight(spec, requests, protocol_width=protocol_width)
-    check(min(spec.count, spec.parallel) * MAX_CHARGE <= spec.cap, "first wave exposure")
+    """Exercise the historical protocol offline. Never receive a live credential."""
+    check_dummy(credential)
+    requests, bound = preflight(spec, requests, protocol_width=protocol_width)
+    _frozen_sequence(spec, bound)
+    owner.check_start(spec, requests, protocol_width=protocol_width, transport=True)
     if spec.name == V8:
         check(not owner.studies, "V8 must be first and fresh")
     else:
@@ -106,7 +142,7 @@ async def collect(owner, spec, requests, execute, credential, *, protocol_width=
             channels = {"default": await channel(spec.parallel, True, writer)}
         else:
             channels = {"default": await channel(spec.parallel, True)}
-        owner.start(spec, requests, protocol_width=protocol_width)
+        owner.start(spec, requests, protocol_width=protocol_width, transport=True)
         try:
             await execute(channels.get("default", channels))
             check(all(s.peak <= spec.parallel for s in channels.values()), "fan-out exceeded")

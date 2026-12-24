@@ -12,6 +12,8 @@ import platform
 import re
 import sys
 from collections.abc import Callable
+from contextvars import ContextVar
+from importlib import import_module
 from pathlib import Path
 from types import FunctionType
 from typing import TypeVar, cast
@@ -28,9 +30,14 @@ CLOSED = frozenset(
         "inventory-t1",
         "jev-paths-v54",
         "jev-path-reader-v55",
+        "v63-retrospective",
     )
 )
 T = TypeVar("T")
+# Copies of an execution context share the same single-use permit.
+_entry: ContextVar[list[tuple[Callable[..., object], bytes]] | None] = ContextVar(
+    "admitted_entry", default=None
+)
 
 
 class Rejected(RuntimeError):
@@ -74,6 +81,17 @@ def environment(worker: str, dependencies: tuple[str, ...] = ()) -> dict[str, ob
             lock=digest(_file(ROOT / "uv.lock")),
             worker=digest(_file(ROOT / worker)),
             preflight=digest(_file(Path(__file__).resolve())),
+            # Only trusted implementation files. Never walk an assignment directory.
+            support={
+                p.relative_to(ROOT).as_posix(): digest(_file(p))
+                for p in sorted(
+                    [
+                        ROOT / "tests/guard/sitecustomize.py",
+                        ROOT / "research/offline.sb",
+                        *(ROOT / "research/correction").glob("*.py"),
+                    ]
+                )
+            },
             dependencies=installed,
             vocabulary=digest(_file(vocab.absolute())),
             implementation=sys.implementation.name,
@@ -143,4 +161,43 @@ def run(
         or Path(entry.__code__.co_filename).resolve() != ROOT / worker
     ):
         raise Rejected("unexpected entry point")
-    return cast(Callable[[], T], entry)()
+    if _entry.get() is not None:
+        raise Rejected("nested study launch")
+    permit = [(entry, raw)]
+    token = _entry.set(permit)
+    try:
+        return cast(Callable[[], T], entry)()
+    finally:
+        permit.clear()
+        _entry.reset(token)
+
+
+def claim(entry: Callable[..., object]) -> dict[str, object]:
+    """First operation in a worker. No direct, nested or repeated invocation."""
+    current = _entry.get()
+    if not current or current[0][0] is not entry:
+        raise Rejected("worker requires an admitted launch")
+    return load_object(current.pop()[1].decode())
+
+
+def launch(
+    raw: bytes,
+    *,
+    seal: str,
+    study: str,
+    revision: str,
+    worker: str,
+    dependencies: tuple[str, ...] = (),
+) -> object:
+    """Check the independent pins before worker import, then recheck before entry."""
+    admit(raw, seal=seal, study=study, revision=revision, worker=worker, dependencies=dependencies)
+    module = import_module(worker.removesuffix(".py").replace("/", "."))
+    return run(
+        raw,
+        seal=seal,
+        study=study,
+        revision=revision,
+        worker=worker,
+        entry=module.analyze,
+        dependencies=dependencies,
+    )

@@ -3,12 +3,14 @@
 import sys
 from pathlib import Path
 
-from guard.sitecustomize import PROCESS, network
+from guard.sitecustomize import PROCESS, credential_access, network
 
 HERE = Path(__file__).resolve().parent
 
 
 def offline(event, args):
+    if credential_access(event, args):
+        raise AssertionError("credential access is outside the test boundary")
     if network(event, args):
         raise AssertionError(f"offline test attempted {event}")
     if event not in PROCESS:

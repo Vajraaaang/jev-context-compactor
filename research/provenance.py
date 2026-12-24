@@ -67,6 +67,7 @@ def inventory():
         *(ROOT / "research/fonts").glob("*"),
         ROOT / "uv.lock",
         ROOT / "pyproject.toml",
+        ROOT / "research/offline.sb",
         ROOT / "src/jev_compactor/py.typed",
         ROOT / ".github/workflows/ci.yml",
         ROOT / "LICENSE",

@@ -368,6 +368,7 @@ def validate_request(name, req, *, protocol_width=16):
         doc = load_object(req.body.decode("utf-8"))
     except (ValueError, TypeError, OverflowError, RecursionError):
         raise Stop("invalid request JSON") from None
+    check(dumps(doc).encode() == req.body, "noncanonical request bytes")
     check(
         set(doc) == {"model", "state", "questions"} and doc["model"] == MODEL, "model or envelope"
     )
@@ -886,17 +887,37 @@ class Journal:
         )
         self._clock = now
 
-    def start(self, spec: Study, requests, *, protocol_width=16):
+    def check_start(self, spec: Study, requests, *, protocol_width=16, transport=False):
+        """Check the complete batch without writing, reserving or opening a pool.
+
+        Ledger-only simulations may deliberately contend for the last reservation.
+        The collector must also be able to cover the entire initial wave.
+        """
         with self._lock:
             self._check()
-            check(not self.studies.get(spec.name) and self._active is None and not self.halted)
             started = time.time()
-            _, bound = preflight(spec, requests, protocol_width=protocol_width)
+            seq, bound = preflight(spec, requests, protocol_width=protocol_width)
+            # Materializing an iterable can take time or re-enter the journal.
             self._check()
-            check(started <= time.time() and time.time() + spec.duration < self.grant.deadline)
+            now = time.time()
+            check(spec.name not in self.studies and self._active is None and not self.halted)
+            check(not self._pending and self._events < MAX_EVENTS)
+            check(self._clock <= started <= now and now + spec.duration < self.grant.deadline)
+            check(spec.cap <= self.grant.cap, "study exceeds grant")
             check(spec.count <= self.remaining_attempts and len(self.studies) < 32)
             self._admission(additional=spec.count, duration=spec.duration)
             check(all(b[0] not in self._seen for b in bound), "duplicate physical body")
+            if transport:
+                first = min(spec.count, spec.parallel) * MAX_CHARGE
+                check(first <= spec.cap, "first wave exposure")
+                check(self.spent + self.liability + first <= self.grant.cap, "cumulative exposure")
+            return seq, bound
+
+    def start(self, spec: Study, requests, *, protocol_width=16, transport=False):
+        with self._lock:
+            _, bound = self.check_start(
+                spec, requests, protocol_width=protocol_width, transport=transport
+            )
             # A second independent indication that this study was started.
             # Even truncating both journals to a prior complete study must fail closed.
             fd = os.open(
@@ -909,7 +930,9 @@ class Journal:
             finally:
                 os.close(fd)
             os.fsync(self._dir)
-            self._stamps = self._identity()
+            stamps = self._identity()
+            check(stamps[1:] == self._stamps[1:], "journal changed during start")
+            self._stamps = stamps
             self._expires = time.monotonic() + spec.duration
             self._clock = time.time()
             self._write(dict(event="start", study=asdict(spec), start=int(self._clock)))

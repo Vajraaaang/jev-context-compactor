@@ -1,0 +1,16 @@
+;; Extra macOS boundary for local development, tests, workers and installed CLI.
+;; The isolated supervisor never runs under this development profile.
+(version 1)
+(allow default)
+(deny network*)
+(deny process-exec (literal "/usr/bin/security"))
+(deny file-read* file-write*
+      (regex #"^/Users/[^/]+/Library/Keychains(/|$)")
+      (regex #"^/Users/[^/]+/Library/Application Support/JevContextCompactor[^/]*(/|$)"))
+(deny mach-lookup
+      (global-name "com.apple.securityd")
+      (global-name "com.apple.securityd.xpc")
+      (global-name "com.apple.security.agent")
+      (global-name "com.apple.SecurityAgent")
+      (global-name "com.apple.secd")
+      (global-name "com.apple.secd.xpc"))
