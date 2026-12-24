@@ -1,0 +1,10 @@
+{
+  "id": "jev-final-runtime-v49",
+  "baseline": "8e3e35022231a9848e5b371460c77bff9340ffaf",
+  "candidate": "55cfd6cdc0fd53166972639901e1798d6c77de1b",
+  "source": "Exact V44 terminal A input, original 192 numeric responses only. Local replay. No quality observation, model, network or credential.",
+  "motivation": "Identify any host overhead introduced by cancellation and wire-type hardening. Separate from the measured live incremental timeline.",
+  "design": "Six alternating isolated process pairs on one arm64 host. Per process time tokenizer initialization, build V44 all at once, separate first source preparation, one verified plan and independent bytes. In 12 trials create a fresh 192-entry session. Use exact recorded responses, no simulated time or transport. Time the first 192 validated requests within that fresh session, independent verification, plan/receipt reconstruction and serialization of the audit, then the identical warm decision. Check every packet hash against the unmodified V44 prior, no second send, exact 1,341,724 local input and expected 21,181 selected tokens and required spans. Repeat for timing only. RSS before tracing and one extra traced local cold and warm pair. No extrapolation to cold network latency.",
+  "analysis": "Median process times, ranges, pooled median and nearest-rank p95 at 72 observations per release. Paired ratios on process medians. No p99 or significance inference. If median adverse change >20% in first or warm compaction or peak RSS, or >35% in either verification, examine before release. Never discard mandatory safety checks for speed.",
+  "limits": "180 seconds per process, 2 GiB high water, offline guard. Halt on first mismatch and preserve adverse results. Zero external expenditure. No new inference or API access."
+}
