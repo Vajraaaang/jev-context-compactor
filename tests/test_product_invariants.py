@@ -83,3 +83,56 @@ def test_group_packing_matches_independent_wire_recounts_under_pressure():
                 for i, j in d.retained:
                     raw[i:j].decode()
     assert {"jev", "full"} <= exercised
+
+
+def test_call_bound_never_constructs_impossible_pages_and_never_applies_to_custom_measure(
+    monkeypatch,
+):
+    from jev_compactor import engine
+    from jev_compactor.views import snapshot
+
+    history = Transcript(
+        [
+            Block.call("a", "fetch", '{"file":"long"}'),
+            Block.call("b", "inspect", "{}"),
+            Block.result("y", "b", "line 🚀\n" * 32),
+            Block.result("x", "a", "second result " * 85),
+        ]
+    )
+    (group,) = snapshot(history)
+    floor = plan(history, "explain", 10000).minimum
+    call_cost = count_tokens("".join(v.line for v in group.views[:2]))
+    original = engine.pages
+    visits = []
+
+    def counts(*args, **kwargs):
+        visits.append(args[1])
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(engine, "pages", counts)
+    for extra in (0, 1, call_cost - 1, call_cost):
+        cap = floor + extra
+        visits.clear()
+        early = plan(history, "explain", cap)
+        assert not visits and not early.requests
+        slow = plan(history, "explain", cap, measure=lambda s: count_tokens(s))
+        assert visits and slow.resolve().stdin == early.resolve().stdin
+    # A wider cap on the same object must be allowed to page and score.
+    assert plan(history, "explain", floor + 230).requests
+
+
+def test_jsonl_call_prefix_is_strictly_cheaper_than_every_page():
+    from jev_compactor.views import pages, snapshot
+
+    for token in PIECES:
+        data = json.dumps({"arg": token}, ensure_ascii=False)
+        for width in (8, 32, 128):
+            history = [
+                Block.call("c", "read", data),
+                Block.result("r", "c", token + ("雪🌏\n" * 32)),
+            ]
+            (group,) = snapshot(history)
+            assert group.call_tokens < group.tokens
+            for part in pages(group, width):
+                assert group.call_tokens == part.call_tokens < part.tokens
+                assert group.call_tokens + count_tokens(part.views[-1].line) == part.tokens

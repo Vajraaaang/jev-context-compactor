@@ -80,6 +80,11 @@ class Group:
         return count_tokens(self.lines) if self._page_tokens is None else self._page_tokens
 
     @cached_property
+    def call_tokens(self) -> int:
+        """Every page starts with the same complete JSONL call rows."""
+        return count_tokens("".join(v.line for v in self.views if v.block.role == "call"))
+
+    @cached_property
     def page_counts(self) -> dict[int, tuple[int, ...]]:
         # Only the last complete layout. No page text, tasks or scores.
         return {}

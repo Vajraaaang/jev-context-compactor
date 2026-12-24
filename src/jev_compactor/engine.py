@@ -196,6 +196,10 @@ def _alternatives(
         return [group]
     if group.views[0].block.role != "call":
         return []
+    # The default tokenizer cannot merge across our JSONL row boundaries.
+    # A valid page needs every call and at least one nonempty result row.
+    if not whole and ctx.measure is count_tokens and group.call_tokens >= ctx.budget - ctx.minimum:
+        return []
     for width in _WIDTHS:
         key = ("pages", width)
         if (
