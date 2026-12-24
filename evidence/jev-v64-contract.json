@@ -1,0 +1,18 @@
+{
+  "id": "v64-architecture",
+  "baseline": "278d23d1c6dc0ed313a847a124c1e60fef20debf",
+  "runtime_sha256": "df416cff88df2787213f83104bae8fab5ddc72c8a3b988c090c949ba5bd95fd4",
+  "scope": "offline-project",
+  "arms": ["A", "T", "W", "T+", "W+"],
+  "units": 12,
+  "seeds": {"projects": 6401, "graphs": 6402, "bootstrap": 6403, "streams": 6404, "wide": 6405},
+  "validation_states": ["pass", "fail", "edit", "regression", "corrected", "pending", "conflict", "parallel", "missing", "short"],
+  "graph_states": ["disjoint", "overlap", "transfer", "missing", "ambiguous", "cycle"],
+  "turns": ["initial", "append", "switch", "return"],
+  "score_probes": ["coherent", "competing", "tied"],
+  "history_replays": {"v40": 8, "v45": 14},
+  "systems_repeats": 5,
+  "bootstrap_draws": 10000,
+  "limits": {"workers": 1, "seconds": 1800, "peak_rss": 2147483648, "scratch_bytes": 536870912, "attempts": 0, "cost_nano": 0, "cap": 670, "wide_cap": 16384, "shards": 257, "batch": 8, "request_bytes": 24000, "plan_bytes": 8388608, "requests": 512, "cache_entries": 256, "start_spacing_ms": 160},
+  "gates": {"unsafe": 0, "validation_correct": 120, "workflow_losses": 0, "valid_route_losses": 0, "competing_gain_pp": 10, "score_ratio": 0.8, "switch_ratio": 0.8, "max_regression": 1.25, "rewrite_latency_ratio": 0.8, "rewrite_memory_ratio": 1.0}
+}
