@@ -306,3 +306,7 @@ if __name__ == "__main__":
     from .execution.proof import verify as verify_measurements
 
     verify_measurements()
+
+    from .execution.recheck import verify as verify_follow_up
+
+    verify_follow_up()

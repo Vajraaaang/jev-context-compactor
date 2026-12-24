@@ -10,6 +10,7 @@ from .records import measured_reply
 
 CAMPAIGNS = (8, 14, 15, 16, 17, 18, 19, 20, 21, 23, 27, 28, 29, 30)
 STOPPED = (8, 16, 23)
+FOLLOW_UP = (37, 38, 39, 40, 44, 45, 46)
 
 
 def measurement(version):
@@ -34,11 +35,20 @@ def check_one(version, record, identities):
     if record["complete"]:
         check(integer(record["elapsed_ns"], 1, spec["duration"] * 10**9))
         check(integer(record["peak_bytes"], 1, 2**63 - 1))
+    if version in FOLLOW_UP:
+        frozen = json.loads((DATA / f"jev-v{version}-manifest.json").read_bytes())
+        bindings = (
+            frozen["requests"] if "requests" in frozen else [r["request"] for r in frozen["rows"]]
+        )
+        check(
+            len(bindings) == spec["count"]
+            and all(bindings[r["index"]] == [r["body"], r["digest"], r["count"]] for r in rows)
+        )
     counts = Counter()
     for row in rows:
         check(HEX.fullmatch(row["body"]) and HEX.fullmatch(row["digest"]))
         check(row["body"] not in identities and row["started"] is True)
-        check(integer(row["count"], 1, 16 if version in (28, 29) else 8))
+        check(integer(row["count"], 1, 16 if version in (28, 29, 37, 45) else 8))
         identities.add(row["body"])
         counts["sent"] += 1
         counts["questions"] += row["count"]
@@ -61,7 +71,7 @@ def check_one(version, record, identities):
                     and d["usage_valid"]
                     and d["count"] == row["count"] == len(d["cells"])
                 )
-            elif version in (21, 30):
+            elif version in (21, 30, 38, 39, 46):
                 from .choice import verify_choice
 
                 check(row["count"] == len(data["answers"]) == 1)
@@ -111,11 +121,22 @@ def check_one(version, record, identities):
     )
 
 
-def summary():
+def summary(*, cumulative=False):
     existing = {p.name for p in DATA.glob("jev-v*-measured.json")}
     check(existing == {f"jev-v{k}-measured.json" for k in CAMPAIGNS}, "unregistered measurement")
+    ids = CAMPAIGNS
+    scope = "V8 through V30 physical calls under one authorization, excluding V1. Null means no verified usage."
+    if cumulative:
+        check(
+            {p.name for p in DATA.glob("independent-v*-measured.json")}
+            == {f"independent-v{k}-measured.json" for k in FOLLOW_UP}
+        )
+        ids += FOLLOW_UP
+        scope = (
+            "Cumulative V8 through V46 under one grant, excluding V1. The first V8 cost is unknown."
+        )
     identities = set()
-    studies = {str(n): check_one(n, measurement(n), identities) for n in CAMPAIGNS}
+    studies = {str(n): check_one(n, measurement(n), identities) for n in ids}
     keys = (
         "sent",
         "settled",
@@ -137,9 +158,9 @@ def summary():
     exposure = totals["usage_nano"] + totals["held_nano"]
     check(totals["usage_nano"] == totals["input_tokens"] * RATE)
     check(totals["held_nano"] == totals["unsettled"] * MAX_CHARGE)
-    return dict(
+    out = dict(
         model="jev-1.16.0",
-        scope="V8 through V30 physical calls under one authorization, excluding V1. Null means no verified usage.",
+        scope=scope,
         rate_nano=RATE,
         authorization=dict(
             limit_nano=HARD,
@@ -154,6 +175,26 @@ def summary():
         totals=totals,
     )
 
+    if cumulative:
+        out["new_totals"] = {k: sum(studies[str(n)][k] for n in FOLLOW_UP) for k in keys}
+        old = json.loads((DATA / "jev-live-summary.json").read_bytes())
+        check(all(totals[k] == old["totals"][k] + out["new_totals"][k] for k in keys))
+        check(all(studies[n] == s for n, s in old["studies"].items()))
+    return out
+
 
 if __name__ == "__main__":
-    print(json.dumps(summary(), sort_keys=True, separators=(",", ":"), allow_nan=False))
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--cumulative", action="store_true", help="Include the independent follow-up studies."
+    )
+    print(
+        json.dumps(
+            summary(cumulative=parser.parse_args().cumulative),
+            sort_keys=True,
+            separators=(",", ":"),
+            allow_nan=False,
+        )
+    )
