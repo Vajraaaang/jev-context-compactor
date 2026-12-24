@@ -35,7 +35,7 @@ def check_one(version, record, identities):
     if record["complete"]:
         check(integer(record["elapsed_ns"], 1, spec["duration"] * 10**9))
         check(integer(record["peak_bytes"], 1, 2**63 - 1))
-    if version in FOLLOW_UP:
+    if version in FOLLOW_UP or version in (52, 53, 56, 57, 58, 59):
         frozen = json.loads((DATA / f"jev-v{version}-manifest.json").read_bytes())
         bindings = (
             frozen["requests"] if "requests" in frozen else [r["request"] for r in frozen["rows"]]
@@ -48,7 +48,7 @@ def check_one(version, record, identities):
     for row in rows:
         check(HEX.fullmatch(row["body"]) and HEX.fullmatch(row["digest"]))
         check(row["body"] not in identities and row["started"] is True)
-        check(integer(row["count"], 1, 16 if version in (28, 29, 37, 45) else 8))
+        check(integer(row["count"], 1, 16 if version in (28, 29, 37, 45, 57) else 8))
         identities.add(row["body"])
         counts["sent"] += 1
         counts["questions"] += row["count"]
@@ -71,7 +71,7 @@ def check_one(version, record, identities):
                     and d["usage_valid"]
                     and d["count"] == row["count"] == len(d["cells"])
                 )
-            elif version in (21, 30, 38, 39, 46):
+            elif version in (21, 30, 38, 39, 46, 53, 58, 59):
                 from .choice import verify_choice
 
                 check(row["count"] == len(data["answers"]) == 1)
