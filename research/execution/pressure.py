@@ -14,7 +14,6 @@ from jev_compactor.protocol import dumps
 from ..measure import fingerprint
 from ..provenance import DATA
 from . import scale
-from .compare_host import guarded, prepare
 from .journal import check, sha
 
 WIDE = dict(max_requests=512, max_plan_bytes=8 * 2**20)
@@ -130,6 +129,8 @@ def compare(pairs):
 
 
 def collect(candidate, dest):
+    from .compare_host import guarded, prepare
+
     dest.mkdir(parents=True, exist_ok=False)
     base = json.loads((DATA / "jev-v51-plan.json").read_bytes())["base"]
     with tempfile.TemporaryDirectory() as temp:
