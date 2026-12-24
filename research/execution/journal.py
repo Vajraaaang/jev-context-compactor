@@ -201,7 +201,7 @@ class Study:
 
 def binding(req):
     check(type(req) is JevRequest and type(req.body) is bytes and 0 < len(req.body) <= MAX_BYTES)
-    check(type(req.digest) is str and HEX.fullmatch(req.digest) and integer(req.count, 1, 8))
+    check(type(req.digest) is str and HEX.fullmatch(req.digest) and integer(req.count, 1, 16))
     return (sha(req.body), req.digest, req.count)
 
 
@@ -374,7 +374,11 @@ class Journal:
             if action == "reserve":
                 check(not self.halted and len(self._pending) < spec.parallel)
                 body, digest, count = e["binding"]
-                check(HEX.fullmatch(body) and HEX.fullmatch(digest) and integer(count, 1, 8))
+                check(
+                    HEX.fullmatch(body)
+                    and HEX.fullmatch(digest)
+                    and integer(count, 1, 16 if spec.name == "jev-joint-v28" else 8)
+                )
                 check(body not in self._seen and integer(e["index"], 0, spec.count - 1))
                 check(len(rows) < spec.count and all(r["index"] != e["index"] for r in rows))
                 check(

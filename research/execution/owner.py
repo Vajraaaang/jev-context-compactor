@@ -37,7 +37,7 @@ async def collect(owner, spec, requests, execute, credential):
                 ThreadPoolExecutor(max_workers=1, thread_name_prefix="durable")
             )
             channels = {"inline": await channel(4, True), "worker": await channel(4, True, writer)}
-        elif spec.name in (V20, V21, V23, V24, V25, "jev-lifecycle-v27"):
+        elif spec.name in (V20, V21, V23, V24, V25, "jev-lifecycle-v27", "jev-joint-v28"):
             parent = {V21: V20, V24: V23, V25: V24}.get(spec.name)
             if parent:
                 check(owner.studies.get(parent, {}).get("complete"), "incomplete packet stage")
