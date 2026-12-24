@@ -242,3 +242,102 @@ def test_eager_factory_does_not_allow_a_partial_reservation():
             loop.set_task_factory(old)
 
     asyncio.run(run())
+
+
+def test_repeated_disconnect_cannot_interrupt_a_sender_finalizer():
+    async def run():
+        start, cleaning, release = asyncio.Event(), asyncio.Event(), asyncio.Event()
+        completed = []
+
+        async def send(req):
+            try:
+                start.set()
+                await asyncio.Event().wait()
+            finally:
+                cleaning.set()
+                await release.wait()
+                completed.append(req.digest)
+
+        session = JevSession(send, concurrency=1)
+        async with asyncio.timeout(5):
+            task = asyncio.create_task(compact(notes(10), "review", 245, jev=session))
+            await start.wait()
+            task.cancel()
+            await cleaning.wait()
+            for _ in range(3):
+                task.cancel()
+                await asyncio.sleep(0)
+            release.set()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+        assert len(completed) == 1 and session.closed
+        assert session.usage.requests == session.usage.unsettled == 1
+        assert not session.usage.in_flight
+        assert asyncio.all_tasks() == {asyncio.current_task()}
+
+    asyncio.run(run())
+
+
+def test_task_admission_failure_closes_unstarted_coroutine_and_drains():
+    import inspect
+
+    async def run():
+        loop = asyncio.get_running_loop()
+        orig = loop.get_task_factory()
+        tasks = []
+
+        async def send(req):
+            pytest.fail("partial admission")
+
+        def rejecting_factory(loop, coro, **options):
+            tasks.append(coro)
+            if len(tasks) == 2:
+                raise MemoryError("injected refusal")
+            return asyncio.Task(coro, loop=loop, **options)
+
+        session = JevSession(send)
+        loop.set_task_factory(rejecting_factory)
+        try:
+            with pytest.raises(MemoryError, match="injected refusal"):
+                await compact(notes(10), "review", 245, jev=session)
+        finally:
+            loop.set_task_factory(orig)
+        assert len(tasks) == 2 and not session.usage.requests
+        assert all(inspect.getcoroutinestate(c) == inspect.CORO_CLOSED for c in tasks)
+        assert not session._reserved and not session._pending
+        assert asyncio.all_tasks() == {asyncio.current_task()}
+
+    asyncio.run(run())
+
+
+def test_cancellation_during_fault_cleanup_preserves_all_failures():
+    async def run():
+        entered, cleaning, release = asyncio.Event(), asyncio.Event(), asyncio.Event()
+
+        async def send(req):
+            if not entered.is_set():
+                entered.set()
+                try:
+                    await asyncio.Event().wait()
+                finally:
+                    cleaning.set()
+                    await release.wait()
+                    raise LookupError("cleanup fault")
+            raise ConnectionError("connection fault")
+
+        session = JevSession(send, concurrency=2)
+        async with asyncio.timeout(5):
+            task = asyncio.create_task(compact(notes(10), "review", 245, jev=session))
+            await cleaning.wait()
+            task.cancel()
+            await asyncio.sleep(0)
+            release.set()
+            with pytest.raises(asyncio.CancelledError) as cancelled:
+                await task
+        cause = cancelled.value.__cause__
+        assert isinstance(cause, BaseExceptionGroup)
+        assert {type(x) for x in cause.exceptions} == {ConnectionError, LookupError}
+        assert session.closed and session.usage.unsettled == 2
+        assert asyncio.all_tasks() == {asyncio.current_task()}
+
+    asyncio.run(run())

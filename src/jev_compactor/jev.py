@@ -387,7 +387,13 @@ class JevSession:
                     continue
                 flight = self._pending.get(key)
                 if flight is None:
-                    flight = _Flight(asyncio.create_task(self._send_one(req)))
+                    operation = self._send_one(req)
+                    try:
+                        task = asyncio.create_task(operation)
+                    except BaseException:
+                        operation.close()
+                        raise
+                    flight = _Flight(task)
                     self._reserved.add(key)
                     self._pending[key] = flight
                 else:
@@ -422,14 +428,26 @@ class JevSession:
                     flight.task.cancel()
                 drain.append(flight.task)
             if drain and failure is not None:
-                settled = await asyncio.gather(*drain, return_exceptions=True)
+                # We already cancelled every unowned send. A second disconnect
+                # must not cancel a sender again while it closes its resources.
+                cleanup = asyncio.gather(*drain, return_exceptions=True)
+                interrupted = None
+                while not cleanup.done():
+                    try:
+                        await asyncio.shield(cleanup)
+                    except asyncio.CancelledError as exc:
+                        interrupted = exc
                 others = [
                     err
-                    for err in settled
+                    for err in cleanup.result()
                     if isinstance(err, BaseException)
                     and err is not failure
                     and not isinstance(err, (asyncio.CancelledError, _Closed))
                 ]
+                if interrupted is not None and not isinstance(failure, asyncio.CancelledError):
+                    raise interrupted from BaseExceptionGroup(
+                        "Jev failure during cancellation", [failure, *others]
+                    )
                 if others:
                     if isinstance(failure, asyncio.CancelledError):
                         raise failure from BaseExceptionGroup("Jev cleanup failed", others)
