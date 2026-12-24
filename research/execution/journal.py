@@ -166,6 +166,17 @@ class Study:
                     1000,
                 )
             )
+        if self.name == "jev-workflows-v40":
+            check(
+                (self.manifest, self.count, self.cap, self.parallel, self.duration)
+                == (
+                    "1b0e22ff2e51265f43a0163e4d41308d389c14ccee010edc56a8cd300193d88f",
+                    52,
+                    50_000_000,
+                    4,
+                    1200,
+                )
+            )
         if self.name == V29:
             check(
                 (self.manifest, self.cap, self.count, self.parallel, self.duration)

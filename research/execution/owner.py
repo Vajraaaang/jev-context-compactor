@@ -48,6 +48,7 @@ async def collect(owner, spec, requests, execute, credential):
             V37,
             V38,
             V39,
+            "jev-workflows-v40",
             "jev-lifecycle-v27",
             "jev-joint-v28",
         ):
