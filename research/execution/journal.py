@@ -42,7 +42,9 @@ V21 = "jev-actions-v21"
 V17 = "jev-wire-v17"
 V17_MANIFEST = "845cf5a5bf773d223e0bd8e0753ce30980a2da06f63bc9515ed31c064754f247"
 V39 = "jev-companions-v39"
-CHOICE_STUDIES = (V21, V25, V30, V38, V39)
+V45 = "jev-bundles-v45"
+V46 = "jev-bundle-reader-v46"
+CHOICE_STUDIES = (V21, V25, V30, V38, V39, V46)
 MAX_LINE = 8192
 MAX_EVENTS = MAX_ATTEMPTS * 7 + 128
 HEX = re.compile("[0-9a-f]{64}")
@@ -187,6 +189,22 @@ class Study:
                     4,
                     1200,
                 )
+            )
+        if self.name == V45:
+            check(
+                (self.manifest, self.count, self.cap, self.parallel, self.duration)
+                == (
+                    "8987bcdd3af251985f142881d281e6b69a97b801cd0d411953f181775ba62342",
+                    28,
+                    30_000_000,
+                    4,
+                    600,
+                )
+            )
+        if self.name == V46:
+            check(
+                self.count <= 56
+                and (self.cap, self.parallel, self.duration) == (30_000_000, 4, 600)
             )
         if self.name == V29:
             check(
@@ -461,7 +479,9 @@ class Journal:
                 check(
                     HEX.fullmatch(body)
                     and HEX.fullmatch(digest)
-                    and integer(count, 1, 16 if spec.name in ("jev-joint-v28", V29, V37) else 8)
+                    and integer(
+                        count, 1, 16 if spec.name in ("jev-joint-v28", V29, V37, V45) else 8
+                    )
                 )
                 check(body not in self._seen and integer(e["index"], 0, spec.count - 1))
                 check(len(rows) < spec.count and all(r["index"] != e["index"] for r in rows))

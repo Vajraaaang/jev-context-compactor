@@ -106,3 +106,31 @@ def test_parallel_intervention_holds_the_other_observations_and_arms_fixed():
         for a, b in (("neutral", "stale"), ("neutral", "hostile"), ("stale", "missing")):
             changes = [i for i, (x, y) in enumerate(zip(case[a], case[b], strict=True)) if x != y]
             assert len(changes) == 1 and 5 <= changes[0] <= 7
+
+
+def test_every_bundle_is_complete_and_score_effect_is_bound_to_its_own_payload():
+    from jev_compactor import JevError
+    from research.execution import v45
+
+    spec, reqs, _ = v45.prepare()
+    assert spec.count == len(reqs) == 28
+    assert Counter(r.count for r in reqs) == {3: 14, 9: 14}
+    for world, _ in v45.situations():
+        c = world.case
+        p, requests = v45.variants(world)
+        grouped = requests["bundle"]
+        with pytest.raises(JevError):
+            v45.resolve(p, grouped, reply(requests["joint"]))
+        result = v45.resolve(p, grouped, reply(grouped))
+        result.verify(c.history, c.task)
+        assert len(result.ids) == 7 and set(result.ids) <= {b.id for b in c.history}
+        assert (
+            len(
+                {
+                    json.loads(b.text)["ticket"]
+                    for b in c.history
+                    if b.role == "call" and b.id in result.ids
+                }
+            )
+            == 1
+        )
