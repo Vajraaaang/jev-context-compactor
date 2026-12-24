@@ -1,5 +1,7 @@
 # Would a team buy this?
 
+**Latest recommendation.** [The coding use case](#agent-phase-economics) is cheaper with straightforward local retrieval. Grouped Jev merits narrower evaluation on implicit dependencies where a trusted graph exists but the starting ID is unknown.
+
 **Default recommendation.** Start with provider-native compaction when native state and tool replay matter. If the application owns the history, compare preserving required groups plus a recent suffix, observation masking and a lexical ranker. Consider this package for verifiable handoffs with source-byte provenance. There is no demonstrated commercial moat or validated demand.
 
 ## What is harder than a weekend implementation?
@@ -110,3 +112,13 @@ These are internal evaluation perspectives. No lab or buyer reviewed or endorsed
 | Technical buyer | An existing index can solve the problem for less. | The signed lookup tied joint at 30% of the estimated inference cost on V30. V38 improved decisions but cost 2.24 times as much per correct action as the join. A separate processor also increases disclosure and latency. Require improvement on an independently graded workflow after realistic integration costs. |
 
 The [independent retrieval protocol](NEXT.md) closed after a separate private local pass with no Jev arm. The [first BFCL qualification](BFCL-Q1.md) failed. Future work requires the [specific approvals](PORTFOLIO.md). A positive retrieval result still leaves end-to-end task success, latency under service load, security review, rights clearance and real customer economics unresolved.
+
+## Agent phase economics
+
+**The coding example favors a local implementation.** Across the four V53 branches, Jev cost $0.003079020 for the patch checkpoint versus BM25 at $0.000077070. Both yielded four passing branches. There is no observed avoided failure to pay for the extra $0.003001950. Adding the other objectives worsens the case. The earlier clue-recovery failures also demonstrate why selecting good evidence and verifying sufficient evidence are separate decisions.
+
+**A conditional break-even exists on the [ownership-transfer experiment](AGENT-STUDIES.md#reassigning-an-issue).** Against issue TF-IDF, grouped Jev spent $0.001990548 versus $0.000802200 over 32 logical decisions, with 31 versus 12 correct. The incremental $0.001188348 divided by 19 is $0.000062545 per additional correct answer. Equal per-assignment operations are assumed. An extra $0.01 of implementation and delay cost per batch would raise that threshold to about $0.000589 per additional correct decision. At the measured rates the cost-per-correct margin allows only $0.000081802 extra across all 32 decisions before parity with TF-IDF. No production margin has been demonstrated.
+
+Against full history the extra $0.000668724 bought three observed classifications, or $0.000222908 each. Full cost less per correct answer. When a trusted issue ID was already known it was possible to send the identical successful or refused packet at $0.000803796 total. The extra cost of finding the link has no demonstrated payoff in that situation. In the V56 switch, BM25 kept the required evidence on both terminal objectives without scorer traffic, compared with 514 total live requests and $0.073404996 for the complete paced Jev timeline. There is no reader or solved-task evidence on that trace.
+
+The comparison uses actual input receipts priced separately per policy. It cannot price unknown rework, deployment queues, storage, integration effort, additional disclosure review or the marginal loss of reader cache. Price only *realized* reductions in those costs. A credible buyer should require a larger, independently graded task continuation with fixed computation and metered reader caching. The leverage in this design is verified provenance and host-controlled vetoes. A private engineering team can copy syntax-aware retrieval or a direct join quickly. Correct tool lifetimes, stale authorization, cancellation accounting and audited source-to-delivery integrity are the harder maintenance burden. No paid demand is established.

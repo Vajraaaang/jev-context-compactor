@@ -1,5 +1,7 @@
 # Is a smaller packet worth the extra inference?
 
+This is the historical V37–V50 snapshot. See [the subsequent studies and amended totals](AGENT-STUDIES.md) and [the static qualification reports](QUALIFICATION.md).
+
 **Sometimes Jev found a connection a cheap lookup missed. The evidence still favors a limited technical evaluation over general adoption.** On 96 synthetic decisions a Jev reader got 95 right with Jev selection and 67 with a lexical join over signed records. The advantage came entirely from paraphrased requests. Jev cost 2.24 times as much per correct classification. On realistic workflow demonstrations, simple word overlap did better. The [independent public qualification](BFCL-Q1.md) failed before model evaluation.
 
 [Linked evidence](#linking-an-issue-to-two-authorities) · [Reader failures](#when-the-reader-sees-the-rule) · [Workflows](#transfer-to-running-code) · [Scale](#one-million-source-tokens) · [Grouping](#using-fewer-judgments) · [Paired uncertainty](#paired-effects) · [Physical charges](#physical-usage-and-claims) · [Reproduction](#reproduction)

@@ -43,7 +43,7 @@ jobs:
           .venv/bin/ruff format --check .
           .venv/bin/ruff check .
           .venv/bin/mypy
-          .venv/bin/mypy --strict examples/review_host.py
+          .venv/bin/mypy --strict examples/review_host.py examples/agent_window.py
           .venv/bin/python -m pytest -q
           .venv/bin/python -m research.provenance
           export PYTHONPATH="$PWD/tests/guard"
@@ -56,6 +56,7 @@ jobs:
           .venv/bin/python -m research.execution.inspect_case --json > "$RUNNER_TEMP/release.json"
           .venv/bin/python -m examples.large_history > "$RUNNER_TEMP/large-history.json"
           .venv/bin/python -m examples.orchestration | cmp evidence/jev-v48-replay.json -
+          .venv/bin/python -m examples.coding > "$RUNNER_TEMP/patch.json"
           .venv/bin/python -m research.plot --check
           .venv/bin/python -m research.tables --check
       - name: Verify a clean wheel install outside the checkout
@@ -79,6 +80,10 @@ jobs:
           "$RUNNER_TEMP/clean/bin/python" -m research.execution.audit | cmp evidence/jev-live-summary.json -
           "$RUNNER_TEMP/clean/bin/python" -m research.execution.audit --cumulative | cmp evidence/independent-usage.json -
           "$RUNNER_TEMP/clean/bin/python" -m research.qualification.audit
+          "$RUNNER_TEMP/clean/bin/python" -m research.qualification.recount
+          "$RUNNER_TEMP/clean/bin/python" -m research.execution.reconcile | cmp evidence/agent-usage.json -
+          "$RUNNER_TEMP/clean/bin/python" -m examples.handoffs | cmp evidence/jev-v62-handoffs.json -
+          "$RUNNER_TEMP/clean/bin/python" -m examples.coding | cmp "$RUNNER_TEMP/patch.json" -
           "$RUNNER_TEMP/clean/bin/python" -m examples.large_history | cmp "$RUNNER_TEMP/large-history.json" -
           "$RUNNER_TEMP/clean/bin/python" -m examples.orchestration | cmp evidence/jev-v48-replay.json -
           for workflow in debugging incident support researcher; do

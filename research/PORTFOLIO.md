@@ -1,5 +1,7 @@
 # Independent evidence still needed
 
+**Historical proposal.** The separate static authorization has now closed. Read the [actual outcomes, deviations and next approval](QUALIFICATION.md). The machine-readable proposals and prior limits below remain as originally filed.
+
 **No new public execution or spending is authorized by this roadmap.** [Q1](BFCL-Q1.md) was an input check with failed eligibility. The remaining synthetic allowance cannot fund any of the proposals. All rates, snapshots, rights and resource bounds must be rechecked on the proposed execution date.
 
 [Machine-readable pins and calculations](../evidence/public-proposals-q2.json) · [Earlier screen](PUBLIC.md) · [External methods](FRONTIER.md)

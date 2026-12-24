@@ -1,5 +1,7 @@
 # Measuring Jev under an explicit grant
 
+**Current checkpoint.** A [single amended grant](../evidence/grant-amendment-v2.json) supersedes the original physical ceiling only. See [the complete usage ledger reconstruction](AGENT-STUDIES.md#physical-usage) and [V54 stop](AGENT-STUDIES.md#the-stopped-design). No closed study may restart.
+
 The historical [V8 proposal](JEV-PILOT.md), [protocol](../evidence/jev-pilot-v8-plan.json) and [request allowlist](../evidence/jev-pilot-v8.json) remain frozen. The proposal records its status when written. A separate, subsequent authorization permitted its execution on 23 December 2026. The original fixture-only collection and LOCA remain closed. No account operation is available in the CLI, wheel, continuous integration or replay.
 
 **Each earlier study is closed.** [Earlier outcomes, adverse results and usage](MEASURED.md) · [V8 stop](V8-OUTCOME.md) · [Source pins](execution/proof.py). The V8 addendum below records the initial one-request-at-a-time policy. Separate protocols later introduced diagnostics, up to four concurrent workers, explicit archival of stopped studies and a Choice reader. They never modify the original plan or admit a second attempt for a body.

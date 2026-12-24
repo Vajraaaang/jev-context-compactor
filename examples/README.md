@@ -1,5 +1,18 @@
 # Running the offline integrations
 
+## Catalog debugging and release review
+
+```sh
+PYTHONPATH="$PWD/tests/guard" .venv/bin/python -m examples.coding
+PYTHONPATH="$PWD/tests/guard" .venv/bin/python -m examples.handoffs
+```
+
+[Catalog](coding.py) copies a deliberately broken [two-module project](catalog/) into a fresh directory for every variant and candidate. It runs real unit tests, parallel reads, dependency inspection, changes to two files, an incorrect intermediate patch and final verification. The source is project-owned. Run only in a trusted checkout. Never import untrusted repository code into a host with secrets. Production tools need a separate sandbox. The graded reader only picks from fixed proposals. [Canonical packet, control and branch results](../research/AGENT-STUDIES.md#did-a-repair-pass) include per-stage budgets, complete and omitted records, recovery, verified source intervals, costs and independently graded failures. The example emits the original recorded time fields and zero network calls.
+
+[Handoffs](handoffs.py) runs the four workflows below together and verifies each original V40 packet against seven controls and full history. It also exercises rejected superseded results, duplicate request IDs, denied handoff, separate human review and revocation. The incident objective change loses the correction. The support handoff keeps the earlier promise and pending approval. Research checks two different source revisions. [Machine-readable comparison](../evidence/jev-v62-handoffs.json) · [SDK integration](../research/INTEGRATIONS.md)
+
+## Individual workflows
+
 Run these from a checkout after `uv sync --locked`. Each command performs real local operations, uses the same production Python API and emits sanitized JSON. All business events and customers are fictional. No model, server, secret, external tool, container or customer record is used.
 
 | Task | Run | Failure to look for |

@@ -1,5 +1,7 @@
 # What would this replace?
 
+[December 24 update](INTEGRATIONS.md) covers the two exercised SDK boundaries, source checks, recent cache economics, programmatic recovery and serving-engine comparisons.
+
 **Public-source review · 23 December 2026.** Start with native compaction if the provider owns the conversation. If the application owns an append-only transcript, compare a cheap tool mask and a lexical selector first. The plausible reason to retain a separate library is an independently checkable boundary between a changing task and the bytes actually dispatched. A good score on short, literal retrieval cases cannot justify an external scorer.
 
 ## Reading the comparisons

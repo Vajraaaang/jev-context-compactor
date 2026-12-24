@@ -129,6 +129,9 @@ def test_public_review_records_absence_of_execution():
         "alignment",
         "linked",
         "scale",
+        "catalog",
+        "lineage",
+        "attempts",
     ],
 )
 @pytest.mark.parametrize("variant", ["", "-mobile"])

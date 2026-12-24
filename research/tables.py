@@ -798,6 +798,13 @@ def generated():
     for key, entries in followups():
         text = section(text, key, [row(*entry) for entry in entries])
     files[path] = text
+    from .agent_tables import rows as agents
+
+    path = ROOT / "research/AGENT-STUDIES.md"
+    text = path.read_text(encoding="utf8")
+    for key, entries in agents():
+        text = section(text, key, [row(*entry) for entry in entries])
+    files[path] = text
     return files
 
 

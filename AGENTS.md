@@ -7,7 +7,7 @@ uv sync --locked
 .venv/bin/ruff format --check .
 .venv/bin/ruff check .
 .venv/bin/mypy
-.venv/bin/mypy --strict examples/review_host.py
+.venv/bin/mypy --strict examples/review_host.py examples/agent_window.py
 .venv/bin/python -m pytest -q
 .venv/bin/jev-compact demo
 .venv/bin/python -m research.controls.evaluation --json | cmp evidence/offline.json -
@@ -25,6 +25,10 @@ PYTHONPATH="$PWD/tests/guard" .venv/bin/python -m research.qualification.audit
 PYTHONPATH="$PWD/tests/guard" .venv/bin/python -m research.execution.audit --cumulative | cmp evidence/independent-usage.json -
 PYTHONPATH="$PWD/tests/guard" .venv/bin/python -m examples.orchestration | cmp evidence/jev-v48-replay.json -
 PYTHONPATH="$PWD/tests/guard" .venv/bin/python -m examples.large_history
+PYTHONPATH="$PWD/tests/guard" .venv/bin/python -m examples.coding
+PYTHONPATH="$PWD/tests/guard" .venv/bin/python -m examples.handoffs | cmp evidence/jev-v62-handoffs.json -
+PYTHONPATH="$PWD/tests/guard" .venv/bin/python -m research.execution.reconcile | cmp evidence/agent-usage.json -
+PYTHONPATH="$PWD/tests/guard" .venv/bin/python -m research.qualification.recount
 .venv/bin/python -m research.tables --check
 .venv/bin/python -m research.plot --check
 uv build --offline
@@ -51,3 +55,5 @@ uv build --offline
 - Use complete Git history for provenance. The pinned v2, v3, v4, V7, V8, V9, V12 and V13 replays run with a process and network guard. The current tree has a different runtime fingerprint. Never rewrite a historical record to make the fingerprint match.
 - Rebuild measured Markdown rows with `.venv/bin/python -m research.tables`. Review evidence, docs and the diff of `research.provenance.inventory()` against both inventories before deliberately updating `evidence/jev-integrity.json`. Leave `evidence/integrity.json` immutable. Keep the measured revision and source mappings intact.
 - The provenance command includes the original v2 ablation comparison from its own Git tree. The current script carries a different analysis digest. Use [the Jev measurement guide](research/JEV-RESULTS.md) for a fresh CPU profile and keep all original timing records. The V8 pre-execution manifest stays frozen. A later separate grant stopped on the first response. Never retry the body or release its unknown charge on replay. See [the closed run](research/MEASURED.md) for the V8 and V14–V36 evidence and [the proof script](research/execution/proof.py) for exact revisions. Use the [independent phase](research/INDEPENDENT.md) and [source pins](research/execution/recheck.py) for V37–V50. Keep the earlier snapshot and the separate cumulative charge record intact. No live calls or funding are authorized by this file.
+
+- Q2, P1 and T1 are closed with [failed gates and a correction](research/QUALIFICATION.md). Reaggregate sanitized results only. V54 stopped before a reservation. V55 was ineligible. Preserve every earlier record and the full V8 hold. [Agent studies](research/AGENT-STUDIES.md) use the original deadline. Only the existing, amended physical limit changed. No new execution permission arises from this document. The optional SDK study must stay isolated and offline.

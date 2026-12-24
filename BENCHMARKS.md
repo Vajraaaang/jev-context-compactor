@@ -1,5 +1,9 @@
 # Benchmark scorecard
 
+**Current decision, December 24.** Defer general adoption. In the [catalog repair](research/AGENT-STUDIES.md#did-a-repair-pass) Jev and BM25 both achieved four passing branches. BM25 was much cheaper. In the [new transfer experiment](research/AGENT-STUDIES.md#reassigning-an-issue) grouped Jev achieved 31/32 supported classifications versus 12/32 for issue TF-IDF. [Public eligibility](research/QUALIFICATION.md) failed on all three candidates. [Physical usage and cost](research/AGENT-STUDIES.md#physical-usage) · [New paired CPU profile](research/AGENT-STUDIES.md#local-costs-and-reliability)
+
+## Earlier evidence
+
 **Decision quality improved on indirect references. Cost per correct answer did not.** Over 96 linked-item decisions the real Jev reader reached 95 correct with Jev selection, 67 with a signed lookup and 93 with uncapped full history. The join won on price per correct answer. The [BFCL input qualification](research/BFCL-Q1.md) failed. There is no public task score.
 
 [Independent phase](research/INDEPENDENT.md) · [Cumulative spend](research/INDEPENDENT.md#physical-usage-and-claims) · [Paired uncertainty](research/INDEPENDENT.md#paired-effects) · [Million-token trace](research/INDEPENDENT.md#one-million-source-tokens) · [Reproduction](research/INDEPENDENT.md#reproduction)

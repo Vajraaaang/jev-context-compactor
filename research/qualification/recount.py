@@ -5,7 +5,45 @@ from collections import Counter
 
 from ..execution.journal import check, sha
 from ..provenance import DATA
-from .q2 import aggregate
+
+
+def aggregate(rows):
+    """Independent numeric reduction. Does not import the upstream-facing codecs."""
+    check([r["index"] for r in rows] == list(range(200)))
+    check(all(r["serialization_ok"] for r in rows))
+    prefixes = [c for row in rows for c in row["counts"]]
+    tools = sorted(r["tools"] for r in rows)
+    counts = (
+        "q1_refusal",
+        "raw_exact",
+        "candidate_exact",
+        "state_bound",
+        "exclusion",
+        "complement",
+        "foreign_state",
+        "unregistered_state",
+        "missing_stateful",
+        "state_stateless",
+    )
+    return dict(
+        assigned=len(rows),
+        represented=sum(r["serialization_ok"] for r in rows),
+        failures=dict(Counter(r["failure"] for r in rows if "failure" in r)),
+        supplied=dict(Counter(r["discrepancy"] for r in rows)),
+        prefixes=sum(r["turns"] for r in rows),
+        totals={field: sum(r[field] for r in rows) for field in counts},
+        highest_floor=max(f for f, _, _, _ in prefixes),
+        highest_full=max(n for _, n, _, _ in prefixes),
+        unbound=[i for i, r in enumerate(rows) if not r["state_bound"]],
+        tools=[tools[0], tools[-1]],
+        budget={
+            str(b): dict(
+                floor_over=sum(f > b for f, _, _, _ in prefixes),
+                prefix_over=sum(n > b for _, n, _, _ in prefixes),
+            )
+            for b in (8192, 16384)
+        },
+    )
 
 
 def report():

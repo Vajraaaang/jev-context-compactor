@@ -892,6 +892,194 @@ def growth(small, report):
     return f.finish()
 
 
+def catalog(small):
+    from .followup_tables import result
+
+    rows = result(53)["steps"][:5]
+    f = Figure(
+        small,
+        452 if small else 376,
+        "A rule returns. A test goes missing.",
+        "Cedar. Presence of four records over five decisions. Dashed marks predate the patch. A missing smoke test must block delivery.",
+    )
+    x = f.m
+    f.text(x, 32, "CODING   /   CEDAR", 15, KEPT, mono=True)
+    f.text(x, 67, "What reached the next step?", 22 if small else 29)
+    f.text(
+        x,
+        93,
+        "Whole records in each selected packet."
+        if small
+        else "Five decisions from a single source. The second objective displaced the identity rule.",
+        15,
+        SUB,
+    )
+    positions = (169, 212, 255, 300) if small else (375, 480, 585, 690)
+    names = (
+        ("Key", "Rule", "Fix", "Test")
+        if small
+        else ("Identity", "Replay rule", "Final patch", "Smoke test")
+    )
+    for p, label in zip(positions, names, strict=True):
+        f.text(p, 129, label, 15, SUB, "middle")
+    if not small:
+        f.text(x, 129, "Objective", 15, SUB)
+        f.text(283, 129, "Source / kept", 15, SUB, "end")
+    for i, (label, row) in enumerate(
+        zip(("Identity", "Replay", "Return", "Patch", "Verify"), rows, strict=True)
+    ):
+        y = 158 + i * (46 if small else 34)
+        cell = row["methods"]["jev"]
+        f.line(x, y - 18, f.right, y - 18)
+        f.text(x, y + 2, label, 16)
+        tokens = f"{row['before']:,} / {cell['after']:,}"
+        if small:
+            f.text(x, y + 20, tokens, 15, SUB, mono=True)
+        else:
+            f.text(283, y + 2, tokens, 16, SUB, "end", True)
+        for j, (name, p) in enumerate(
+            zip(("identity", "precedence", "fix", "smoke"), positions, strict=True)
+        ):
+            py = y + (5 if small else -4)
+            if i < 4 and j > 1:
+                f.line(p - 5, py, p + 5, py, BASE, 1.5)
+            else:
+                hit = name in cell["kept"]
+                if hit:
+                    f.dot(p, py, KEPT, 10)
+                f.mark(p, py, hit)
+    foot = 388 if small else 329
+    f.text(x, foot, "Check = kept    x = omitted    - = later", 15, SUB)
+    f.text(
+        x,
+        foot + 26,
+        "Smoke test missing. Handoff blocked."
+        if small
+        else "The final patch survived. The host blocked verification because the smoke result was absent.",
+        15,
+        LOST,
+    )
+    if small:
+        f.text(x, foot + 48, "Counts show source / kept tokens.", 15, SUB)
+    return f.finish()
+
+
+def lineage(small):
+    from .agent_tables import methods
+
+    rows = dict(methods())
+    f = Figure(
+        small,
+        475 if small else 387,
+        "Ownership transfer under pressure",
+        "Correct decisions and inference cost per thousand correct classifications. Each method was tested on 32 synthetic assignments.",
+    )
+    x = f.m
+    f.text(x, 33, "DECISIONS   /   32 ASSIGNMENTS", 15, KEPT, mono=True)
+    f.text(x, 67, "Quality and cost", 24 if small else 29)
+    f.text(x, 95, "USD per 1,000 correct classifications.", 15, SUB)
+    if not small:
+        f.text(214, 128, "Correct decisions", 15, SUB)
+        f.text(540, 128, "Inference cost per 1,000 correct", 15, SUB)
+    for i, k in enumerate(
+        ("Grouped Jev", "Jev joint", "Jev pages", "Issue TF-IDF", "Full", "Known path")
+    ):
+        d = rows[k]
+        y = (133 + i * 50) if small else (157 + i * 34)
+        color = KEPT if i == 0 else LOST if i == 2 else TEXT
+        f.text(x, y, k, 16, color)
+        cost = d["per_correct_nano"] / 1e6
+        f.text(220 if small else 488, y, f"{d['correct']} / 32", 15, color, "end", True)
+        f.text(f.right, y, f"${cost:.4f}", 15, color, "end", True)
+        for at, length, value, offset in (
+            (x if small else 214, 160 if small else 186, d["correct"] / 32, 12),
+            (205 if small else 540, 138 if small else 172, cost / 0.11, 12),
+        ):
+            a = y + offset if small else y - 9
+            f.rect(at, a, length, 7, EDGE)
+            f.rect(at, a, length * value, 7, color if i in (0, 2) else BASE)
+    if small:
+        f.text(x, 438, "Left = correct    Right = cost", 15, SUB)
+        f.text(x, 460, "Full exceeds the cap. Known IDs are ideal.", 15, SUB)
+    else:
+        f.text(
+            x,
+            367,
+            "Full exceeds the matched cap. Known path assumes the right issue has already been identified.",
+            15,
+            SUB,
+        )
+    return f.finish()
+
+
+def attempts(small):
+    from .tables import read
+
+    f = Figure(
+        small,
+        441 if small else 415,
+        "Time per request",
+        "Host clocks from admission through validation. Each study has its own distribution over all successful requests, including network time.",
+    )
+    x = f.m
+    f.text(x, 32, "LATENCY   /   JEV 1.16", 15, KEPT, mono=True)
+    f.text(x, 68, "Time per request", 24 if small else 29)
+    f.text(x, 94, "Share of attempts in 25 ms bins.", 15, SUB)
+    n = 21
+    width = (f.right - x) / n
+    for i, (k, label) in enumerate(((52, "Catalog"), (56, "Stream"))):
+        color = KEPT if not i else LOST
+        values = read(f"agent-v{k}-measured")["attempts"]
+        times = read("agent-usage")["studies"][str(k)]["attempt_ns"]
+        counts = [0] * n
+        for r in values:
+            counts[min(n - 1, r["result"]["attempt_ns"] // 25_000_000)] += 1
+        y = 128 + i * (137 if small else 123)
+        f.text(x, y, f"{label}  /  {len(values)}", 16, color)
+        digits = "   ".join(
+            f"{name} {times[field] / 1e6:.0f}"
+            for name, field in (("p50", "median"), ("p95", "p95"), ("p99", "p99"))
+        )
+        f.text(
+            x if small else f.right,
+            y + 22 if small else y,
+            digits + " ms",
+            15,
+            TEXT,
+            "start" if small else "end",
+            True,
+        )
+        a = y + (100 if small else 84)
+        f.line(x, a, f.right, a)
+        peak = max(counts) * 100 / len(values)
+        f.text(f.right, a - 25, f"Peak {peak:.1f}%", 15, SUB, "end")
+        for j, c in enumerate(counts):
+            h = 100 * c / len(values)
+            if c:
+                f.rect(x + j * width, a - h, width - 2, h, color)
+        if i:
+            for j in (0, 4, 8, 12, 16, 20):
+                f.text(
+                    x + j * width,
+                    a + 23,
+                    f"{j * 25}" + ("+" if j == 20 else ""),
+                    15,
+                    SUB,
+                    "start" if j == 0 else "end" if j == 20 else "middle",
+                    True,
+                )
+    f.text(
+        x,
+        421 if small else 394,
+        "Host time in ms. Last bin includes the tail."
+        if small
+        else "Host time in ms. The last bin includes all attempts at or above 500 ms. Queue time is separate.",
+        15,
+        SUB,
+    )
+    return f.finish()
+
+
 async def generate():
     v1 = await report(recording())
     data = json.loads((DATA / "local-quality-v2.json").read_bytes())
@@ -935,6 +1123,9 @@ async def generate():
             ("alignment", alignment(small, positions)),
             ("linked", linked(small, links)),
             ("scale", growth(small, stream)),
+            ("catalog", catalog(small)),
+            ("lineage", lineage(small)),
+            ("attempts", attempts(small)),
         ):
             figures[f"{name}{version}.svg"] = figure
     return figures
