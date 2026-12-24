@@ -30,6 +30,7 @@ from .journal import (
     V55,
     V57,
     V58,
+    V59,
     check,
 )
 from .transport import Sender, transport
@@ -92,6 +93,7 @@ async def collect(owner, spec, requests, execute, credential):
                 V53: V52,
                 V55: V54,
                 V58: V57,
+                V59: V58,
             }.get(spec.name)
             if parent:
                 check(owner.studies.get(parent, {}).get("complete"), "incomplete packet stage")
