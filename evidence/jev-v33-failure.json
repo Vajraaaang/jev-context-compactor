@@ -1,0 +1,9 @@
+{
+  "study": "jev-call-floor-v33",
+  "driver": "6ef9f397c4dab2fe6ffc86a03a624bdd2f0f5bb7",
+  "protocol": "4225ee78f40081c19c282fac6c3ed8814074df34cdbfa5f81ddf5f107eb40a1a",
+  "worker": 0,
+  "requests_sent": 0,
+  "timing_records": 0,
+  "cause": "First guarded process exited at module import. The temporary archive omitted the pilot.replay and pilot.fixture_plan source files needed by the research BM25 module. Both imports fail in recreated source trees. No worker record. Attribution succeeded independently before this step."
+}
