@@ -1,7 +1,6 @@
 """Input boundaries and public file metadata only. Never open an assignment."""
 
 import hashlib
-import json
 import re
 from collections import Counter
 
@@ -176,20 +175,5 @@ def repair(checksums, histories, snapshots, runner, common, dockerfile):
 
 
 def assess(mode, files):
-    if mode == "p1":
-        return practice(
-            json.loads(files["hf-data.json"]),
-            files["README.md"],
-            files["cycle.py"],
-            files["tokens.py"],
-            files["anthropic.py"],
-        )
-    require(mode == "t1")
-    return repair(
-        files["SHA256SUMS"],
-        json.loads(files["hf-e1_H3.json"]),
-        json.loads(files["hf-e1_d3snap.json"]),
-        files["e1_runner.py"],
-        files["cb_common.py"],
-        files["Dockerfile"],
-    )
+    """P1 and T1 are closed. Only their aggregate evidence remains executable."""
+    raise ValueError("closed inventory, see research.qualification.recount")

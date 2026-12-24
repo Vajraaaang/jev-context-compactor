@@ -127,27 +127,8 @@ def inspect(obj, raw, tables, mapping, stateless, hint):
 
 
 def run(objects, pins, checkpoint):
-    require(
-        set(objects) == set(pins) and all(digest(v) == pins[k] for k, v in objects.items()),
-        "source_hash",
-    )
-    mapping, stateless, hint = registry(
-        objects["executable_backend_config.py"], objects["utils.py"]
-    )
-    tables, stats = b.declarations(objects)
-    require(stats["total"] == 128, "declaration_count")
-    lines = objects[b.SOURCE].splitlines()
-    require(len(lines) == 200, "population")
-    seen = set()
-    for i, raw in enumerate(lines):
-        require(0 < len(raw) <= 65536 and not b.SECRET.search(raw), "content")
-        obj = load_object(raw.decode())
-        require(isinstance(obj.get("id"), str) and obj["id"] not in seen, "duplicate_case")
-        seen.add(obj["id"])
-        checkpoint(
-            dict(index=i, sha256=digest(raw), **inspect(obj, raw, tables, mapping, stateless, hint))
-        )
-    return stats
+    """Retired after the one permitted pass. Do not enumerate or open objects."""
+    raise b.Stop("closed inventory, use the numeric recount")
 
 
 def aggregate(rows):

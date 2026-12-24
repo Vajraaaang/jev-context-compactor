@@ -258,25 +258,8 @@ def assess(obj, tables, raw=None):
 
 
 def run(objects, hashes, checkpoint):
-    require(
-        set(objects) == set(hashes) == {SOURCE, *(s + ".json" for s in DOMAINS.values())},
-        "inventory",
-    )
-    require(all(digest(raw) == hashes[k] for k, raw in objects.items()), "object_changed")
-    checkpoint()
-    tables, stats = declarations(objects)
-    require(stats["total"] == 128, "schema_count")
-    rows = objects[SOURCE].splitlines()
-    require(len(rows) == TOTAL, "wrong_population")
-    seen = set()
-    for i, raw in enumerate(rows):
-        require(0 < len(raw) <= 65536 and not SECRET.search(raw), "unexpected_content")
-        doc = load_object(raw.decode())
-        require(isinstance(doc.get("id"), str) and doc["id"] not in seen, "duplicate_case")
-        seen.add(doc["id"])
-        result = assess(doc, tables, raw)
-        checkpoint(dict(index=i, sha256=digest(raw), **result))
-    return stats
+    """Retired after the one permitted pass. Do not enumerate or open objects."""
+    raise Stop("closed inventory, use the numeric recount")
 
 
 def aggregate(rows):
