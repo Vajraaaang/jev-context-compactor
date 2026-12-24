@@ -1,0 +1,19 @@
+{
+  "id": "v66-position-and-volume",
+  "baseline": "61cce8b214c548b946805ace61fd71b27bc8c723",
+  "question": "How much did root order depress the controls, and can a byte-balanced scorer-only layout reduce physical calls while preserving every offered byte?",
+  "hypotheses": [
+    "The newest-root tie break will recover a third of balanced assignments. Lexical controls should be stable on decisive matches. The V64 issue families remain retrospective and must never be counted as fresh quality units.",
+    "Balancing two overlapping UTF-8 segments instead of using a fixed small width can pack three fragments per body in some width bands. It will cost extra questions and may hurt quality. An incremental indexing or delivery claim requires further evidence."
+  ],
+  "graph": "All twelve V64 issues, the same generated disjoint histories and all six permutations of the three report exchanges in their existing positions. Preserve the exact IDs, task, remaining exchanges and graph. Compare newest, strict suffix, observation mask, metadata-aware, BM25, TF-IDF, character trigram, reciprocal rank fusion and known root. One family is one unit. Count first-root recovery, complete paths, ties and correct rank by position. No Jev response and no new quality evidence.",
+  "volume": "Six fresh project-generated logs of 241 shards each at nominal raw result bytes 11500, 12300, 13100, 13900, 14700 and 15500. Fixed cap 16384, two objectives. Compare native requests, V64 compact segmentation and two locally balanced pieces with 128 bytes of overlap around the midpoint for large whole observations only. Keep all calls, original records and exact coverage. One question per piece. All scores required. Measure local tokens, bytes, bodies, questions, the 160 ms floor and diagnostic construction time. First test no-pressure and non-ASCII boundaries. Five interleaved rounds, median preparation through verified packing and peak worker RSS. No billed inputs or live latency. A synthetic tie must pack exactly the native reader bytes. No production change.",
+  "seed": 6601,
+  "shards": 241,
+  "sizes": [11500, 12300, 13100, 13900, 14700, 15500],
+  "rounds": 5,
+  "analysis": "Report raw matched counts by band, aggregate ratios and leave-one-band-out sensitivity. Bootstrap by whole issue, 10000 draws seed 6403. No cost or quality advantage may be inferred from fewer calls.",
+  "gates": {"max_aggregate_request_ratio": 0.8, "max_aggregate_score_token_ratio": 1.1, "max_single_band_requests_ratio": 1.0, "max_median_time_ratio": 1.25, "max_missing_bytes": 0, "max_tie_disagreements": 0},
+  "limits": {"attempts": 0, "cost_nano": 0, "worker_count": 1, "rss_bytes": 2147483648, "scratch_bytes": 67108864, "wall_seconds": 900, "request_bytes": 24000, "plan_bytes": 8388608, "requests": 512, "batch": 8},
+  "stop": "One sealed offline pass. Stop for any custody, resource, evidence, environment, unapproved exposure or reproducibility failure. Retain all assigned bands and negative results. Any correction requires a separate version."
+}

@@ -1,0 +1,16 @@
+{
+  "id": "v65-continuation",
+  "baseline": "61cce8b214c548b946805ace61fd71b27bc8c723",
+  "question": "Can an agent host complete a bounded tool loop and safely carry the actual latest failing or passing result through a verification objective without paying for ranking when that is the whole objective?",
+  "hypothesis": "A host that knows the current edit and run can pin both, cap audit-only handoffs at the exact mandatory floor and preserve every required byte with zero scoring calls. A passing visible suite cannot establish hidden correctness.",
+  "units": ["shipping", "overtime", "capacity", "renewal"],
+  "branches": ["repaired", "boundary_miss"],
+  "seed": 6501,
+  "grader_seed": 6502,
+  "audit_methods": ["raw_tie", "pinned_tie", "floor", "full", "recency", "suffix", "mask", "bm25", "tfidf", "char3", "pinned_bm25"],
+  "workflow": "Four disjoint disposable project copies per branch design, one per domain. Fresh workspace per assignment. A scripted client may request a directory listing, parallel reads, visible test execution, a free-form bounded Python replacement, another test after failure, recovery and another revision. Inject a verification objective after each of the two writes and a test. Return to the repair objective after the first audit. Execute the same tool trajectory once and pair all audit policies on the exact snapshots. The final project grade belongs to that trajectory. No counterfactual policy gets a repair score.",
+  "policy": "Only host events can authorize a link. Every audit method sees the same history and cap. Floor uses a narrower budget only for the two already mandatory exchanges, derived with no scorer or labels. Uncapped full is a reference. Score fixtures are uniform ties only. A decision to complete requires a fresh verified audit of a successful visible test for that exact revision. Grade all eight submitted modules in a separate process with hidden property checks after sealing all submissions. Keep the assignment set intact. No tests, patches, scores or action options from the grader in context.",
+  "gates": {"audits": 16, "correct_floor": 16, "floor_sends": 0, "false_completion_on_failed_test": 0, "eligible_completions": 8, "accepted_repairs": 4, "detected_boundary_misses": 4, "stale_or_duplicate_deliveries": 0, "unauthorized_writes": 0},
+  "limits": {"attempts": 0, "cost_nano": 0, "observations_per_turn": 4, "turns": 16, "audit_cap": 670, "repair_cap": 1050, "wall_seconds": 300, "rss_bytes": 1073741824, "scratch_bytes": 33554432, "worker_count": 1},
+  "analysis": "Report all script completions separately from accepted solutions, paired evidence coverage and refusals, local tokens including schema, planned score work and zero physical sends. Paired differences by project, 10000 bootstrap samples with seed 6403, descriptive only. No autonomous, reader, provider cost, policy quality or public result. Stop on scope, exposure, resource, custody, evidence, mutation or isolation violations. One offline pass on the sealed revision. Retain failures and use a separate version for any correction."
+}
