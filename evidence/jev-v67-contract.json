@@ -1,0 +1,17 @@
+{
+  "id": "v67-spare-space",
+  "baseline": "edc7225ee4fecb31989b4663243eaecab4d3e7fa",
+  "question": "Can splitting only at spare request space lower cold objective-switch volume without erasing the savings on later turns?",
+  "hypothesis": "Use exact serialized byte costs to fit the prefix of the next observation into spare space. Keep all fragments with full calls and overlap. The local cost of encoding twice, extra questions and scope invalidation could erase any gain.",
+  "population": "Eight newly seeded synthetic timelines with heterogeneous lengths, escaped quotes, newlines and multibyte text. Four lower and four upper width mixtures. Include 144 observations at A then append 16, change to B and return to A. Paired unit is one complete timeline. All have a single call and result per exchange, with one protected constraint. Every whole result fits beside the mandatory floor. No unseen authorization or semantic evidence implied.",
+  "arms": ["native", "balanced", "fill"],
+  "comparison": "Use native and V66 balanced unchanged. Fill is a targeted research adapter for this explicit input domain. Process chronological tiles of eight whole exchanges. Close a body before 24000 bytes. Retain at least 1024 source bytes on each side of a seam and overlap by at least 128 bytes. Do not drop an original, omit any source byte, splice sibling records, pick a keyword or change the reader unit. Abstain if the domain is violated. Require all Jev judgments and restore chronological whole records. No implementation receives an original response for a changed body. Exercise uniform synthetic ties only. Keep score reuse exact in a bounded 256-entry per-history session. Report fresh calls, hits, questions, bytes, local scoring and reader tokens, paced floors and latency for all four turns. Include a byte-only lower bound for the new raw material ignoring overhead.",
+  "limits": {"attempts": 0, "cost_nano": 0, "worker_count": 1, "rss_bytes": 2147483648, "wall_seconds": 900, "scratch_bytes": 67108864, "wire_limit": 24000, "budget": 16384, "request_limit": 512, "plan_bytes": 8388608, "batch": 8, "cache_size": 256, "spacing_ms": 160},
+  "seed": 6701,
+  "units": 8,
+  "turns": ["initial", "append", "switch", "return"],
+  "rounds": 3,
+  "analysis": "Rotate order by round within each timeline. Each replicate uses a fresh process. Compare fill with native on totals across paired templates. Sum per-timeline median lifecycle wall times including preparation through verified delivery and excluding fixture generation, token instrumentation and startup. Report all sample times, peak RSS, p95 by turn as descriptive only, and leave-one-timeline-out ratio sensitivity. Record any unsupported or missing outcomes and withhold promotion on any mismatch. One sealed pass. Preserve failures. Stop immediately for a coverage, budget, custody, input, resource, replay or isolation breach. No further tuning on this series.",
+  "gates": {"max_cold_switch_request_ratio": 0.8, "max_total_request_ratio": 0.8, "max_total_local_scoring_ratio": 1.1, "max_single_timeline_switch_ratio": 1.0, "max_lifecycle_time_ratio": 1.25, "max_peak_rss_ratio": 1.25, "minimum_full_coverage": 1.0, "allowed_reader_mismatches": 0},
+  "decision": "Advance only to a proposed independent quality study if every mechanical and resource gate passes. A pass does not permit live testing, production code changes or a claim of semantic or economic gain. Keep the no-build recommendation if it fails."
+}
