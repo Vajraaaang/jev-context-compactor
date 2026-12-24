@@ -136,3 +136,30 @@ def test_jsonl_call_prefix_is_strictly_cheaper_than_every_page():
             for part in pages(group, width):
                 assert group.call_tokens == part.call_tokens < part.tokens
                 assert group.call_tokens + count_tokens(part.views[-1].line) == part.tokens
+
+
+def test_equality_is_not_wire_or_range_type_integrity():
+    from jev_compactor import JevError
+
+    history = [Block("a", "x"), Block("b", "雪")]
+    p = plan(history, "review", 999)
+    out = p.resolve()
+    first, last = out.audit
+    for change in (
+        dict(stdin=bytearray(out.stdin)),
+        dict(schema=bytearray(out.schema)),
+        dict(stdin=memoryview(out.stdin)),
+        dict(after=float(out.after)),
+        dict(before=float(out.before)),
+        dict(stdin_bytes=float(out.stdin_bytes)),
+        dict(coverage=replace(out.coverage, attempted=False)),
+        dict(audit=(replace(first, retained=((False, True),)), last)),
+        dict(audit=(replace(first, source_bytes=True), last)),
+        dict(audit=(first, replace(last, retained=((0, 3.0),)))),
+    ):
+        altered = replace(out, **change)
+        assert altered == out
+        with pytest.raises(JevError):
+            p.verify(altered)
+        with pytest.raises(ValueError):
+            altered.verify(history, "review")

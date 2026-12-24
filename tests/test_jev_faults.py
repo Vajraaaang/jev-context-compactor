@@ -341,3 +341,75 @@ def test_cancellation_during_fault_cleanup_preserves_all_failures():
         assert asyncio.all_tasks() == {asyncio.current_task()}
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize("mode", ["cancel", "expire"])
+def test_abandoning_an_unsent_tail_does_not_cancel_the_live_revision(mode):
+    async def run():
+        entered, allow = asyncio.Event(), asyncio.Event()
+        starts = []
+
+        async def send(req):
+            starts.append(req.count)
+            entered.set()
+            await allow.wait()
+            return reply(req)
+
+        session = JevSession(send, concurrency=1, request_limit=3)
+        t = Transcript(notes(9))
+        deadline = asyncio.get_running_loop().time() + 0.1 if mode == "expire" else None
+        async with asyncio.timeout(4):
+            old = asyncio.create_task(compact(t, "review", 245, jev=session, deadline=deadline))
+            await entered.wait()
+            t.append(Block("late", "current assessment"))
+            current = asyncio.create_task(compact(t, "review", 245, jev=session))
+            await asyncio.sleep(0)
+            assert session.usage.shared == 1 and starts == [8]
+            if mode == "cancel":
+                old.cancel()
+            with pytest.raises(asyncio.CancelledError if mode == "cancel" else TimeoutError):
+                await old
+            allow.set()
+            out = await current
+        out.verify(t, "review")
+        assert [r.origin for r in out.receipts] == ["shared", "sent"]
+        assert starts == [8, 2] and session.usage.requests == 2
+        assert not session.closed and session.usage.unsettled == 0
+        assert not session._reserved and not session._pending
+        assert asyncio.all_tasks() == {asyncio.current_task()}
+
+    asyncio.run(run())
+
+
+def test_inflight_abandoned_tail_must_close_on_unknown_usage():
+    async def run():
+        active = asyncio.Event()
+        finish = asyncio.Event()
+        starts = []
+
+        async def send(req):
+            starts.append(req.count)
+            if len(starts) == 2:
+                active.set()
+            await finish.wait()
+            return reply(req)
+
+        session = JevSession(send, concurrency=2)
+        t = Transcript(notes(9))
+        async with asyncio.timeout(4):
+            old = asyncio.create_task(compact(t, "review", 245, jev=session))
+            await active.wait()
+            t.append(Block("later", "next objective"))
+            current = asyncio.create_task(compact(t, "review", 245, jev=session))
+            await asyncio.sleep(0)
+            old.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await old
+            finish.set()
+            with pytest.raises(JevError):
+                await current
+        assert session.closed and session.usage.unsettled >= 1
+        assert starts == [8, 1] and not session.usage.in_flight
+        assert asyncio.all_tasks() == {asyncio.current_task()}
+
+    asyncio.run(run())

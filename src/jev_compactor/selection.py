@@ -82,6 +82,47 @@ class Selection:
     def omitted_ids(self) -> tuple[str, ...]:
         return tuple(d.id for d in self.audit if not d.retained)
 
+    def _wire_types(self) -> bool:
+        # Python equality alone accepts mutable bytearrays as bytes, and
+        # booleans or integral floats as integer lengths and offsets.
+        if (
+            type(self.stdin) is not bytes
+            or type(self.schema) is not bytes
+            or type(self.audit) is not tuple
+            or type(self.receipts) is not tuple
+            or type(self.coverage) is not Coverage
+        ):
+            return False
+        c = self.coverage
+        counts = (
+            self.budget,
+            self.before,
+            self.after,
+            self.stdin_bytes,
+            self.schema_bytes,
+            c.eligible,
+            c.requested,
+            c.attempted,
+            c.scored,
+        )
+        if any(type(n) is not int or n < 0 for n in counts):
+            return False
+        for row in self.audit:
+            if type(row) is not Decision or type(row.source_bytes) is not int:
+                return False
+            for ranges in (row.retained, row.gaps, row.unexamined):
+                if type(ranges) is not tuple:
+                    return False
+                for span in ranges:
+                    if (
+                        type(span) is not tuple
+                        or len(span) != 2
+                        or type(span[0]) is not int
+                        or type(span[1]) is not int
+                    ):
+                        return False
+        return True
+
     def verify(
         self,
         history: Iterable[Block],
@@ -93,6 +134,8 @@ class Selection:
         required_ranges: Iterable[tuple[str, int, int]] = (),
     ) -> None:
         """Rebuild selected bytes from the originals and verify both payloads before use."""
+        if not self._wire_types():
+            raise ValueError("invalid payload or audit type")
         if self.excerpts not in self._layouts:
             raise ValueError("unknown excerpt policy")
         head, tail = envelope(instructions, tools, task)
@@ -124,8 +167,7 @@ class Selection:
         source_hash, source_count = _source(head, tail, full, measure)
         schema_cost = _count(measure, SCHEMA.decode())
         if (
-            type(self.budget) is not int
-            or (self.before <= self.budget and len(selected) != len(full))
+            (self.before <= self.budget and len(selected) != len(full))
             or _protection(full) != self.protection_sha256
             or self.schema != SCHEMA
             or self.stdin != _wire(head, tail, selected).encode()

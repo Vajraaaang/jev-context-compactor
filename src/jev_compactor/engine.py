@@ -82,6 +82,11 @@ class JevPlan:
 
     def verify(self, selection: Selection) -> None:
         """Recompute the packing and audit from local receipts without another request."""
+        if type(selection) is not Selection or not selection._wire_types():
+            raise JevError("invalid payload or audit type")
+        for row in selection.audit:
+            if any(s is not None and type(s) is not float for s in (row.score, row.group_score)):
+                raise JevError("invalid audit score")
         if len(selection.receipts) != len(self.requests):
             raise JevError("missing batch receipts")
         for req, receipt in zip(self.requests, selection.receipts, strict=True):

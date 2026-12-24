@@ -302,6 +302,7 @@ class JevSession:
         self._loop: asyncio.AbstractEventLoop | None = None
         self._reserved: set[str] = set()
         self._active = 0
+        self._draining = 0
         self._closed = False
         self._usage = Usage()
 
@@ -384,7 +385,7 @@ class JevSession:
         )
         if self._usage.requests + len(self._reserved) + missing > self._limit:
             raise JevLimitError("decision would exceed the remaining request limit")
-        if len(self._pending) + missing > MAX_PENDING:
+        if len(self._pending) + self._draining + missing > MAX_PENDING:
             raise JevLimitError("decision would exceed the pending request limit")
 
         # Snapshot hits and claim every physical attempt before the first await.
@@ -435,26 +436,35 @@ class JevSession:
         finally:
             self._active -= 1
             drain = []
+            cancelling = 0
             for key, flight in joined.items():
                 del flight.waiters[caller]
                 if flight.waiters:
                     continue
                 del self._pending[key]
-                self._reserved.discard(key)
                 if not flight.task.done():
-                    self.close()
+                    # An unstarted tail is still reserved. Retiring just that
+                    # task keeps callers of an overlapping prefix alive.
+                    if key not in self._reserved:
+                        self.close()
+                    cancelling += 1
                     flight.task.cancel()
+                self._reserved.discard(key)
                 drain.append(flight.task)
             if drain and failure is not None:
                 # We already cancelled every unowned send. A second disconnect
                 # must not cancel a sender again while it closes its resources.
                 cleanup = asyncio.gather(*drain, return_exceptions=True)
                 interrupted = None
-                while not cleanup.done():
-                    try:
-                        await asyncio.shield(cleanup)
-                    except asyncio.CancelledError as exc:
-                        interrupted = exc
+                self._draining += cancelling
+                try:
+                    while not cleanup.done():
+                        try:
+                            await asyncio.shield(cleanup)
+                        except asyncio.CancelledError as exc:
+                            interrupted = exc
+                finally:
+                    self._draining -= cancelling
                 others = [
                     err
                     for err in cleanup.result()
