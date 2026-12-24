@@ -50,6 +50,7 @@ ANALYSIS = {
 EXTRA = (
     ("59b2b6f5e28192957351b9bca740143843dd8940", "controls.prefix", "jev-v22.1-analysis.json"),
     ("33b2f47a0c01dc3cb2545e1a1a3958a8d43f2780", "execution.quantization", "jev-v26-analysis.json"),
+    ("d5f30d6dbb0b1b804b6ef48a704fd1d16567e820", "execution.veto", "jev-v31-analysis.json"),
 )
 
 

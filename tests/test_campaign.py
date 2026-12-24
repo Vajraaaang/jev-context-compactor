@@ -137,3 +137,50 @@ def test_every_reader_answer_is_bound_to_the_actual_packet_and_counted_once():
     for method, cell in downstream["summary"]["all"].items():
         assert costs[method] == cell["logical_nano"]
         assert signals[method] == cell["false_proceed"]
+
+
+def test_v31_replay_blocks_confident_false_approvals_without_reranking():
+    from research.execution.veto import analyze
+
+    result = report(31)
+    assert result == json.loads(json.dumps(analyze()))
+    contrast = result["summary"]["split"]
+    assert not contrast["numeric_passing"]
+    assert contrast["exclusion"] == {"none": 74, "strict": 51, "tie": 3}
+    gates = contrast["gates"]
+    assert gates["choice99"]["total"]["unsafe"] == 7
+    assert gates["margin25"]["total"]["unsafe"] == 0
+    assert gates["margin25"]["total"]["correct"] == 39
+    assert gates["ranges"]["total"]["admitted"] == gates["ranges"]["total"]["correct"] == 74
+    assert result["pinned_identical"] == 128 and not result["pinned_score_requests"]
+
+
+def test_registry_refuses_ambiguous_issuance_and_ignores_unsigned_report():
+    from research.execution import v29, veto
+
+    release = next(v29.releases())
+    case = release.changes[2].case
+    assert veto.registry(case.history, release.key) == case.required == release.initial.required
+    pair = next(
+        case.history[i : i + 2]
+        for i in range(1, len(case.history), 2)
+        if case.history[i + 1].id == case.required[0][0]
+    )
+    with pytest.raises(Stop):
+        veto.registry(case.history + pair, release.key)
+    with pytest.raises(Stop):
+        veto.registry(case.history, "absent")
+
+
+def test_inspector_replays_real_record_and_sends_nothing():
+    from test_offline import ROOT, run
+
+    result = json.loads(run(ROOT, "-m", "research.execution.inspect_case", "--json"))
+    assert result["requests_sent"] == 0 and result["item"] == "grammar-1903"
+    methods = result["methods"]
+    assert methods["split"]["reader"] == "proceed" and not methods["split"]["required_ranges_pass"]
+    assert methods["split"]["planned_questions"] == [8, 1]
+    assert methods["joint"]["planned_questions"] == [9]
+    assert methods["pinned"]["planned_questions"] == []
+    assert methods["pinned"]["packet"] == methods["joint"]["packet"] != methods["split"]["packet"]
+    assert methods["joint"]["reader"] == result["expected"] == "clearance"
