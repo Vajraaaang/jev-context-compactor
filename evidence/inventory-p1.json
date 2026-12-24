@@ -1,0 +1,43 @@
+{
+  "cost_nano": 0,
+  "grade": null,
+  "implementation": "a70a30229c77d50b8874fcfd703417cc6c1ca7d9",
+  "outcome": {
+    "assigned": 48,
+    "blocked": 48,
+    "card_cycles": 5,
+    "card_probes": 4546,
+    "cases_read": 0,
+    "eligible": false,
+    "failures": [
+      "no_separate_turns",
+      "probe_inventory_unverified",
+      "tool_pairing_unverified",
+      "transfer_unapproved"
+    ],
+    "input_only_objects": 0,
+    "listed_bytes": 16012046,
+    "mixed_fields": true,
+    "shards": [
+      "150a9db62a3241a2975495552932491fb6df90bc",
+      "82f1640c59182f957d628ca460496f2a2600ab8c",
+      "c9403d8a963ecdd6f0b721bb299f28f4a53c6cec"
+    ],
+    "verified_probes": null
+  },
+  "plan": "6182b182633e6d727ac9d4e9983b05dd10b87436935402546ad7519748cf12ba",
+  "requests_sent": 0,
+  "resources": {
+    "downloaded_payload_bytes": 164833,
+    "elapsed": 141.957,
+    "exit": 0,
+    "inputs_removed": true,
+    "parent_child_peak": 14991360,
+    "sampled_peak": 14958592,
+    "scratch_file_bytes_before_removal": 166699,
+    "seconds_through_removal": 141.983,
+    "stderr_bytes": 0,
+    "worker_ms": 24
+  },
+  "study": "p1"
+}
