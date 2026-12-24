@@ -75,6 +75,7 @@ def inventory():
     for folder in ("src/jev_compactor", "research", "examples", "pilot", "tests"):
         paths.extend((ROOT / folder).rglob("*.py"))
         paths.extend((ROOT / folder).rglob("*.md"))
+        paths.extend((ROOT / folder).rglob("*.tsv"))
     return {
         p.relative_to(ROOT).as_posix(): "sha256:" + hashlib.sha256(p.read_bytes()).hexdigest()
         for p in sorted(paths)
@@ -177,10 +178,10 @@ def studies():
     return result
 
 
-def _offline(root, module):
+def _offline(root, module, *arguments):
     with tempfile.TemporaryDirectory() as home:
         worker = subprocess.run(
-            [sys.executable, "-P", "-m", module],
+            [sys.executable, "-P", "-m", module, *arguments],
             cwd=root,
             timeout=120,
             env={
@@ -288,3 +289,6 @@ if __name__ == "__main__":
     verify()
     replay()
     compatibility()
+    from .execution.proof import verify as verify_measurements
+
+    verify_measurements()

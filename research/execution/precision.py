@@ -98,8 +98,8 @@ def analyze(record, reqs):
             )
             vector = c["probabilities"]
             check(
-                c["mass_error"] == sum(vector) - 1
-                and c["mean_error"] == sum(n * v for n, v in enumerate(vector)) - c["score"]
+                c["mass_error"] == math.fsum(vector) - 1
+                and c["mean_error"] == math.fsum(n * v for n, v in enumerate(vector)) - c["score"]
             )
             decimals &= all(round(v * 100) / 100 == v for v in [*vector, c["score"]])
             mass[round(c["mass_error"], 7)] += 1

@@ -6,7 +6,7 @@ from collections import Counter
 
 import httpcore2
 import pytest
-from test_execution import DUMMY, grant, response
+from test_execution import DUMMY, fixed_clock, grant, response
 
 from jev_compactor import Block, JevError, JevReply, plan
 from research.execution import choice, journal, v20
@@ -78,7 +78,8 @@ def test_independent_reader_never_puts_evaluation_metadata_into_state():
     )
 
 
-def test_reader_wire_only_collects_one_set_of_numeric_values(tmp_path):
+def test_reader_wire_only_collects_one_set_of_numeric_values(tmp_path, monkeypatch):
+    fixed_clock(monkeypatch)
     req = packet()
     s = journal.Study(journal.V21, "a" * 64, 80_000_000, 1, 4, 1200)
 

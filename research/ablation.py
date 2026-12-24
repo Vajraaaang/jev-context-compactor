@@ -44,7 +44,7 @@ def bm25(task, candidates):
     scores = {}
     for name, doc in docs.items():
         norm = 1.2 * (0.25 + 0.75 * doc.total() / (avg or 1))
-        scores[name] = sum(
+        scores[name] = math.fsum(
             idf[t] * doc[t] * 2.2 / (doc[t] + norm) for t in sorted(query.intersection(doc))
         )
     scale = max(scores.values(), default=0) or 1

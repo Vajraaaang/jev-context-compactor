@@ -8,6 +8,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import httpcore2
 import pytest
@@ -19,10 +20,21 @@ from research.execution.transport import Sender, metrics, transport
 
 GUARD = str(Path(__file__).parent / "guard")
 DUMMY = b"test-only"
+NOW = 1798066462
+
+
+def fixed_clock(monkeypatch):
+    # Test the historical price window without changing expiry in real execution.
+    monkeypatch.setattr(j, "time", SimpleNamespace(time=lambda: NOW, monotonic=time.monotonic))
+
+
+@pytest.fixture(autouse=True)
+def simulated_date(monkeypatch):
+    fixed_clock(monkeypatch)
 
 
 def grant():
-    return j.Grant("a" * 64, int(time.time()) + 10000, j.HARD + j.FLOOR)
+    return j.Grant("a" * 64, NOW + 10000, j.HARD + j.FLOOR)
 
 
 def study(n=1, cap=50_000_000, parallel=1):
@@ -129,6 +141,8 @@ import os
 from pathlib import Path
 from research.execution import journal as j
 from jev_compactor import Block,plan
+from types import SimpleNamespace
+j.time = SimpleNamespace(time=lambda: {NOW}, monotonic=j.time.monotonic)
 req,=plan([Block(str(i),'healthy') for i in range(8)],'review',230).requests
 with j.locked(Path({str(p)!r}),{g!r}) as owner:
     owner.start({study()!r},[req])
