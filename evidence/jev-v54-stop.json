@@ -1,0 +1,8 @@
+{
+ "study":54,"manifest_count":144,"assigned":48,"observed":0,"missing":48,"attempts":0,"confirmed_nano":0,"new_liability_nano":0,
+ "reason":"The first reservation had nine questions. Binding permitted up to 16, but the cumulative journal applied the eight-question default because V54 was absent from the named joint studies. The failed writer stopped before any durable reservation or wire dispatch. The study marker and start persist.",
+ "record":"da04cfeb9b7ac2169cf4c72dc0a0acdbc5c3734073d1ff480043249f348ef9ad",
+ "outcome_bounds":[0,48],"paired_difference_bounds_pp":[-100,100],
+ "dependent_study":55,"dependent_eligible":false,"dependent_assignments":384,"dependent_observed":0,
+ "disposition":"Closed. Preserve the start and exact zero-attempt state. Only a terminal event matching the original amended grant, full preceding identity set, original hold, debit, definition and sealed record may archive the empty study. No reopening, replay over a network, credit or attempt restoration."
+}

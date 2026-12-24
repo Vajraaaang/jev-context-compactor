@@ -56,8 +56,13 @@ V53 = "jev-patch-reader-v53"
 V54 = "jev-paths-v54"
 V55 = "jev-path-reader-v55"
 V56 = "jev-stream-v56"
-AGENT_STUDIES = (V52, V53, V54, V55, V56)
-CHOICE_STUDIES = (V21, V25, V30, V38, V39, V46, V53, V55)
+V57 = "jev-lineage-v57"
+V58 = "jev-lineage-reader-v58"
+V54_STOP = "da04cfeb9b7ac2169cf4c72dc0a0acdbc5c3734073d1ff480043249f348ef9ad"
+V54_HISTORY = "d25539dcd76699734e191f302151199f6b355745526541b2affbc1228910e5db"
+V54_MANIFEST = "d0c0161d36b5b6d2bab3ba203cce080c22e930db1a1210718ea3422f755ae8b9"
+AGENT_STUDIES = (V52, V53, V54, V55, V56, V57, V58)
+CHOICE_STUDIES = (V21, V25, V30, V38, V39, V46, V53, V55, V58)
 MAX_LINE = 8192
 MAX_EVENTS = AMENDED_LIMIT * 7 + 128
 HEX = re.compile("[0-9a-f]{64}")
@@ -314,6 +319,10 @@ class Study:
                 == (V8_MANIFEST, 50_000_000, 128, 1, 1800),
                 "V8 protocol changed",
             )
+
+
+def question_limit(name):
+    return 16 if name in ("jev-joint-v28", V29, V37, V45, V57) else 8
 
 
 def binding(req):
@@ -623,9 +632,7 @@ class Journal:
                 check(
                     HEX.fullmatch(body)
                     and HEX.fullmatch(digest)
-                    and integer(
-                        count, 1, 16 if spec.name in ("jev-joint-v28", V29, V37, V45) else 8
-                    )
+                    and integer(count, 1, question_limit(spec.name))
                 )
                 check(body not in self._seen and integer(e["index"], 0, spec.count - 1))
                 check(len(rows) < spec.count and all(r["index"] != e["index"] for r in rows))
@@ -648,6 +655,22 @@ class Journal:
                     and all(integer(v, 0, 2**63 - 1) for v in e["values"])
                 )
                 study.setdefault("timings", []).append(e["values"])
+            elif action == "archive_empty_v54":
+                check(e == {"event": "archive_empty_v54", "record": V54_STOP})
+                check(spec == Study(V54, V54_MANIFEST, 120000000, 144, 4, 900))
+                check(self.amended and not rows and not self._pending and not study["spent"])
+                check(
+                    not study["complete"]
+                    and self.spent == 201873147
+                    and self.liability == MAX_CHARGE
+                )
+                check(
+                    len(self._seen) == 5238
+                    and sha(dumps(sorted(self._seen)).encode()) == V54_HISTORY
+                )
+                study["terminated"] = True
+                self._active = None
+                self.halted = False
             elif action == "retire":
                 # A fully billed but rejected answer can terminate a study.
                 # No continuation, no debit release and no transport ambiguity.
@@ -786,6 +809,11 @@ class Journal:
             self._admission(additional=spec.count, duration=spec.duration)
             bound = [binding(r) for r in requests]
             check(
+                all(count <= question_limit(spec.name) for _, _, count in bound),
+                "study question width",
+            )
+            check(spec.name not in (V54, V55), "closed or ineligible study")
+            check(
                 len({r[0] for r in bound}) == spec.count
                 and all(b[0] not in self._seen for b in bound),
                 "duplicate physical body",
@@ -807,6 +835,18 @@ class Journal:
             self._clock = time.time()
             self._write(dict(event="start", study=asdict(spec), start=int(self._clock)))
             self._allowed = {item: i for i, item in enumerate(bound)}
+
+    def archive_empty_v54(self, record):
+        """Terminal only. Keep the original start, every body identity and all liabilities."""
+        with self._lock:
+            self._check()
+            check(self._expires == 0 and self.halted and self._active and self._active.name == V54)
+            check(sha(record) == V54_STOP and not self._pending)
+            frozen = load_object(record.decode())
+            study = self.studies[V54]
+            check(frozen["definition"] == study["definition"] and not frozen["complete"])
+            check(frozen["attempts"] == study["attempts"] == [])
+            self._write(dict(event="archive_empty_v54", record=V54_STOP))
 
     def retire_settled(self, record, expected_sha):
         """Manual terminal event for a fully accounted, archived numerical refusal."""

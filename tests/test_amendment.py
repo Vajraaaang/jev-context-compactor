@@ -210,3 +210,54 @@ def test_marker_mutation_and_rollback(prior):
             z._check()
     with pytest.raises(j.Stop), j.locked(path, g):
         pytest.fail("accepted altered marker")
+
+
+def test_width_mismatch_precedes_durable_start(tmp_path, monkeypatch):
+    monkeypatch.setattr(j, "time", SimpleNamespace(time=lambda: NOW, monotonic=lambda: 1))
+    path = tmp_path.resolve() / "private"
+    with j.locked(path, grant(), create=True) as z:
+        r = replace(bodies(1)[0], count=9)
+        with pytest.raises(j.Stop, match="width"):
+            z.start(study(), [r])
+        assert not z.studies and set(os.listdir(path)) == {"events", "witness"}
+        with pytest.raises(j.Stop):
+            z.start(replace(study(), name=j.V54), [bodies(1)[0]])
+    assert j.question_limit(j.V54) == 8 and j.question_limit(j.V57) == 16
+
+
+def test_only_exact_empty_failure_can_be_archived(tmp_path):
+    raw = Path("evidence/agent-v54-measured.json").read_bytes()
+    spec = j.Study(**json.loads(raw)["definition"])
+    path = tmp_path.resolve() / "private"
+    with j.locked(path, grant(), create=True) as z:
+        # Synthetic in-memory terminal event at the recorded, sanitized checkpoint.
+        z._apply(dict(event="start", study=json.loads(raw)["definition"], start=NOW))
+        z._amended_at = NOW
+        z._withheld = j.MAX_CHARGE
+        z.spent = 201873147
+        z.halted = True
+        before = list(audit.CAMPAIGNS + audit.FOLLOW_UP)
+        records = [audit.measurement(v) for v in before] + [
+            json.loads(Path(f"evidence/agent-v{v}-measured.json").read_bytes()) for v in (52, 53)
+        ]
+        z._seen = {r["body"] for s in records for r in s["attempts"]}
+        with pytest.raises(j.Stop):
+            z.archive_empty_v54(raw + b" ")
+        z._pending["x"] = {}
+        with pytest.raises(j.Stop):
+            z.archive_empty_v54(raw)
+        z._pending.clear()
+        z.studies[spec.name]["attempts"].append({})
+        with pytest.raises(j.Stop):
+            z.archive_empty_v54(raw)
+        z.studies[spec.name]["attempts"].clear()
+        history = z._seen.copy()
+        z.archive_empty_v54(raw)
+        assert (
+            z.studies[spec.name]["terminated"]
+            and z._seen == history
+            and z.liability == j.MAX_CHARGE
+            and z.spent == 201873147
+        )
+        with pytest.raises(j.Stop):
+            z.archive_empty_v54(raw)
