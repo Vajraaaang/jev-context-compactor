@@ -116,7 +116,8 @@ def proof(directory, files, command, expected):
         check(path.resolve().is_relative_to(root.resolve()), "archive traversal")
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(raw)
-    actual = _offline(root, f"research.{command[0]}", *command[1:])
+    module = command[0] if command[0].startswith("examples.") else f"research.{command[0]}"
+    actual = _offline(root, module, *command[1:])
     check(actual == (DATA / expected).read_bytes(), f"replay mismatch: {expected}")
     print("measured replay", expected)
 

@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -255,7 +256,10 @@ def compatibility():
             old_lock = git("show", f"{STUDIES[name][0]}:uv.lock")
             new_lock = (ROOT / "uv.lock").read_bytes()
             prior = b'name = "jev-context-compactor"\nversion = "0.4.0.dev0"'
-            updated = b'name = "jev-context-compactor"\nversion = "0.4.0.dev1"'
+            version = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf8"))[
+                "project"
+            ]["version"]
+            updated = f'name = "jev-context-compactor"\nversion = "{version}"'.encode()
             if (
                 original["lock"] != hashlib.sha256(old_lock).hexdigest()
                 or old_lock.count(prior) != 1

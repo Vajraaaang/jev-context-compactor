@@ -128,3 +128,39 @@ def test_at_scale_injected_transport_refusal_never_starts_second_wave():
     with pytest.raises(ConnectionError, match="disconnect"):
         asyncio.run(run(callback))
     assert callback.seen == 1
+
+
+def test_million_scale_real_wire_replay_in_both_command_modes(tmp_path):
+    from research.execution import v44
+    from research.execution.analysis import responses
+    from research.execution.audit import measurement
+
+    history = v44.primary()
+    p = v44.wide(history, 0)
+    replies = responses(v44.prepare()[1], measurement(44))
+    frame = dict(
+        task=v44.scale.TASKS[0],
+        input_budget=v44.CAP,
+        history=list(map(asdict, history)),
+        max_requests=192,
+        required_ranges=v44.targets(history, 0),
+    )
+
+    def encode(data):
+        return json.dumps(data, separators=(",", ":")).encode()
+
+    blocked = json.loads(
+        cli(tmp_path, "compact", data=encode(dict(frame, max_requests=64)), expected=2)
+    )
+    assert blocked["error"]["code"] == "jev_limit"
+    frame["replies"] = {q.digest: json.loads(replies[q.digest].body) for q in reversed(p.requests)}
+    packet = encode(frame)
+    one = cli(tmp_path, "compact", data=packet)
+    stream = cli(tmp_path, "worker", data=packet + b"\n")
+    assert stream == one
+    actual = json.loads(one)
+    assert actual["ok"] and actual["result"]["after"] == 21181
+    assert (
+        actual["result"]["stdin"]
+        == p.resolve([replies[q.digest] for q in p.requests]).stdin.decode()
+    )

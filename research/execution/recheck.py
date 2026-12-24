@@ -5,7 +5,7 @@ import tempfile
 
 from ..provenance import DATA, _offline, digest, git, source_files
 from ..qualification.audit import summary
-from . import audit, proof, residency, scale, scale_compare
+from . import audit, cold, proof, residency, scale, scale_compare
 from .journal import check, sha
 
 LIVE = {
@@ -117,9 +117,33 @@ def sealed_tree(rev):
     }
 
 
+def final_profiles():
+    program = "6fb6d79d55f7c5fb71a122fcb0b1b82f8ef69dec"
+    data = json.loads(preserved("a1b2ef8e75aa2c6182f95a1e599e0f2c5250dff3", "jev-v49-profile.json"))
+    check(data["script"] == sha(git("show", f"{program}:research/execution/cold.py")))
+    protocol = preserved(program, "jev-v49-plan.json")
+    check(sha(protocol) == data["protocol"] and data["summary"] == cold.summary(data["rows"]))
+    versions = [digest(source_files(json.loads(protocol)[k])) for k in ("baseline", "candidate")]
+    for i, run in enumerate(data["rows"]):
+        check(run["library"] == versions[(i + i // 2) % 2])
+    print("verified cold, cached and verification overhead")
+    cases = preserved("3e0b5cb5da597e1347b8726d5e8e12afcd83de91", "jev-v48-replay.json")
+    host = "185442d888c5fcfde82803901bef6d3114de0478"
+    with tempfile.TemporaryDirectory() as tmp:
+        files = proof.tree(host)
+        files.update(proof.archive(host, ["examples"]))
+        proof.proof(tmp, files, ("examples.orchestration",), "jev-v48-replay.json")
+    check(_offline(DATA.parent, "examples.orchestration") == cases)
+    current = json.loads(_offline(DATA.parent, "examples.large_history"))
+    previous = json.loads((DATA / "jev-v44-analysis.json").read_bytes())["stages"][7]["coverage"]
+    check(current["input_digest"] == previous["stdin"] and current["requests_sent"] == 0)
+    print("verified host revocation and large-history examples")
+
+
 def verify():
     static()
     profiles()
+    final_profiles()
     check(tuple(LIVE) == audit.FOLLOW_UP)
     for version, (rev, first, command) in LIVE.items():
         files = sealed_tree(rev)
