@@ -71,3 +71,17 @@ def test_staggered_measured_session_path_and_missing_case_faults():
     assert len(rows) == 96 and all("jev" not in r["arms"] for r in rows)
     with pytest.raises(Stop):
         asyncio.run(v38.assemble({**empty, "complete": True}, reqs))
+
+
+def test_linked_reader_has_distinct_physical_packets_and_no_scoring_labels():
+    spec, reqs, _ = v38.prepare()
+    assert len(reqs) == len({r.body for r in reqs}) == spec.count == 350
+    for req in reqs:
+        obj = json.loads(req.body)
+        assert set(obj["state"]) == {"stdin", "schema"}
+        assert set(obj["questions"]) == {"next_step"}
+        assert req.count == 1
+    with pytest.raises(Stop):
+        replace(spec, count=351)
+    with pytest.raises(Stop):
+        replace(spec, manifest="0" * 64)
