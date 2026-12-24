@@ -1,4 +1,4 @@
-"""V32 local overhead and bounded pressure. No credential, network or live request path."""
+"""V32.1 local overhead and bounded pressure. No credential, network or live request path."""
 
 import asyncio
 import json
@@ -21,7 +21,7 @@ from .analysis import latency, responses
 from .journal import check, sha
 from .veto import registry
 
-PROTOCOL = DATA / "jev-v32-plan.json"
+PROTOCOL = DATA / "jev-v32.1-plan.json"
 MODES = ("split", "joint", "pinned")
 FIELDS = ("prepare", "first", "verify", "serialize", "repeat")
 GROWTH = ("append", "plan", "full", "verify")
@@ -112,9 +112,7 @@ async def one(c, item, method, read, saved):
         session.close()
 
 
-async def local(rep, data):
-    _, reqs, _ = v29.prepare()
-    observed = responses(reqs, data["jev-v29-measured.json"])
+async def local(rep, data, observed):
 
     async def read(req):
         return observed[req.digest]
@@ -147,7 +145,9 @@ def measure(rep):
     jc.count_tokens("cold")
     cold = clock() - t
     data = inputs()
-    handoffs = asyncio.run(local(rep, data))
+    _, reqs, _ = v29.prepare()
+    observed = responses(reqs, data["jev-v29-measured.json"])
+    handoffs = asyncio.run(local(rep, data, observed))
     source = [planning.batch(jc, i) for i in range(96)]
     growth = planning.growth(jc, "prepared", source)
     fixed = planning.fixed(jc, "prepared", source, 1440)

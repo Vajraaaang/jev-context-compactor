@@ -1,0 +1,9 @@
+{
+  "study": "jev-host-v32",
+  "implementation": "1eefc4fbd6e69289336bcc4e553cf6c6898919f5",
+  "protocol": "4ee0a79dd4f809bb3ecbe7632df4336c35b27f8b598e20a4925823ee202f924a",
+  "worker": 0,
+  "requests_sent": 0,
+  "timing_records": 0,
+  "cause": "RuntimeError in V29 metadata verification before the first replay. prepare() started an event loop from inside the worker event loop. The process exited. No timing output."
+}
