@@ -240,8 +240,7 @@ def _alternatives(
 def _fits_wire(group: Group, limit: int) -> bool:
     # Rendered JSONL contains no raw control chars except newlines. Escaping
     # each code point inside outer JSON costs at most four UTF-8 bytes.
-    lines = group.lines
-    return 4 * len(lines) <= limit or len(dumps(lines).encode()) - 2 <= limit
+    return 4 * len(group.lines) <= limit or group.escaped_bytes <= limit
 
 
 def _score_views(
@@ -327,11 +326,7 @@ def plan(
     scope = sha256(
         context + dumps([input_budget, batch_size, _protection(ctx.protected)]).encode()
     ).digest()
-    parents = {
-        i: sha256(dumps(i).encode() + b"\0" + ctx.groups[i].lines.encode()).digest()
-        for i in {o.index for o in options}
-    }
-    items = [(o.lines, parents[o.index]) for o in options]
+    items = [(o.lines, ctx.groups[o.index].parent_digest) for o in options]
     if batch_size == "joint":
         if len(items) > 16:
             raise JevLimitError("joint judgment requires at most 16 views")

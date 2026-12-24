@@ -3,6 +3,7 @@
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field, replace
 from functools import cached_property
+from hashlib import sha256
 
 from .protocol import Block, dumps, exchanges
 from .tokens import count_tokens
@@ -74,6 +75,16 @@ class Group:
     @property
     def lines(self) -> str:
         return "".join(v.line for v in self.views)
+
+    @cached_property
+    def parent_digest(self) -> bytes:
+        """Bind score reuse to the original bytes and position, independent of task."""
+        return sha256(dumps(self.index).encode() + b"\0" + self.lines.encode()).digest()
+
+    @cached_property
+    def escaped_bytes(self) -> int:
+        """The cost inside a JSON string, with its two outer quotes removed."""
+        return len(dumps(self.lines).encode()) - 2
 
     @cached_property
     def tokens(self) -> int:

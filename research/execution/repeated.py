@@ -12,7 +12,6 @@ from jev_compactor import plan
 from jev_compactor.protocol import dumps
 
 from ..measure import fingerprint
-from ..provenance import DATA
 from . import agent, pressure, scale, v56
 from .compare_host import guarded, prepare
 from .journal import check, sha
