@@ -81,3 +81,32 @@ def test_two_page_layouts_block_joint_handoff_and_reuse_every_repeat(monkeypatch
     assert len(sender.sent) == sum(len(v18.unique(t)) for t in traces)
     for i in (0, 1):
         assert [x[6] for x in sender.notes if x[0] == i and x[1] in (1, 4)] == [0, 0]
+
+
+def test_overlap_trace_preserves_both_owners_after_waiter_cancellation():
+    from research.execution import v27
+
+    class Guard:
+        def __init__(self):
+            self.notes = []
+            self.pending = 0
+            self.peak = 0
+
+        async def __call__(self, req):
+            self.pending += 1
+            self.peak = max(self.peak, self.pending)
+            try:
+                await asyncio.sleep(0)
+                return reply(req)
+            finally:
+                self.pending -= 1
+
+        def note(self, *row):
+            self.notes.append(row)
+
+    sender = Guard()
+    _, _, execute = v27.prepare()
+    asyncio.run(execute(sender))
+    assert sender.peak == 4 and sender.pending == 0
+    assert len(sender.notes) == 48
+    assert all(n[1:4] == (4, 3, 1) for n in sender.notes if len(n) == 16)

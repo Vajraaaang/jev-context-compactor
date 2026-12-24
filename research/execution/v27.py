@@ -187,14 +187,14 @@ async def pair(index, units, send):
 
     def session(i):
         async def deliver(req):
-            owner, step = lookup[req.digest]
+            owner, _ = lookup[req.digest]
             check(owner == i)
             pending.append(req.digest)
             if len(pending) == 4:
                 started.set()
             await release.wait()
             response = await send(req)
-            finished.append(4 * owner + step)
+            finished.append(pending.index(req.digest))  # relative to actual callback entry order
             return response
 
         return JevSession(deliver, cache_size=3, concurrency=2, request_limit=4, timeout=60)

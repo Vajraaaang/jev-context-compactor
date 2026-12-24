@@ -131,6 +131,17 @@ class Study:
                     1200,
                 )
             )
+        if self.name == "jev-lifecycle-v27":
+            check(
+                (self.manifest, self.cap, self.count, self.parallel, self.duration)
+                == (
+                    "d7ac39bc08a5fd184727124f921f846baf576b40000bd162d7d005a94d0937f1",
+                    50_000_000,
+                    128,
+                    4,
+                    900,
+                )
+            )
         if self.name == V23:
             check(
                 (self.manifest, self.cap, self.count, self.parallel, self.duration)
