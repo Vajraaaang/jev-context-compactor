@@ -1,0 +1,43 @@
+{
+  "allow": "13c88a798b35087fb0e6609da9eba0b7f05c7cb097dfcea83eaa1bf655c93392",
+  "environment": {
+    "dependencies": {
+      "jsonschema": "4.26.0",
+      "puretiktoken": "0.2.1",
+      "tiktoken": "0.14.0"
+    },
+    "library": "b2ac8108974fb1bbe434266e58b0a046ac7adced1fe642af784a5bed36253e44",
+    "lock": "deb104d68aadbd9d182777396e4fe8569e404078c4a2248853f0333bf6832c45",
+    "machine": "arm64",
+    "python": "3.13.5",
+    "python_sha256": "8b48fff12a0ebe55376a88660c7fb3b9390c093759be2aff07129839bdece0d4",
+    "release": "25.3.0",
+    "system": "Darwin"
+  },
+  "gates": "All 200 accounted, no unmapped environment, unexpected content, unresolved disclosure or round-trip loss. Do not claim eligibility without independent sandbox review, exact simulator fidelity and complete native compatibility or separate approval of the translation. A static input result cannot prove dynamic tool dependencies or later context pressure. Stop on malformed or unexpected content and count all remaining assignments as unavailable.",
+  "id": "bfcl-static-q1",
+  "licensing": "The pinned repository and official card identify Apache-2.0. Only the authored eight simulator domains and a single public augmented split are in scope. No release of source cases, schema contents, third-party media or simulated state. Stop on unexpected content or an unresolved source constraint.",
+  "population": "200 assigned multi-turn long-context rows only at the allowlisted revision. One deterministic prefix pass per case, no retries, no replacements. Input byte streams are hash-sealed but the case contents remain unread until this revision is committed.",
+  "preflight": "Startup-only diagnostics exposed a required root-directory read for dyld and rejected Darwin process RSS and data rlimits. An independent process-memory monitor and per-case checks replace unsupported limits. The dry worker without case read privileges then passed isolated execution and tested a denied sentinel read and write.",
+  "prereview": "Static schema inventory before case access found 128 declarations and no global name collisions. All native argument objects use a different dialect. Compare a reversible dict/object, float/number mapping with unmodified defaults, names and response annotations. Score native compatibility independently. No synthesized fields, calls or environmental operations.",
+  "resources": "One isolated Darwin arm64 CPU worker, no subprocess, network or write capability. Cleared environment, isolated Python, no user site or bytecode writes, sandbox read allowlist, input size bounds, fixed hash checks, disabled core dumps, monotonic supervisor timeout and internal watchdog, process resident memory sampled every 10 ms with 1536 MiB stop plus internal 2 GiB high-water check. Thirty minutes from first metadata lookup. 256 MiB inbound, 1 GiB scratch, preflight controls only before a one-use marker. Any unexpected stop is terminal. No raw outputs.",
+  "runner": {
+    "parent.py": "9fb0998ac6e5f1a875097d0418460539b2e808261471504971b2f2d911cdec83",
+    "worker.py": "9aab86df0c8819ceddd18eddd464c6f070c655f5b571a091f9b18feed92dc00a"
+  },
+  "scope": "Static representation and eligibility only. No code imports from the input directory, answers, graders, action generation, upstream execution, agents, model calls or submissions. No disclosure of case contents. External spend 0. Retain counts, hashes and reason codes only.",
+  "sha256": {
+    "BFCL_v4_multi_turn_long_context.json": "78c3268c5cc8e97c0f4ec6c811b3b9a2bba14323b1830b7a874b06d822749324",
+    "gorilla_file_system.json": "c4c1b741c71e2a17c97a5dc9c4a91d89978c4eaece56494d14272d5df6c650e9",
+    "math_api.json": "83fa31708c89442bdcf12ac4dfbe3be8663ec9183a1b1524a9fda98164bc7e0b",
+    "message_api.json": "4d58ea933a5d2b280d7a52366617fb47fecd333d7b0e08e724db6fa12fb5f847",
+    "posting_api.json": "87f9fc404a06e4107d7c366f1399c596440e84c16cb119faf374b2f532d86e8b",
+    "ticket_api.json": "31324e0380782664fe82ba05bd23517808ad55692b45a5fe7c3d4d395fe4f0f8",
+    "trading_bot.json": "1a7933fd8f0cb8fbec38aeae05cb8c24132747cad4904fe1c13ac3d01fc22c2d",
+    "travel_booking.json": "f17b950c13adddf41d0848077df58788252e4c2e7cad5cfa71c8c4bf04f57b26",
+    "vehicle_control.json": "0c8a66292844874ef7b168f343bc394d8615d2d9e1f4387999a9ee23011eac78"
+  },
+  "total_inbound_payload": 515733,
+  "wire": "Encode every prefix of the received questions in order. Separate current task and earlier user messages. No future message or privileged initial state. Preserve host metadata and boundaries, class names, state and dependencies. Compare reconstructed documents by JSON type and UTF-8 content, plus byte-exact original lines under standard and compact serializers. Reconstruct and recount every UTF-8 reader packet plus response schema. Count mandatory tool, task and system minimum, as well as the conservative all-arrived-questions floor and full length at 8192 and 16384 tokens. Real observations are unknown. Literal file equality, equivalent JSON content, exact product wire, static state binding and runtime simulator support are separate outcomes.",
+  "worker": "1aa8f492b73d34093e9c4a2658026524d589f285649d6561e41841288e6f6bb0"
+}
