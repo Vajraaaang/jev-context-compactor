@@ -7,6 +7,7 @@
 | Evidence | Coverage | Supported conclusion |
 | --- | --- | --- |
 | [Real Jev requests](research/MEASURED.md) | 3,786 physical requests across 14 synthetic studies | Three study stops. Jev beat trigrams on symptom prompts and lost on literal lookups. |
+| [Minimum packets](research/MEASURED.md#what-is-the-smallest-sufficient-packet) | 288,768 combinations across three earlier studies | Retaining all labeled bytes at minimum cost still allowed reader error and compulsory exposure to misleading sibling text. |
 | [Revision safety](research/MEASURED.md#what-went-wrong) | 54 unsupported split packets, eight false approvals | Required ranges vetoed every unsupported packet when the host knew the current revisions. Seven false approvals reached 0.99 reader confidence. |
 | [Host performance](research/MEASURED.md#local-processing-and-pressure) | Two six-pair comparisons and a saturation test | First pinned handoffs improved by 61% on the release workload. First planning on a large log regressed 3.5%. |
 | [Jev-only engineering](research/JEV-RESULTS.md) | 432 joint range checks, 126 CPU workers, four workflows and two rejected page designs | Earlier refusals and faster local planning. These earlier local measurements are separate from the live results. |

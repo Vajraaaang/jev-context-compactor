@@ -51,6 +51,8 @@ EXTRA = (
     ("59b2b6f5e28192957351b9bca740143843dd8940", "controls.prefix", "jev-v22.1-analysis.json"),
     ("33b2f47a0c01dc3cb2545e1a1a3958a8d43f2780", "execution.quantization", "jev-v26-analysis.json"),
     ("d5f30d6dbb0b1b804b6ef48a704fd1d16567e820", "execution.veto", "jev-v31-analysis.json"),
+    ("55196f160ca0b722811fbd5efef22901a6567df3", "execution.minimum", "jev-v35-analysis.json"),
+    ("7062e6eda26e05a1d90c9b10642a8f2b64c2fcf1", "execution.alignment", "jev-v36-analysis.json"),
 )
 
 

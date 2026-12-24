@@ -657,6 +657,85 @@ def queries(small, report):
     return f.finish()
 
 
+def alignment(small, report):
+    """The complete 64 by 64 incidence matrix, run-length encoded by identical rows."""
+    from itertools import groupby
+
+    case = next(r for r in report["layouts"] if r["style"] == "status" and r["width"] == 1024)
+    f = Figure(
+        small,
+        653 if small else 444,
+        "What fits beside a required log entry?",
+        "The aligned layout can retain every same-row pair and cannot isolate them. Shifting loses every same-row dependency. Both layouts together need nearly twice the traffic.",
+    )
+    m, r = f.m, f.right
+    f.text(m, 28, "V36  /  PARALLEL LOGS", 15, SUB, mono=True)
+    f.text(
+        r,
+        28,
+        "64 by 64" if small else "64 ROWS PER LOG    /    1,024-BYTE PAGES",
+        15,
+        SUB,
+        "end",
+        True,
+    )
+    f.text(
+        m,
+        62,
+        "Can we separate the entries?" if small else "Which pairs can fit in one handoff?",
+        21 if small else 25,
+    )
+    f.line(m, 80, r, 80)
+    comments = ("Same row kept", "Same row lost", "Both options")
+    for index, (key, label) in enumerate(
+        (("aligned", "Aligned"), ("shift", "Shifted"), ("both", "Both layouts"))
+    ):
+        rows = case["arms"][key]["rows"]
+        x = m if small else m + 274 * index
+        y = 137 + 152 * index if small else 144
+        step = 2 if small else 3
+        f.text(x + 145 if small else x, y + 42 if small else y - 20, label, 17 if small else 18)
+        f.text(x + 145 if small else x, y + 69 if small else y + 219, comments[index], 15, SUB)
+        f.rect(x, y, 64 * step, 64 * step, EDGE)
+        offset = 0
+        for line, group in groupby(rows):
+            height = step * len(list(group))
+            column = 0
+            for tone, span in groupby(line):
+                width = step * len(list(span))
+                if tone != "2":
+                    f.rect(x + column, y + offset, width, height, {"1": LOST, "3": KEPT}[tone])
+                column += width
+            offset += height
+        if small:
+            n = sum(s.count("1") + s.count("3") for s in rows)
+            f.text(x + 145, y + 98, f"{n:,} pairs fit", 15, TEXT, mono=True)
+    for x, c, name in zip(
+        ([m, 119, 225] if small else [m, 238, 430]),
+        (LOST, KEPT, EDGE),
+        ("Paired", "Either", "Apart")
+        if small
+        else ("Paired only", "Either choice", "Separate only"),
+        strict=True,
+    ):
+        y = 111 if small else 393
+        f.rect(x, y - 11, 13, 13, c, BASE if c == EDGE else "none")
+        f.text(x + 21, y, name, 15)
+    if small:
+        f.line(m, 585, r, 585)
+        f.text(m, 611, "A runs down. B runs across.", 15, SUB)
+        f.text(m, 634, "Same positions lie on the diagonal.", 15, SUB)
+    else:
+        f.text(
+            m,
+            425,
+            "Row A runs down and row B across. The diagonal represents matching positions.",
+            15,
+            SUB,
+        )
+    return f.finish()
+
+
 async def generate():
     v1 = await report(recording())
     data = json.loads((DATA / "local-quality-v2.json").read_bytes())
@@ -682,6 +761,7 @@ async def generate():
     preflight = json.loads((DATA / "jev-preflight-v9.json").read_bytes())
     decisions = json.loads((DATA / "jev-v30-analysis.json").read_bytes())
     logs = json.loads((DATA / "jev-v18-analysis.json").read_bytes())
+    positions = json.loads((DATA / "jev-v36-analysis.json").read_bytes())
     figures = {}
     for small in (False, True):
         version = "-mobile" if small else ""
@@ -694,6 +774,7 @@ async def generate():
             ("joint", joint(small, preflight)),
             ("release", release(small, decisions)),
             ("queries", queries(small, logs)),
+            ("alignment", alignment(small, positions)),
         ):
             figures[f"{name}{version}.svg"] = figure
     return figures

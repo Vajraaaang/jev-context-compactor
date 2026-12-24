@@ -707,6 +707,55 @@ def measured():
             )
         )
     yield "cpu", modes
+    lower = result(35)["summary"]
+    yield (
+        "minima",
+        [
+            row(
+                label,
+                s["assigned"],
+                number(s["legal"]),
+                s["feasible"],
+                s["avoid_complete"],
+                c["supported"],
+                c["minimal"],
+                c["excess"],
+                number(c["correct_minimal"]),
+            )
+            for k, arm, label in (
+                ("logs", "jev", "V18 Jev"),
+                ("logs", "char3", "V18 trigrams"),
+                ("workflows", "jev", "V20 Jev"),
+                ("workflows", "fields", "V20 fields"),
+                ("releases", "split", "V29 split"),
+                ("releases", "joint", "V29 joint"),
+                ("releases", "lookup", "V29 lookup"),
+            )
+            for s in [lower[k]]
+            for c in [s["methods"][arm]]
+        ],
+    )
+    grid = result(36)["summary"]
+    yield (
+        "alignment",
+        [
+            row(
+                label,
+                *(
+                    number(r["changes"][k]["available"])
+                    for k in ("diagonal_require", "diagonal_exclude", "all_require", "all_exclude")
+                ),
+                number(r["changes"]["all_require"]["lost"]),
+                number(r["changes"]["all_exclude"]["lost"]),
+                r["questions"],
+                r["requests"],
+                number(r["size"]),
+                number(r["local_tokens"]),
+            )
+            for key, label in (("aligned", "Aligned"), ("shift", "Shifted"), ("both", "Both"))
+            for r in [grid[key]]
+        ],
+    )
 
 
 def generated():

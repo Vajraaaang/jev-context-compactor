@@ -2,9 +2,9 @@
 
 **Defer general adoption.** On 128 synthetic release decisions, one joint Jev judgment kept both facts and a Jev reader chose the right action 128 times. Splitting the same evidence across batches gave 74 correct decisions and eight false permissions. A simple signed-revision lookup supplied **identical reader inputs in all 128 cases**, at 30% of the modeled inference cost of joint selection. Full history also tied joint selection at lower cost when the cap was relaxed.
 
-[Release decisions](#two-record-release-decisions) · [False permissions](#what-went-wrong) · [Retention](#where-relevance-helped) · [Uncertainty](#paired-effects-and-uncertainty) · [Spending](#physical-usage) · [Latency](#latency-and-throughput) · [Local costs](#local-processing-and-pressure) · [Reproduction](#replay-and-audit)
+[Release decisions](#two-record-release-decisions) · [False permissions](#what-went-wrong) · [Retention](#where-relevance-helped) · [Minimum packets](#what-is-the-smallest-sufficient-packet) · [Uncertainty](#paired-effects-and-uncertainty) · [Spending](#physical-usage) · [Latency](#latency-and-throughput) · [Local costs](#local-processing-and-pressure) · [Reproduction](#replay-and-audit)
 
-This report covers a closed authorization for synthetic, project-owned inputs. Jev 1.16.0 supplied real Score and Choice answers. No applications were released and no external actions were executed. The outcome is a closed-set classification. We did not measure agent task completion, customer outcomes, a public benchmark, minimum sufficient content or a net financial return. The [earlier recording](../BENCHMARKS.md#replay-the-jev-run) is separate.
+This report covers a closed authorization for synthetic, project-owned inputs. Jev 1.16.0 supplied real Score and Choice answers. No applications were released and no external actions were executed. The outcome is a closed-set classification. We did not measure agent task completion, customer outcomes, a public benchmark, minimum content for real decisions or a net financial return. The [earlier recording](../BENCHMARKS.md#replay-the-jev-run) is separate.
 
 ## Two-record release decisions
 
@@ -173,6 +173,57 @@ Across the 240 decisions, 1,240,078 original local tokens became 180,751 supplie
 
 Both Jev conditions retained 128/128 unchanged targets. Among updated targets joint retained 128/128 versus 85/128. The gain was concentrated on single arrivals. At equal prefix reuse, joint used 503,204 incremental scoring tokens ($0.010567284) versus 212,052 ($0.004453092), **2.37×** the charge. Median compaction rose from 135.21 to 144.58 ms. Joint met the quality gate as an explicit option. It can be worse for repeated appends. It fails if more than 16 questions or 24,000 bytes would be needed in one request.
 
+## What is the smallest sufficient packet?
+
+**V35 retrospective audit.** For each original task and local cap, consider all of its approved views. Keep protected records and choose zero or one view per optional exchange. The question is which combinations contain every labeled byte range at the lowest exact token count. Labels are used only after generating the views. No scoring inputs, order, budgets, prior analyses or reader outcomes change.
+
+[Protocol](../evidence/jev-v35-plan.json) · [Enumeration and second calculation](execution/minimum.py) · [Per-item minima](../evidence/jev-v35-analysis.json)
+
+Of 288,768 combinations, 31,744 fit their caps. The calculation also minimized each necessary group independently and dropped every positive-cost unneeded group. Both calculations agreed. Every minimum and recorded packet was recounted using the rendered UTF-8 stdin and schema. We required every matched packet's source ranges and digest to agree.
+
+<!-- begin minima -->
+
+| Method | Assigned | Fit cap | Cover labels | Clean cases | Supported | Minimum | Extra tokens | Correct at minimum |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| V18 Jev | 96 | 21,120 | 102 | 0 | 80 | 76 | 10 | — |
+| V18 trigrams | 96 | 21,120 | 102 | 0 | 47 | 47 | 0 | — |
+| V20 Jev | 128 | 4,736 | 128 | 128 | 128 | 128 | 0 | 126 |
+| V20 fields | 128 | 4,736 | 128 | 128 | 69 | 69 | 0 | 67 |
+| V29 split | 128 | 5,888 | 128 | 128 | 74 | 74 | 0 | 74 |
+| V29 joint | 128 | 5,888 | 128 | 128 | 128 | 128 | 0 | 128 |
+| V29 lookup | 128 | 5,888 | 128 | 128 | 128 | 128 | 0 | 128 |
+
+<!-- end minima -->
+
+Fit cap and Cover labels count **packets** across all cases in the study. Clean cases counts assignments with at least one supporting packet containing no complete marked adverse interval. The sensitivity check excluding even partial overlap reached the same case counts. Supported and Minimum count actual selections. Extra tokens sums the excess over the minimum among supported packets only. The last column counts correct recorded reader classifications on minimum packets. The V18 logs had no reader.
+
+- **Releases.** There was one feasible packet satisfying both labels for every case. Joint Jev and the signed lookup always reached it, consuming 46,336 tokens each. Split reached it 74 times and missed a required fact 54 times. This establishes a minimum within these views and obligations. The host already knew the necessary records in the mandatory-ID control.
+- **Workflows.** Jev found the unique minimum 128 times. The reader still abstained twice. This rules out treating a minimum packet as proof of a correct action.
+- **Logs.** Jev retained the required bytes in 80 cases, reached a minimum in 76 and used just ten extra tokens across the remaining four supported packets. The 16 misses earn no credit for brevity. **Every feasible packet carried marked adverse material.** The construction put the draft or withdrawn counterpart at the same row of the sibling log. This is a failure of separation in that specific representation. It cannot show that a reader would follow the adverse content.
+
+### Why shifting parallel windows failed
+
+**V36 prospective structural control.** Four new synthetic pairs of logs used ASCII, multilingual, escaped and dense identifier text at two page widths. For each layout we checked all 64 × 64 pairs of row positions. Each condition needs 24 bytes of row A. One also requires the corresponding span in log B. The other must exclude every byte of that span. We compared aligned pages, the second result rotated by half a cycle, and the union of those views. Every candidate kept both calls and both results under the same cap. Only the aligned layout is a product option.
+
+<picture>
+  <source media="(max-width: 700px)" srcset="../evidence/alignment-mobile.svg">
+  <img src="../evidence/alignment.svg" width="100%" alt="In one 64 by 64 layout, aligned pages always keep same-row pairs together and shifted pages separate them. Both layouts offer both choices at increased traffic.">
+</picture>
+
+This map shows the 1,024-byte ASCII layout. Amber means a complete pair can be retained but A cannot be isolated. Mint means the packet can do either. Gray means only separation is possible. The diagonal corresponds to matching positions in the two logs.
+
+<!-- begin alignment -->
+
+| Views | Same row together | Same row apart | All together | All apart | Lost together | Lost apart | Questions | Calls | Bytes | Local tokens |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Aligned | 512 | 0 | 4,464 | 29,188 | 0 | 0 | 84 | 13 | 192,729 | 58,866 |
+| Shifted | 0 | 512 | 4,404 | 29,272 | 4,464 | 3,496 | 84 | 13 | 192,729 | 58,866 |
+| Both | 512 | 512 | 8,868 | 32,768 | 0 | 0 | 168 | 25 | 385,323 | 117,700 |
+
+<!-- end alignment -->
+
+The first two counts are out of 512 diagonal placements. The next two cover 32,768 placements each. Losses count placements feasible in aligned mode and impossible under the alternative. Shifting gained 3,580 exclusions while losing 3,496. It lost **every one of the 4,464 previously feasible dependencies**, gaining 4,404 different ones. Offering both layouts preserved every original option but increased planned calls from 13 to 25 and nearly doubled serialized bytes. Both alternatives failed the 25% traffic or no-loss requirement. These are correlated geometry checks with **zero sends**, no estimated Jev accuracy and no new task outcomes. [Frozen design](../evidence/jev-v36-plan.json) · [Exact placement maps](../evidence/jev-v36-analysis.json) · [Generator](execution/alignment.py)
+
 ## Paired effects and uncertainty
 
 Deltas are percentage points in all-required retention, except V21 and V30, where they measure correct reader classifications. V28 and V29 update rows compare joint against split only on changed targets. V27 pools its lifecycle stages. Each link includes all comparisons, outcome rows and sensitivity calculations.
@@ -327,12 +378,14 @@ Use a full checkout and Python 3.11 or newer. Set up once with `uv sync --locked
 export PYTHONPATH="$PWD/tests/guard"
 .venv/bin/python -m research.execution.audit | cmp evidence/jev-live-summary.json -
 .venv/bin/python -m research.execution.veto | cmp evidence/jev-v31-analysis.json -
+.venv/bin/python -m research.execution.minimum | cmp evidence/jev-v35-analysis.json -
+.venv/bin/python -m research.execution.alignment | cmp evidence/jev-v36-analysis.json -
 .venv/bin/python -m research.execution.inspect_case grammar-1903 clearance --json
 .venv/bin/python -m research.tables --check
 .venv/bin/python -m research.plot --check
 ```
 
-The [proof driver](execution/proof.py) verifies the measured source trees, compares the physical files with their first stored commits and reconstructs analyses under a network and process guard. It verifies original timings and recomputes the summary statistics. New clocks will differ. V8 uses the original library at `d8a5503` and the execution code at `0ae5bde`. V14 is analyzed with V15. The V22.1, V26 and V31 analyses use distinct pinned commits. The packaged runtime matches `b5c6294`.
+The [proof driver](execution/proof.py) verifies the measured source trees, compares the physical files with their first stored commits and reconstructs analyses under a network and process guard. It verifies original timings and recomputes the summary statistics. New clocks will differ. V8 uses the original library at `d8a5503` and the execution code at `0ae5bde`. V14 is analyzed with V15. The V22.1, V26, V31, V35 and V36 analyses use distinct pinned commits. The packaged runtime matches `b5c6294`.
 
 On Python 3.11 the analysis copy uses compensated addition for two numerical residual checks and the BM25 tie sums in V20–V22.1. Source hashes are checked before those substitutions. The target result bytes are identical on all supported interpreters. Python 3.12 and later run the pinned analyses unchanged. [Historical protocol files](JEV-PILOT.md) describe their original status. They cannot restart an experiment.
 

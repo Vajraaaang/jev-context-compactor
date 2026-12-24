@@ -172,6 +172,7 @@ Jev used **5.3% more packed tokens** than recency under the same caps. There wer
 
 ## Limits
 
+- [Exact enumeration](research/MEASURED.md#what-is-the-smallest-sufficient-packet) found the smallest packets containing the labeled evidence. Jev reached that minimum in all 128 workflow cases, yet the reader abstained twice. In the parallel logs every sufficient packet also exposed adverse material by construction. [Shifting the sibling window](research/MEASURED.md#why-shifting-parallel-windows-failed) lost useful dependencies.
 - Jev kept **37/48** literal targets versus **47/48** for research-only trigrams. On symptom descriptions it kept **43/48** versus **0/48**. [All 16 Jev misses](research/MEASURED.md#v18-logs-and-changing-objectives) kept the correct exchange and chose the wrong page.
 - Source verification establishes byte identity. Check live permissions, revision, trust and completeness before any action. An incomplete authorization can still look persuasive. Neither a high confidence nor an unexpired session establishes authority.
 - One selected page can omit another necessary fact from the same exchange. Across [432 constructed checks](research/JEV-RESULTS.md#joint-evidence), every required span was individually visible, yet **210 combinations could not fit together**. Neither [two-page alternative](research/JEV-RESULTS.md#would-two-pages-help) met its feasibility and traffic targets. The check needs trusted requirements from the caller. It cannot discover missing obligations, authenticate retrieved text or decide which correction is true.
