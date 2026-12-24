@@ -198,15 +198,8 @@ def _alternatives(
         return []
     # The default tokenizer cannot merge across our JSONL row boundaries.
     # A valid page needs every call and at least one nonempty result row.
-    if not whole and ctx.measure is count_tokens:
-        room = ctx.budget - ctx.minimum
-        # At most four single-byte tokens per Unicode scalar. Avoid another
-        # tokenization whenever even this upper bound leaves space.
-        if (
-            room <= 4 * sum(len(v.line) for v in group.views if v.block.role == "call")
-            and room <= group.call_tokens
-        ):
-            return []
+    if not whole and ctx.measure is count_tokens and group.call_tokens >= ctx.budget - ctx.minimum:
+        return []
     for width in _WIDTHS:
         key = ("pages", width)
         if (
