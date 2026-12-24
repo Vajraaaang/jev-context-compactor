@@ -52,6 +52,7 @@ jobs:
           .venv/bin/python -m pilot.study
           .venv/bin/python -m pilot.fixture_plan
           .venv/bin/python -m pilot.replay > "$RUNNER_TEMP/replayed.txt"
+          .venv/bin/python -m research.execution.inspect_case --json > "$RUNNER_TEMP/release.json"
           .venv/bin/python -m research.plot --check
           .venv/bin/python -m research.tables --check
       - name: Verify a clean wheel install outside the checkout
@@ -71,6 +72,8 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           "$RUNNER_TEMP/clean/bin/python" -m pilot.replay | cmp "$RUNNER_TEMP/replayed.txt" -
           "$RUNNER_TEMP/clean/bin/python" -m research.controls.evaluation --json | cmp evidence/offline.json -
+          "$RUNNER_TEMP/clean/bin/python" -m research.execution.inspect_case --json | cmp "$RUNNER_TEMP/release.json" -
+          "$RUNNER_TEMP/clean/bin/python" -m research.execution.audit | cmp evidence/jev-live-summary.json -
           for workflow in debugging incident support researcher; do
             "$RUNNER_TEMP/clean/bin/python" -m "examples.$workflow" > "$RUNNER_TEMP/$workflow.json"
           done

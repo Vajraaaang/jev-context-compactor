@@ -1,10 +1,15 @@
 # Benchmark scorecard
 
-**Competitive performance and downstream task success are unverified.** The local method tied the paid ranker on total cases retained. Neither method found every clue.
+**Jev's clearest gain came from grouping corrections with the reports they superseded.** In [128 synthetic release classifications](research/MEASURED.md#two-record-release-decisions), joint scoring reached 128 correct versus 74 for split scoring. An exact metadata lookup matched all 128 with less inference. A real reader classified the next action. External task completion and commercial advantage remain unverified.
+
+[Study stops and spending](research/MEASURED.md#physical-usage) · [Matched controls](research/MEASURED.md#paired-effects-and-uncertainty) · [Performance](research/MEASURED.md#latency-and-throughput) · [Reproducibility](research/MEASURED.md#replay-and-audit)
 
 | Evidence | Coverage | Supported conclusion |
 | --- | --- | --- |
-| [Jev-only engineering](research/JEV-RESULTS.md) | 432 joint range checks, 126 CPU workers, four workflows and two rejected page designs | Earlier refusals and faster local planning. No new inference or delivery outcomes. |
+| [Real Jev requests](research/MEASURED.md) | 3,786 physical requests across 14 synthetic studies | Three study stops. Jev beat trigrams on symptom prompts and lost on literal lookups. |
+| [Revision safety](research/MEASURED.md#what-went-wrong) | 54 unsupported split packets, eight false approvals | Required ranges vetoed every unsupported packet when the host knew the current revisions. Seven false approvals reached 0.99 reader confidence. |
+| [Host performance](research/MEASURED.md#local-processing-and-pressure) | Two six-pair comparisons and a saturation test | First pinned handoffs improved by 61% on the release workload. First planning on a large log regressed 3.5%. |
+| [Jev-only engineering](research/JEV-RESULTS.md) | 432 joint range checks, 126 CPU workers, four workflows and two rejected page designs | Earlier refusals and faster local planning. These earlier local measurements are separate from the live results. |
 | [Independent public benchmarks](research/PUBLIC.md) | 19 candidates screened, no scores distributed | No external accuracy, competitive ranking or commercial-readiness claim |
 | [Recorded Jev, v1](#replay-the-jev-run) | 12 internal cases, 66 real scoring requests | 11/12 all clues retained vs 4/12 for recency and 10/12 for word overlap |
 | [Local alternatives, v2](#offline-v2) | Same 12 cases, 7 local policies, 6 budget settings | A lexical query window reached 11/12 at the original caps. Its failure differed from Jev's. |

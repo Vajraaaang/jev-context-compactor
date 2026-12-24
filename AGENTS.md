@@ -18,6 +18,8 @@ for workflow in debugging incident support researcher; do
   PYTHONPATH="$PWD/tests/guard" .venv/bin/python -m "examples.$workflow"
 done
 .venv/bin/python -m research.provenance
+PYTHONPATH="$PWD/tests/guard" .venv/bin/python -m research.execution.audit | cmp evidence/jev-live-summary.json -
+PYTHONPATH="$PWD/tests/guard" .venv/bin/python -m research.execution.inspect_case
 .venv/bin/python -m research.tables --check
 .venv/bin/python -m research.plot --check
 uv build --offline
@@ -43,4 +45,4 @@ uv build --offline
 - See [the scorecard](BENCHMARKS.md) for fresh local CPU measurements. Do not replace recorded results with numbers from a different version or machine.
 - Use complete Git history for provenance. The pinned v2, v3, v4, V7, V8, V9, V12 and V13 replays run with a process and network guard. The current tree has a different runtime fingerprint. Never rewrite a historical record to make the fingerprint match.
 - Rebuild measured Markdown rows with `.venv/bin/python -m research.tables`. Review evidence, docs and the diff of `research.provenance.inventory()` against both inventories before deliberately updating `evidence/jev-integrity.json`. Leave `evidence/integrity.json` immutable. Keep the measured revision and source mappings intact.
-- The provenance command includes the original v2 ablation comparison from its own Git tree. The current script carries a different analysis digest. Use [the Jev measurement guide](research/JEV-RESULTS.md) for a fresh CPU profile and keep all original timing records. The V8 manifest remains unsent. No live calls or funding are authorized by this file.
+- The provenance command includes the original v2 ablation comparison from its own Git tree. The current script carries a different analysis digest. Use [the Jev measurement guide](research/JEV-RESULTS.md) for a fresh CPU profile and keep all original timing records. The V8 pre-execution manifest stays frozen. A later separate grant stopped on the first response. Never retry the body or release its unknown charge on replay. See [the closed run](research/MEASURED.md) for the V8 and V14–V34 evidence and [the proof script](research/execution/proof.py) for exact revisions. No live calls or funding are authorized by this file.

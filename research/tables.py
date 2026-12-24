@@ -417,6 +417,298 @@ def handoffs():
     return lines
 
 
+def money(nano):
+    """Keep every billed nanodollar, including sub-cent amounts."""
+    return f"{nano // 1_000_000_000}.{nano % 1_000_000_000:09d}"
+
+
+def measured():
+    from .execution.analysis import latency
+    from .execution.audit import measurement, summary
+
+    def result(v):
+        return read(f"jev-v{v}-analysis")
+
+    def number(n):
+        return f"{n:,}" if n is not None else "—"
+
+    def ms(values, key="median"):
+        return f"{values[key] / 1e6:,.2f}" if values and key in values else "—"
+
+    campaign = summary()
+    if campaign != read("jev-live-summary"):
+        raise ValueError("unreconciled physical accounting")
+    charges, performance = [], []
+    for k, s in campaign["studies"].items():
+        m = measurement(int(k))
+        design = "jev-pilot-v8" if k == "8" else f"jev-v{k}"
+        charges.append(
+            row(
+                f"[V{k}](../evidence/{design}-plan.json)",
+                f"[{s['status']}](../evidence/jev-v{k}-measured.json)",
+                f"{s['sent']}/{s['planned']}",
+                number(s["questions"]),
+                number(s["input_tokens"]),
+                number(s["output_tokens"]),
+                money(s["usage_nano"]),
+                money(s["held_nano"]),
+                f"{s['cap_nano'] / 1e9:.3f}",
+                f"`{m['implementation'][:12]}`",
+            )
+        )
+        valid = [r["result"]["attempt_ns"] for r in m["attempts"] if "result" in r]
+        lat = latency(valid)
+        wall = s["elapsed_ns"]
+        performance.append(
+            row(
+                f"V{k}",
+                len(valid),
+                ms(lat),
+                ms(lat, "p95"),
+                ms(lat, "p99"),
+                f"{wall / 1e9:.2f}" if wall else "—",
+                f"{s['sent'] * 1e9 / wall:.2f}" if wall else "—",
+                f"{s['peak_bytes'] / 2**20:.1f}" if wall else "—",
+            )
+        )
+    yield "physical", charges
+    yield "durations", performance
+    for v, key, arms in (
+        (21, "actions", ("jev", "fields", "char3", "bm25", "recency", "full")),
+        (30, "transfer", ("joint", "split", "lookup", "char3", "recency", "full")),
+    ):
+        labels = {
+            "joint": "Jev joint",
+            "split": "Jev split",
+            "jev": "Jev",
+            "fields": "Fields",
+            "lookup": "Signed lookup",
+            "char3": "Trigrams",
+            "bm25": "BM25",
+            "recency": "Recency",
+            "full": "Full¹",
+        }
+        group = "strata" if v == 21 else "summary"
+        hit = "success" if v == 21 else "complete"
+        packets = result(v - 1)[group]["all"]
+        choices = result(v)[group]["all"]
+        yield (
+            key,
+            [
+                row(
+                    labels[m],
+                    packets[m][hit],
+                    choices[m]["correct"],
+                    choices[m]["supported_correct"],
+                    choices[m]["abstain"],
+                    choices[m]["false_proceed"],
+                    number(choices[m]["packet_tokens"]),
+                    number(choices[m]["score_input"] + choices[m].get("initial_score_input", 0)),
+                    number(choices[m]["reader_input"]),
+                    money(choices[m]["logical_nano"]),
+                )
+                for m in arms
+            ],
+        )
+
+    v31 = result(31)["summary"]["split"]["gates"]
+    yield (
+        "screens",
+        [
+            row(
+                label,
+                *(
+                    t[k]
+                    for k in (
+                        "admitted",
+                        "blocked",
+                        "correct",
+                        "unsupported",
+                        "unsafe",
+                        "true_proceed",
+                        "abstentions",
+                    )
+                ),
+                number(t["reader_tokens"]),
+            )
+            for key, label in (
+                ("none", "All"),
+                ("margin25", "Gap ≥ 0.25"),
+                ("margin50", "Gap ≥ 0.50"),
+                ("margin100", "Gap ≥ 1.00"),
+                ("choice95", "Reader ≥ 0.95"),
+                ("choice99", "Reader ≥ 0.99"),
+                ("both", "0.50 and 0.95"),
+                ("ranges", "Known ranges"),
+            )
+            for t in [v31[key]["total"]]
+        ],
+    )
+
+    recovery = result(18)
+    yield (
+        "growth",
+        [
+            row(
+                label,
+                number(t["before"]),
+                number(t["after"]),
+                number(t["prefix_tokens"]),
+                t["cold"],
+                t["hits_cache"],
+                t["requests"],
+                number(t["input_tokens"]),
+                ms(t["compact_ns"]),
+                ms(t["compact_ns"], "p95"),
+            )
+            for name, label in (
+                ("initial", "A"),
+                ("repeat", "Repeat A"),
+                ("grown", "Append and ask A"),
+                ("changed", "B"),
+                ("return", "Return to A"),
+            )
+            for t in [recovery["steps"][name]]
+        ],
+    )
+    yield (
+        "logs",
+        [
+            row(
+                k,
+                *(
+                    g[m]["complete"]
+                    for m in (
+                        "jev",
+                        "char3",
+                        "bm25",
+                        "tfidf",
+                        "overlap",
+                        "rrf",
+                        "split",
+                        "tail",
+                        "recency",
+                    )
+                ),
+            )
+            for k, g in recovery["strata"].items()
+        ],
+    )
+    sizes = result(28)["strata"]
+    yield (
+        "batches",
+        [
+            row(
+                k,
+                *(
+                    s[m]["complete"]
+                    for m in ("joint", "split", "heading", "char3", "tfidf", "bm25", "recency")
+                ),
+                s["split"]["stale"],
+                number(s["joint"]["incremental_input"]),
+                number(s["split"]["incremental_input"]),
+            )
+            for k, s in sizes["updated"]["sizes"].items()
+        ],
+    )
+
+    paired = []
+    for label, v, control in (
+        ("V8 vs TF-IDF", 8, "tfidf"),
+        ("V16 vs TF-IDF", 16, "tfidf"),
+        ("V16 vs trigrams", 16, "char3"),
+        ("V18 vs trigrams", 18, "char3"),
+        ("V20 vs fields", 20, "fields"),
+        ("V21 vs fields", 21, "fields"),
+        ("V23 vs line", 23, "line"),
+        ("V27 vs trigrams", 27, "char3"),
+        ("V28 updates", 28, None),
+        ("V29 updates", 29, None),
+        ("V30 vs split", 30, "split"),
+        ("V30 vs lookup", 30, "lookup"),
+    ):
+        report = result(v)
+        c = (
+            report["strata"]["updated"]["change"]
+            if v == 28
+            else report["primary"]
+            if v == 29
+            else report["contrasts"][control]
+        )
+        bounds = c["leave_out_pp"].values()
+        loo = [min(x for x, _ in bounds), max(y for _, y in bounds)]
+        paired.append(
+            row(
+                f"[{label}](../evidence/jev-v{v}-analysis.json)",
+                len(bounds),
+                f"{c['wins']} / {c['losses']}",
+                f"{c['both']} / {c['neither']}",
+                c["missing"],
+                interval(c["bounds_pp"]),
+                interval(c["relative_bounds_pct"], 1) if c["relative_bounds_pct"] else "—",
+                interval(c["marginal95_pp"]),
+                interval(c["adjusted_pp"]),
+                interval(loo),
+            )
+        )
+    yield "paired-live", paired
+
+    v17 = result(17)
+    v19 = result(19)
+    durations = []
+    for v, r in ((17, v17), (19, v19)):
+        for name, arm in r["arms"].items():
+            latency_s = arm["attempt_ns"]
+            delay = arm.get("max_delay_ns", arm.get("delay_ns"))
+            volume = arm.get("usage", arm.get("totals"))
+            rate = arm.get("completed_per_second", arm.get("throughput"))
+            durations.append(
+                row(
+                    f"V{v} {name}",
+                    latency_s["n"],
+                    volume["connections"],
+                    ms(latency_s),
+                    ms(latency_s, "p95"),
+                    ms(delay),
+                    ms(delay, "high"),
+                    f"{rate:.2f}",
+                )
+            )
+    yield "wire", durations
+
+    from statistics import median
+
+    from .execution.call_floor import measures
+
+    a, b = [read(f"jev-v{k}-profile") for k in ("33.1", "34")]
+    modes = []
+    for key, label in (
+        ("pinned", "First pinned"),
+        ("repeat", "Repeat pinned"),
+        ("split", "First split"),
+        ("joint", "First joint"),
+        ("cold", "First large plan"),
+        ("warm", "Warm large plan"),
+        ("growth", "Growing plan"),
+        ("rss", "RSS, MiB"),
+    ):
+        div = 2**20 if key == "rss" else 1e3
+        values = [
+            median(
+                measures(run)[key] for run in a["runs"] if run["library"] == a["runs"][i]["library"]
+            )
+            for i in range(2)
+        ]
+        modes.append(
+            row(
+                label,
+                *(f"{x / div:,.1f}" for x in values),
+                *(f"{100 * (s['comparison']['median'][key] - 1):+.2f}%" for s in (a, b)),
+            )
+        )
+    yield "cpu", modes
+
+
 def generated():
     files = {}
     for key, rows in [*historical(), *diagnostics()]:
@@ -443,6 +735,11 @@ def generated():
     path = ROOT / "research/JEV-RESULTS.md"
     text = path.read_text(encoding="utf-8")
     for key, rows in jev_tables():
+        text = section(text, key, rows)
+    files[path] = text
+    path = ROOT / "research/MEASURED.md"
+    text = path.read_text(encoding="utf8")
+    for key, rows in measured():
         text = section(text, key, rows)
     files[path] = text
     return files

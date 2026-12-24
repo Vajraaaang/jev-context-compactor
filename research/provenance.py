@@ -249,7 +249,21 @@ def compatibility():
             if key == "library"
             else hashlib.sha256((ROOT / "research/ablation.py").read_bytes()).hexdigest()
         )
-        if fresh.get(key) != current or fresh != {**original, key: current}:
+        expected = {**original, key: current}
+        if "lock" in original:
+            # The release number changed. Require every dependency byte to stay identical.
+            old_lock = git("show", f"{STUDIES[name][0]}:uv.lock")
+            new_lock = (ROOT / "uv.lock").read_bytes()
+            prior = b'name = "jev-context-compactor"\nversion = "0.4.0.dev0"'
+            updated = b'name = "jev-context-compactor"\nversion = "0.4.0.dev1"'
+            if (
+                original["lock"] != hashlib.sha256(old_lock).hexdigest()
+                or old_lock.count(prior) != 1
+                or old_lock.replace(prior, updated) != new_lock
+            ):
+                raise ValueError(f"unexpected lockfile difference: {module}")
+            expected["lock"] = hashlib.sha256(new_lock).hexdigest()
+        if fresh != expected:
             raise ValueError(f"current behavior differs: {module}")
         print("current outputs match", name, key, current)
 

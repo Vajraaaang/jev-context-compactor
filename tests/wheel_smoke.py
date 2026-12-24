@@ -50,6 +50,15 @@ async def check():
         history=[dict(id=f"id{i}", text=f"Inspect job {i}") for i in range(10)],
         input_budget=250,
     )
+    joint = await request(json.dumps({**data, "batch_size": "joint"}).encode())
+    single = jc.plan([jc.Block(**row) for row in data["history"]], task, 250, batch_size="joint")
+    if (
+        joint["ok"]
+        or len(single.requests) != 1
+        or joint["error"]["requests"]
+        != [{"digest": single.requests[0].digest, "body": single.requests[0].body.decode()}]
+    ):
+        raise RuntimeError("installed worker did not expose the same joint plan")
     for expected_code, override in (
         ("jev_required", {}),
         ("invalid_request", {"ranking": "recency"}),

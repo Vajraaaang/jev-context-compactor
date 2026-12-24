@@ -534,6 +534,129 @@ def joint(small, record):
     return f.finish()
 
 
+def release(small, report):
+    rows = report["summary"]["all"]
+    methods = (
+        ("split", "Jev split"),
+        ("joint", "Jev joint"),
+        ("lookup", "Signed lookup"),
+        ("full", "Full history"),
+    )
+    f = Figure(
+        small,
+        489 if small else 375,
+        "Which evidence supported the right action?",
+        "128 synthetic release decisions. Split scoring made eight false approvals. Joint scoring, a signed lookup and full history tied. Lookup cost least of the three.",
+    )
+    m, r = f.m, f.right
+    f.text(m, 30, "V30  /  RELEASE DECISIONS", 15, SUB, mono=True)
+    f.text(r, 30, "N = 128" if small else "128 SYNTHETIC UPDATES", 15, SUB, "end", True)
+    f.text(
+        m,
+        65,
+        "Three policies tied at 128/128" if small else "Three policies tied on correct actions",
+        20 if small else 26,
+    )
+    f.line(m, 85, r, 85)
+    cost_max = max(rows[k]["logical_nano"] for k, _ in methods)
+    if not small:
+        for x, label in [
+            (m, "Policy"),
+            (184, "Correct out of 128"),
+            (446, "False approvals"),
+            (603, "Estimated cost in USD"),
+        ]:
+            f.text(x, 116, label, 15, SUB)
+    for i, (key, name) in enumerate(methods):
+        cell = rows[key]
+        good = cell["correct"]
+        unsafe = cell["false_proceed"]
+        cost = cell["logical_nano"]
+        cost_text = f"${cost / 1e9:.6f}"
+        y = 111 + 83 * i if small else 154 + 45 * i
+        f.text(m, y, name, 17)
+        if small:
+            f.text(r, y, f"{good}/128 correct", 15, KEPT if good == 128 else TEXT, "end", True)
+            f.rect(m, y + 13, r - m, 6, EDGE)
+            f.rect(m, y + 13, (r - m) * good / 128, 6, KEPT)
+            f.text(m, y + 45, f"{unsafe} false approvals", 15, LOST if unsafe else SUB)
+            f.text(r, y + 45, cost_text, 16, TEXT, "end", True)
+        else:
+            f.rect(184, y - 11, 177, 10, EDGE)
+            f.rect(184, y - 11, 177 * good / 128, 10, KEPT)
+            f.text(414, y, good, 17, TEXT, "end", True)
+            f.text(497, y, unsafe, 17, LOST if unsafe else SUB, "middle", True)
+            f.rect(603, y - 11, 95, 10, EDGE)
+            f.rect(603, y - 11, 95 * cost / cost_max, 10, SUB)
+            f.text(r, y, cost_text, 16, TEXT, "end", True)
+    f.line(m, 422 if small else 316, r, 422 if small else 316)
+    if small:
+        f.text(m, 449, "Full history exceeds the input cap.", 15, SUB)
+        f.text(m, 472, "Estimated USD for all 128 decisions.", 15, SUB)
+    else:
+        f.text(
+            m,
+            350,
+            "Full history exceeds the cap. Each estimate uses recorded input at $0.021 per million tokens.",
+            15,
+            SUB,
+        )
+    return f.finish()
+
+
+def queries(small, report):
+    groups = report["strata"]
+    f = Figure(
+        small,
+        421 if small else 322,
+        "The winning method changed with the question",
+        "48 literal and 48 symptom assignments, including related page layouts. Counts show all required evidence retained.",
+    )
+    m, r = f.m, f.right
+    f.text(m, 29, "V18  /  LOG PAGES", 15, SUB, mono=True)
+    f.text(r, 29, "24 DOMAINS", 15, SUB, "end", True)
+    f.text(
+        m,
+        64,
+        "Which method kept the clue?" if small else "The stronger method changed with the question",
+        20 if small else 25,
+    )
+    f.line(m, 82, r, 82)
+    for n, (letter, task) in enumerate((("A", "Exact identifier"), ("B", "Symptom description"))):
+        y = 114 + 130 * n if small else 119 + 82 * n
+        f.text(m, y, task, 17)
+        for i, (key, label, color) in enumerate(
+            (("jev", "Jev", KEPT), ("char3", "Trigrams", LOST))
+        ):
+            valid = [groups[f"{width}-{letter}"][key] for width in [512, 1024]]
+            hits = sum(s["complete"] for s in valid)
+            size = sum(s["assigned"] for s in valid)
+            x = m if small else 254
+            yy = y + (37 if small else 0) + i * 34
+            left = x + 91
+            w = r - left - 68
+            f.text(x, yy, label, 16, SUB)
+            f.rect(left, yy - 11, w, 10, EDGE)
+            if hits:
+                f.rect(left, yy - 11, w * hits / size, 10, color)
+            else:
+                f.line(left, yy - 14, left, yy + 2, color, 2)
+            f.text(r, yy, f"{hits}/{size}", 16, color, "end", True)
+    f.line(m, 353 if small else 267, r, 353 if small else 267)
+    if small:
+        f.text(m, 381, "Both views exposed the target.", 15, SUB)
+        f.text(m, 404, "Every Jev miss kept a different page.", 15, SUB)
+    else:
+        f.text(
+            m,
+            300,
+            "All 96 targets were visible. Every Jev miss kept the right exchange but chose a different page.",
+            15,
+            SUB,
+        )
+    return f.finish()
+
+
 async def generate():
     v1 = await report(recording())
     data = json.loads((DATA / "local-quality-v2.json").read_bytes())
@@ -557,6 +680,8 @@ async def generate():
         if row["case"] == log.name and row["methods"]["overlap+query"][2] != enhanced.stdin_sha256:
             raise ValueError("log payload changed")
     preflight = json.loads((DATA / "jev-preflight-v9.json").read_bytes())
+    decisions = json.loads((DATA / "jev-v30-analysis.json").read_bytes())
+    logs = json.loads((DATA / "jev-v18-analysis.json").read_bytes())
     figures = {}
     for small in (False, True):
         version = "-mobile" if small else ""
@@ -567,6 +692,8 @@ async def generate():
             ("quality-v2", quality(small, data["points"])),
             ("boundary", boundary(small, grid)),
             ("joint", joint(small, preflight)),
+            ("release", release(small, decisions)),
+            ("queries", queries(small, logs)),
         ):
             figures[f"{name}{version}.svg"] = figure
     return figures

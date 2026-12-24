@@ -116,7 +116,8 @@ def test_public_review_records_absence_of_execution():
 
 
 @pytest.mark.parametrize(
-    "key", ["history", "retention", "log-gap", "quality-v2", "boundary", "joint"]
+    "key",
+    ["history", "retention", "log-gap", "quality-v2", "boundary", "joint", "release", "queries"],
 )
 @pytest.mark.parametrize("variant", ["", "-mobile"])
 def test_figures_are_self_contained_and_have_text_alternatives(key, variant):
@@ -137,6 +138,10 @@ def test_figures_are_self_contained_and_have_text_alternatives(key, variant):
     for t in svg.iter(ns + "text"):
         assert t.attrib["fill"] in {"#F2F2F3", "#989CA5", "#86EFCA", "#E8A87C", "#0D0E10"}
         assert int(t.attrib["font-size"]) >= (15 if variant else 14)
+    if key == "release":
+        assert all(x in raw for x in ("74", "128", "$0.007999", "$0.002365", "Signed lookup"))
+    if key == "queries":
+        assert all(x in raw for x in ("37/48", "47/48", "43/48", "0/48"))
     if key == "history":
         assert "SEA-79" in raw and all(str(t) in raw for t in (443, 212, 211))
     if key == "log-gap":

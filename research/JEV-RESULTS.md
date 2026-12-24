@@ -1,6 +1,6 @@
 # What the Jev-only transition changes
 
-**The evidence supports a faster planner and an earlier refusal for provably impossible handoffs. It does not establish that paying for Jev improves task completion.** All experiments here are local. V7 reuses the one historical scoring pass only at its exact original views. V8 is unsent. V9 and V10.2 never create scores. V11 exercises application code without inference. V12 tests two ways of joining pages and rejects both under the frozen criteria. V13 finds a case where larger batches increase incremental traffic.
+**The evidence supports a faster planner and an earlier refusal for provably impossible handoffs. It does not establish that paying for Jev improves task completion.** All experiments here are local. V7 reuses the one historical scoring pass only at its exact original views. V8 was subsequently attempted and stopped at its first reply. See [the stop report](V8-OUTCOME.md) and [later live comparisons](MEASURED.md). V9 and V10.2 never create scores. V11 exercises application code without inference. V12 tests two ways of joining pages and rejects both under the frozen criteria. V13 finds a case where larger batches increase incremental traffic.
 
 [Historical results](../BENCHMARKS.md) · [Operating costs](ADOPTION.md) · [Source review](FRONTIER.md) · [Public benchmark priorities](PUBLIC.md) · [Reproduction](#reproduction)
 
@@ -50,7 +50,7 @@ In the V7 growing-history simulation, an exact-digest LRU with 64 entries predic
 
 ## Before any new paid run
 
-**V8.** [Frozen controls and unsent hashes](../evidence/jev-pilot-v8.json) · [Proposal and stop gates](JEV-PILOT.md). A cap admits exactly one of eight exchanges per assignment. The 64 assignments use eight repeated domain templates. This is an integration stress test of grouping and conflicting state. It deliberately presents word-matching methods with close decoys.
+**V8.** [Original controls and pre-execution hashes](../evidence/jev-pilot-v8.json) · [Proposal and stop gates](JEV-PILOT.md). A cap admits exactly one of eight exchanges per assignment. The 64 assignments use eight repeated domain templates. This is an integration stress test of grouping and conflicting state. It deliberately presents word-matching methods with close decoys.
 
 <!-- begin jev-pilot -->
 
@@ -63,7 +63,7 @@ In the V7 growing-history simulation, an exact-digest LRU with 64 entries predic
 
 <!-- end jev-pilot -->
 
-Each lexical method found only 16 targets, all on literal questions. BM25 selected an injected alternative in 48 cases. These labels describe what survived. No tool acted on those choices. Fixed signed-status phrases and repeated syntax allow shortcuts. Jev winning here could reflect the construction. Jev losing would argue against expanding the study. There is no Jev result for V8, no reader and no judge.
+Each lexical method found only 16 targets, all on literal questions. BM25 selected an injected alternative in 48 cases. These labels describe what survived. No tool acted on those choices. Fixed signed-status phrases and repeated syntax allow shortcuts. The first Jev response failed validation. None of the 64 assignments produced a usable outcome. These are local control scores.
 
 ## Joint evidence
 
@@ -227,6 +227,10 @@ With short messages, the larger maximum saved two incremental requests while inc
 The 280-token trace has 34 decisions, a changed task and a return. Each log trace has 96 decisions with a switch every 16. The warm scenario assumes every previous request succeeded, a session-local 64-entry LRU and completion in manifest order. Totals include **all supported prefixes**, even past the first stop under the default 64-attempt session limit. “First stop” is the first one-based step that would exceed that lifetime limit. The reservation column uses the higher price for 65,536 tokens per attempt across the entire hypothetical trace. This is a conservative exposure bound. Actual usage and cost are unavailable.
 
 Single-question plans exceed the 64-request **per-decision** limit after step 32 on paged logs and after step 64 on whole logs. Those missing decisions have no score or cost outcome. Never compare these partial totals to full traces. The raw record compares only common supported steps. Timing, actual cache reads, score quality and reader behavior are outside this experiment.
+
+## Later measurements
+
+[V14–V30](MEASURED.md) include real Jev usage, request and decision latency, adverse controls and reader outcomes. The [V31–V34 diagnostics](MEASURED.md#local-processing-and-pressure) include frozen reply replay and fresh local timings. The V13 size-16 condition was a hypothetical greedy batching policy. The shipped `"joint"` option requires a single judgment over all views. It cannot split an oversized state into two batches.
 
 ## Reproduction
 

@@ -212,3 +212,40 @@ def test_actual_maximum_saturation_cancels_all_pending_tasks():
     r = asyncio.run(pressure())
     assert r["peak_pending"] == 256 and r["callbacks"] == 4
     assert r["traced_peak_bytes"] > 0
+
+
+def test_recorded_correction_has_one_rendering_across_apis(tmp_path):
+    from dataclasses import asdict
+
+    from test_offline import cli
+
+    from research.execution import v29
+    from research.execution.analysis import responses
+
+    release = next(r for r in v29.releases() if r.key == "grammar-1903")
+    recorded = responses(v29.prepare()[1], audit.measurement(29))
+    frames = []
+    expected = []
+    for i, arm, c, p in v29.layouts(release):
+        if i != 0:
+            continue
+        receipts = [recorded[r.digest] for r in p.requests]
+        out = p.resolve(receipts)
+        p.verify(out)
+        out.verify(c.history, c.task)
+        frame = json.dumps(
+            dict(
+                history=[asdict(b) for b in c.history],
+                task=c.task,
+                input_budget=c.cap,
+                batch_size="joint" if arm == "joint" else 8,
+                replies={r.digest: json.loads(r.body) for r in receipts},
+            )
+        ).encode()
+        actual = json.loads(cli(tmp_path, "compact", data=frame))
+        assert actual == json.loads(json.dumps(dict(ok=True, result=out.to_dict())))
+        expected.append(actual)
+        frames.append(frame)
+    assert len(frames) == 2 and expected[0]["result"]["stdin"] != expected[1]["result"]["stdin"]
+    output = cli(tmp_path, "worker", data=b"\n".join([*frames, frames[0]]) + b"\n")
+    assert list(map(json.loads, output.splitlines())) == [*expected, expected[0]]

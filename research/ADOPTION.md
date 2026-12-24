@@ -6,7 +6,42 @@
 
 Basic overlap, recency, BM25 and an extra log window are easy to reproduce. Even a source store with deterministic pointers has [substantial prior art](FRONTIER.md). The harder ongoing work is maintaining one verified wire contract across tool protocols, concurrent revisions, failure and budget accounting, and proving when the omissions affect real decisions. The library covers a narrow text protocol today. Integrating a provider's hidden state, multimodal messages, asynchronous tool continuations, tenant access controls or durable recovery remains the host's job.
 
-The most promising direction is a **checkable handoff**. The [joint feasibility study](JEV-RESULTS.md#joint-evidence) found impossible combinations that individual checks missed. An application must already know which ranges matter. If the host knows every necessary dependency, pinning just those exchanges may eliminate the reason to buy ranking at all. A host independently identifies obligations, source generations and minimal evidence ranges. The selector must either demonstrate they survived or refuse to proceed. Future research should measure both unsafe dispatches and needless refusals. A policy that refuses everything has no utility. No algorithm here determines the smallest sufficient context from text alone.
+The most promising direction is a **checkable handoff**. The [joint feasibility study](JEV-RESULTS.md#joint-evidence) found impossible combinations that individual checks missed. An application must already know which ranges matter. If the host knows every necessary dependency, pinning just those exchanges may eliminate the reason to buy ranking at all. A host independently identifies obligations, source generations and minimal evidence ranges. The selector must either demonstrate they survived or refuse to proceed. [V31](MEASURED.md#what-went-wrong) tested false permissions and needless refusals on known records. The harder problem is discovering minimum requirements when those IDs are unknown. A policy that refuses everything has no utility. No algorithm here determines the smallest sufficient context from text alone.
+
+## Measured break-even
+
+**The current evidence supports a narrow technical capability. A general purchase is hard to justify.** The [V29–V30 transfer study](MEASURED.md#two-record-release-decisions) contains enough provider usage to reconstruct a limited comparison. Its unit is one next-action classification. No model instruction was executed and the business value of a corrected classification is unknown.
+
+All amounts below use the [introductory global rate](https://docs.typesafe.ai/models) on actual input counts. Every policy bears one reader per assignment. Count the initial scoring prefix once per release, followed by the four hypothetical updates. The physical experiment shared identical requests. The following amounts model standalone policies and must stay separate from [actual spend](MEASURED.md#physical-usage).
+
+| Comparison over 128 updates | Additional cost of joint | Additional correct answers | Interpretation |
+| --- | ---: | ---: | --- |
+| Split scoring | $0.003335535 | 54 | About $0.00006177 per extra correct classification before operations. Eight false permissions were also avoided. |
+| Full input | $0.004387488 | 0 | Full was cheaper and equally accurate, when allowed to exceed the local cap. |
+| Signed lookup | $0.005633376 | 0 | Identical packets. Lookup could absorb another $0.00004401 per update in operations before the estimated cost tie. |
+
+The signed lookup reads trusted issuance fields. An application must already know how to obtain and maintain them. Pinning the known IDs used no relevance calls at the study cap. Joint selection still needs authorization to send optional data to another processor. Its strongest potential use is in less structured histories where safe mandatory context is known, secondary clues are nonliteral and a matched index or simple window actually fails.
+
+The full baseline used 171,968 reader tokens. Joint used 112,640 plus 268,256 scoring tokens. At zero output cost, no cache hits, fixed traffic and equal other expenses, the **reader input rate must exceed 4.52 times the scorer rate** for joint to cost less than full. If the reader rate is identical, joint costs 2.21 times full. This calculation holds token counts and outcomes fixed. A different reader may change both.
+
+```python
+from decimal import Decimal as D
+
+rate = D(21) / D(10**9)
+joint = (49_696 + 218_560 + 112_640) * rate
+split = (49_696 + 59_712 + 112_653) * rate
+extra = (joint - split) / (128 - 74)
+ratio = D(268_256) / (171_968 - 112_640)
+print(f"${extra:.8f} per extra correct classification")
+print(f"{ratio:.2f} times the scoring rate for reader-input parity")
+```
+
+```text
+$0.00006177 per extra correct classification
+4.52 times the scoring rate for reader-input parity
+```
+
+An effective cache discount on full history can eliminate the token advantage. At equal billed rates for cached and uncached scoring, replace the reader counts with each arm's billable equivalents before dividing. If the difference is zero or negative, lower reader traffic cannot cover any positive scoring cost. A host that withholds unsafe actions may save harm while also delaying valid actions. Price each consequence once. The limits above ignore network delay, integration, index maintenance, recovery, appeals, storage, output-price changes and data governance.
 
 ## Break-even test
 
@@ -48,10 +83,10 @@ These are internal evaluation perspectives. No lab or buyer reviewed or endorsed
 
 | Perspective | Strongest objection | Evidence today and remaining test |
 | --- | --- | --- |
-| Principal systems engineer at OpenAI | A custom prompt can lose native reasoning and tool state. | Canonical bytes, schema, chronological groups and protected obligations can be verified locally. A native protocol adapter and equal-reader continuations still need validation. |
-| Research scientist at Anthropic | Retained text may be stale or never used. | Paired counterfactuals separate source visibility, rank and packing. All feasible v3 policies retained adverse content. Next measure actions under independently labeled updates and equal recovery rights. |
-| Inference engineer at Google DeepMind | Smaller prompts can cost more through cache churn and extra steps. | Cold, warm and verification timing are separated. Identical request digests reduce repeated work only while the scoring inputs stay fixed. A longer common prefix coexisted with a failed objective switch. Get actual billing and cache receipts before optimizing for cost. |
-| Reliability engineer at Meta | Large inputs can block the event loop and a cancelled remote action can still complete. | Bounded scoring batches, frame limits, snapshot checks and fault tests address local failures. Hosts still need process limits, durable idempotency, admission control, incident recovery and load tests. |
-| Technical buyer | The paid ranker and extra processor have no demonstrated incremental return. | The local method tied Jev on the original cases. Two sparse controls later beat the local method. Use these as research comparators. Defer adoption absent a matched economic win. |
+| Principal systems engineer at OpenAI | A custom prompt can lose native reasoning and tool state. | Python and JSONL reconstruct identical verified bytes. Native continuation equivalence, multimodal calls and provider-private state remain untested. |
+| Research scientist at Anthropic | A template shortcut can explain the apparent benefit. | A post hoc sentence rule matched all 128 V20 packets. A preregistered metadata control matched the 128 later transfer packets. The strongest remaining test is an independently authored action-changing task with equal recovery rights. |
+| Inference engineer at Google DeepMind | Smaller prompts can cost more through cache churn and extra steps. | V18 reused 360 request slots, but V28 joint scoring cost 2.37 times split on appends. V30 full input was cheaper. Measure actual reader cache receipts together with latency and total cost per task. |
+| Reliability engineer at Meta | A correctly signed earlier statement can be dangerously stale. | The host's known ranges vetoed 54 incomplete packets. The library drains interrupted sends and rejects excess work. Cross-host admission, stale generation invalidation, recovery of uncertain provider charges and service load tests remain deployment requirements. |
+| Technical buyer | An existing index can solve the problem for less. | The signed lookup tied joint at 30% of the estimated inference cost. A separate processor also increases disclosure and latency. Require improvement on an independently graded workflow after realistic integration costs. |
 
 The [independent retrieval protocol](NEXT.md) closed after a separate private local pass with no Jev arm. The next [public proposal](PUBLIC.md#one-possible-qualification-step) is limited to feasibility if approved. A positive retrieval result still leaves end-to-end task success, latency under service load, security review, rights clearance and real customer economics unresolved.

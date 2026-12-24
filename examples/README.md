@@ -9,6 +9,16 @@ Run these from a checkout after `uv sync --locked`. Each command performs real l
 | [Prepare a support handoff](support.py) | `.venv/bin/python -m examples.support` | A late decision can be well-formed and obsolete. |
 | [Reconsider a research claim](researcher.py) | `.venv/bin/python -m examples.researcher` | A change in objective can require a previously omitted source. |
 
+## Replay a real Jev response
+
+Use the synthetic release inspector to see what happens when a new report competes with an older batch. It accepts a generated release ID and one of `clearance`, `readiness`, `unsigned` or `older`. The fixed case below changes the owner's decision. Add `--json` for all nine records and handoff hashes. The inspector stays outside the installed runtime.
+
+```sh
+PYTHONPATH="$PWD/tests/guard" .venv/bin/python -m research.execution.inspect_case grammar-1903 clearance
+```
+
+A 361-token split packet keeps the older approval. The recorded reader would proceed. Checking the known ranges against the source blocks that handoff. Joint and mandatory selection both produce the same 362-token packet containing the correction. The [replay](../research/execution/inspect_case.py) enforces real response bindings and uses the recorded classification only for the matching input. It sends nothing and never executes the recommendation. In a host, obtain current IDs from trusted state. The synthetic issuance metadata is not an authentication scheme.
+
 ## Reading a report
 
 [Shared code](decisions.py) runs two distinct integration paths.
