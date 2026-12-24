@@ -1,0 +1,5 @@
+{
+ "id":"agent-boundary-v60",
+ "design":"Offline interoperability diagnostic, 4 catalog patch checkpoints replayed with their exact V52 Jev scores, plus one full parallel exchange. No new accuracy samples. Compare the client-owned Responses dictionary subset after OpenAI Agents SDK 0.29.0 input filtering and a LangGraph 1.3.6 asynchronous StateGraph node. Use the real SDK dispatch helper and actual graph execution in a clean optional environment. Do not construct a provider client or run an agent. No authorization for any inference, credentials, tracing or network.",
+ "gates":"Require the exact original verified handoff hash on every patch, identical whole items in order, unchanged history and instructions, complete parallel tips, explicit refusals on stale or changed items, unsupported hidden state or partial results. No implicit replay fallback. Disable telemetry and deny sockets, process creation and file writes at runtime. Preserve installation and import failures separately. One static run per assignment, no statistical claim. Budget remains a local stdin limit. Native billing, context length, server state and model acceptance untested."
+}
