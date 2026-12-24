@@ -1,0 +1,15 @@
+family	cue	description	alternative	other
+packets	Visitors lose their connection when walking between floors	Roaming devices drop off the wireless network at each access point change	Guest accounts expire at the end of the day	One floor has no cellular reception
+schedule	The rota assigns two drivers to the same bus	The rota assigns two drivers to the same bus	Two buses arrive at the same stop together	The driver list omits the overnight shift
+billing	Buyers abroad see the quoted amount multiplied by a currency rate twice	Checkout performs a second foreign exchange conversion	International buyers pay a second delivery fee	Returned goods are refunded in the wrong currency
+index	The search results omit hyphenated surnames	The search results omit hyphenated surnames	The directory uses an outdated legal surname	The search index splits double initials
+track	Athletes cutting across the course still receive finish times	Race timing accepts entrants who bypass a mandatory checkpoint	The clock starts before the starting signal	Finish line readers miss athletes racing side by side
+kiosk	The ticket machine keeps the change	The ticket machine keeps the change	The ticket printer runs out of paper	The machine rejects coins from a new mint
+classroom	Why does a student's work disappear when their partner submits?	Uploading a group project replaces the teammate's files	Students cannot join a study group	Past assignments disappear at the semester boundary
+barcode	The price scanner reads the label on the shelf above	The price scanner reads the label on the shelf above	A paper price label shows a discounted amount	The store scanner cannot focus on shiny packages
+recorder	An engineer's spoken instructions sound a full octave too low	Playback uses half the sampling frequency of the audio capture	Background static hides parts of the instructions	The left channel is silent during recording
+deposit	An overnight transfer is posted on the following statement	An overnight transfer is posted on the following statement	The statement lists an overnight delivery surcharge	Transfers are unavailable during maintenance
+oven	Food is burnt despite the dial matching the recipe	The thermostat underreports chamber temperature	A timer fails to alert the cook	The kitchen display shows the wrong recipe
+forecast	The rainfall chart groups Monday with the prior week	The rainfall chart groups Monday with the prior week	Forecast dates start at midnight in another region	Weekly totals are counted twice
+hardware	A computer will only start after unplugging a memory stick	Boot priority selects removable storage ahead of the internal drive	A memory card is read only	The laptop battery drains while a peripheral is attached
+steward	A shift lead can still edit the rota after stepping down	A shift lead can still edit the rota after stepping down	Staff cannot read an approved rota	The edit history does not record an acting lead
