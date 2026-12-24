@@ -1,0 +1,12 @@
+Invoice tax displays twice	Invoice tax displays twice	Invoice total lost on reopen	Tax export drops a column
+Preview shows the previous photograph	Thumbnail invalidation skips replacements	Preview panel fails to open	Uploading a photograph loses metadata
+Jobs restart after the host clock moves back	Lease expiry ignores monotonic time	Jobs never start before noon	Host migration duplicates logs
+Removed member still gets alerts	Subscriber eviction misses webhooks	Alerts do not clear on read	Removed member cannot rejoin
+Map pins disappear at the date line	Longitude wrapping clips markers	Date label off by one	New pins lose custom icons
+Accented names never match	Search lacks Unicode normalization	Display names lose case	Duplicate match after sorting
+Report export drops the final row	Report export drops the final row	Final column clipped in a report	Export waits forever
+Captions are early after seeking	Subtitle offset survives a jump	Seeking blanks the poster	Captions render twice
+Two couriers receive one pickup	Dispatch race assigns a parcel twice	Pickup address lacks a unit	One courier cannot log in
+Anonymous users see the last cart	Guest sessions reuse basket identifiers	Users see a stale receipt	Empty cart cannot be closed
+Undo no longer restores a deleted folder	Rollback skips directory tombstones	Undo loses selection	Folder rename is slow
+Device goes silent when the screen locks	Background suspend halts playback	Device clock drifts	Screen rotation loses focus

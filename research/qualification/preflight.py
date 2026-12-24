@@ -88,7 +88,8 @@ def environment(worker: str, dependencies: tuple[str, ...] = ()) -> dict[str, ob
                     [
                         ROOT / "tests/guard/sitecustomize.py",
                         ROOT / "research/offline.sb",
-                        *(ROOT / "research/correction").glob("*.py"),
+                        *(ROOT / "research").rglob("*.py"),
+                        *(ROOT / "examples").rglob("*.py"),
                     ]
                 )
             },
