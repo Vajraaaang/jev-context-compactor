@@ -1,0 +1,16 @@
+{
+  "id": "v63-retrospective",
+  "implementation": "182741347f58e4cc47211c06ab301b7ac24d746d",
+  "baseline": "b8381629ba34f1cd96e92f4269f18a2d2f09eb15",
+  "question": "Which exact costs, layout choices and scheduling constraints explain the prior outcomes?",
+  "hypotheses": [
+    "Scoring overhead dominates the four coding decisions. Most wire bytes arise outside the first copy of each source span. Test whether a lower score cost alone can produce a price advantage with the observed reader lengths fixed.",
+    "Verification requires visible, individually and jointly affordable evidence. A required item can be among the visible candidates and still lose the budget through ranking.",
+    "The explicit pace floor accounts for over 95 percent of the terminal switch wall time. Host queue intervals cannot be added across calls to estimate latency.",
+    "The observed advantage over joint scoring could arise from structural packing alone. Hold all 12 scores fixed and resolve one complete route by its issue score, sum, minimum or peak. Compare with both the original product result and the grouped presentation."
+  ],
+  "population": "All 20 V52 steps including the four returns for cache accounting. Primary cost is over the four V53 patch decisions only. All four verification snapshots, every V56 decision and all 32 V57 states with the original V58 and V59 readers. No tuning, exclusions or new quality units. Historical Jev 1.16.0, controls, caps and exact replies only.",
+  "methods": "Partition physical UTF-8 bytes exactly. Track first versus repeated source offsets by ID per decision. Assign local o200k tokens to the category of their first serialized byte. Provider categories unobservable. Compute the minimum count over legal ordered partitions with width 8 and 24000 bytes. Original billed amounts apply only to identical requests. Reconstruct V56 gaps, tail and local clocks. Sensitivity only, replay observed callback durations at 1/2/4 slots with 0/40/80/160 ms pacing and the same 256-send barrier. No new performance trial. For all route ties choose the latest issue. Require an exact measured reader request for each counterfactual.",
+  "analysis": "Report descriptive counts on the four histories and single stream. Pair supported correct classifications over 16 domains with 10000 resamples, seed 42, 95% and Bonferroni intervals across five contrasts. Report raw effects, abstention, adverse inclusion and leave-one-out. One repeated template, no independent confirmation. Missing outputs retain both extremes and block interpretation.",
+  "limits": "One offline pass under the network and process guard, 180 seconds, $0 cost, 0 new physical sends. Stop on mismatched receipts, missing measurements, invalid bytes or denominators. Corrections require their own version, with any attempted run retained."
+}
