@@ -238,7 +238,7 @@ def graph_case(scene):
     )
 
 
-def profile(arm, trace):
+def profile(arm, trace, *, request_limit=2048):
     """Use the same bounded host scheduler for all arms and instrument every miss."""
 
     async def run():
@@ -257,7 +257,7 @@ def profile(arm, trace):
             finally:
                 inflight -= 1
 
-        session = JevSession(fixture, cache_size=256, concurrency=4, request_limit=2048)
+        session = JevSession(fixture, cache_size=256, concurrency=4, request_limit=request_limit)
         prepared = () if arm.startswith("W") else Transcript()
         prev = ()
         results = []
@@ -275,7 +275,16 @@ def profile(arm, trace):
                     prepared.extend(new)
                 prev = case.history
                 t0 = clock()
-                p = c.prepare(arm, case, prepared=prepared)
+                if arm == "fill":
+                    from .fill import prepare
+
+                    p = prepare(case, prepared)
+                elif arm == "balanced":
+                    from .volume import balanced
+
+                    p = balanced(case, prepared)
+                else:
+                    p = c.prepare("A" if arm == "native" else arm, case, prepared=prepared)
                 t1 = clock()
                 resolved = await session._resolve(p.requests, None)
                 t2 = clock()

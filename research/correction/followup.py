@@ -15,6 +15,7 @@ WORKER = "research/correction/followup_worker.py"
 CONTRACTS = {
     65: "ddf50d98d71276e4f3205881a3d9680b80115ada8bd9a98eff99ded34fbe2bae",
     66: "3617f6d0f20867798b858f1c7425b27a0d355616f93fc3ae3d7f86bfe4653ed2",
+    67: "f596202b78b2415b1506076e4a64ba6339a354d4094d3a5e13b034a43ecb5213",
 }
 
 
@@ -32,6 +33,10 @@ def released(version):
 
 
 def jobs(version, contract):
+    if version == 67:
+        from . import fill
+
+        return fill.jobs(contract)
     return ["act", "grade"] if version == 65 else ["positions", *map(str, contract["sizes"])]
 
 
@@ -72,6 +77,21 @@ def summary(version, record, plan):
 
         check("submissions" not in data["act"])
         return aggregate(contract, data["act"]["rows"], data["grade"])
+    if version == 67:
+        from . import fill
+
+        summary = fill.aggregate(contract, data)
+        peak = {
+            arm: max(r["peak"] for r in record["jobs"] if r["job"].endswith("-" + arm))
+            for arm in contract["arms"]
+        }
+        summary["peak"] = peak
+        summary["ratios"]["rss"] = peak["fill"] / peak["native"]
+        summary["passed"] = (
+            summary["through_time"]
+            and summary["ratios"]["rss"] <= contract["gates"]["max_peak_rss_ratio"]
+        )
+        return summary
     from .volume import aggregate
 
     return aggregate(contract, data)

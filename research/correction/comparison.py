@@ -33,7 +33,7 @@ class Targeted:
         )
         self.links = case.links if linked else None
         self.custom = bool(self.plan.requests and (self.links or compact))
-        ctx = self.plan._ctx
+        self.ctx = ctx = self.plan._ctx
         self.groups = ctx.groups
         self.before = self.plan.before
         self.minimum = self.plan.minimum
@@ -51,7 +51,7 @@ class Targeted:
         if not self.custom:
             selection = self.plan._select(receipts)
         else:
-            ctx = self.plan._ctx
+            ctx = self.ctx
             ranks = {}
             groups = {}
             for option, score in zip(self.views, weights, strict=True):

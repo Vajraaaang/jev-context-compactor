@@ -63,6 +63,10 @@ def analyze():
                 )
                 for i, v in enumerate(candidates)
             ]
+    elif version == 67:
+        from .fill import trial
+
+        payload = trial(job, contract)
     else:
         from .volume import band, graphs
 

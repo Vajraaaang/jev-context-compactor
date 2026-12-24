@@ -64,8 +64,8 @@ def halves(group, whole):
     return tuple(result)
 
 
-def balanced(case):
-    return c.Trial("T+", case, c.Targeted(case, None, True, True), balanced=True)
+def balanced(case, prepared=None):
+    return c.Trial("T+", case, c.Targeted(case, prepared, True, True), balanced=True)
 
 
 def trace(seed, size, n):
