@@ -1,0 +1,25 @@
+domain	cue	target	other	third
+printing	On the proof, each black letter has a cyan shadow.	The colour plates are out of register.	Ink transfers to the back of the next sheet.	Fine strokes vanish on porous stock.
+ceramics	After the kiln cooled our bowls looked like tiny street maps.	A network of cracks has formed in the glaze.	Air pockets leave raised bubbles under the finish.	The foot of each piece rocks on a flat table.
+rail	The arrival board still promises yesterday’s departure.	Passenger displays are serving an expired timetable.	Cabin doors remain open until the departure signal.	Conductors cannot validate an expired pass.
+forestry	Rings on the timber disagree with the age assigned at auction.	Chronology metadata for the lumber lot needs correction.	The published volume uses wet weight.	The map places the lot outside the concession.
+music	What made the back row hear every word twice?	The auditorium returns a delayed reflection.	The conductor has a blocked sight line.	The balcony loudspeaker is silent.
+theatre	Costumes are dry but the stage crew still slips.	Residual liquid on the performance floor reduces traction.	The dressing area lacks ventilation.	The scene change misses its cue.
+archaeology	A rim and base from one pot wound up centuries apart in our notes.	Stratigraphic tags were assigned inconsistently to fragments of a vessel.	The display stand abrades painted ceramics.	The excavation boundary has moved.
+baking	The loaf burst sideways although the top was scored.	Oven spring escaped through a weak seam.	The crust failed to brown evenly.	Salt was omitted during mixing.
+robotics	We command one metre and the little cart travels ninety centimetres.	Encoder scale understates the required wheel rotation.	The steering linkage has too much play.	Battery life decreases on carpet.
+photography	The lighthouse looks bent in shots taken from the express train.	Rolling shutter distortion skews vertical lines during motion.	Lens flare creates a bright ring.	Low light obscures distant detail.
+libraries	Searching for the writer under her new surname returns no books.	The catalogue lacks an authority cross-reference for a renamed author.	The publisher identifier points to an obsolete imprint.	The return kiosk rejects hardbacks.
+accessibility	The screen reader announces the offer but leaves me guessing how much.	The price has no accessible text alternative.	Focus jumps past the checkout button.	The promotional link has a misleading name.
+cartography	An island appears on both edges of the export.	Longitude wrapping duplicates geometry at the antimeridian.	Contour labels overlap rivers.	The legend omits units of elevation.
+milling	Tapered parts keep coming out of a supposedly straight cut.	The spindle axis is misaligned with the feed direction.	Coolant residue discolours the stock.	The fixture slips on abrupt reversals.
+shipping	The buyer opened a replacement and found the thing they already returned.	Reverse logistics put rejected merchandise back into saleable inventory.	Parcel tracking does not update after customs.	Replacement packaging costs exceed projections.
+publishing	Every footnote after the appendix points one page too early.	Cross-references were generated before the additional divider was inserted.	The index excludes the appendix.	Typesetting dropped superscripts.
+sports	Both runners broke the tape together but the clock shows a full second between them.	Lane timers used different start signals.	The finish camera did not store the image.	Race bibs were assigned to the wrong heat.
+archives	Our digital copy has blank backs even where ink shows through.	The scanner captured only the recto of each leaf.	Faded handwriting is lost at the chosen contrast.	Some folios are bound out of order.
+localization	A single apple reads like a whole basket in the checkout.	Quantity-sensitive translation falls through to the plural.	Decimal separators reflect the wrong locale.	The food category lacks a translation.
+databases	Someone pressed save twice and the second receipt got a new number.	Repeated submissions are creating distinct records without idempotency.	A sequence generator skips values after restart.	Transaction timestamps drift under contention.
+packaging	The barcode works before we bend the label round the jar.	Container curvature puts the symbol outside the optical focal plane.	A torn seal obscures the lot number.	The wrong product identifier is encoded.
+animation	The wheel moves forwards until the carriage speeds up, then seems to reverse.	Temporal aliasing creates a wagon-wheel illusion.	Adjacent frames have inconsistent lighting.	The background scrolls at the wrong speed.
+manufacturing	Gauges agree at dawn and slowly disagree as the afternoon warms up.	The instruments have different thermal compensation coefficients.	Calibration certificates were swapped.	The display rounds to insufficient precision.
+astronomy	My stars turn into little arcs whenever I leave the shutter open.	The mount is not compensating for celestial rotation.	Aperture diffraction produces spikes.	The detector saturates on bright objects.
