@@ -105,7 +105,7 @@ class Targeted:
 
 
 class Trial:
-    def __init__(self, arm, case, impl):
+    def __init__(self, arm, case, impl, *, balanced=False):
         self.case = case
         self.impl = impl
         self.compact = arm.endswith("+")
@@ -114,7 +114,7 @@ class Trial:
         self.views = impl.views
         if self.compact or isinstance(impl, Independent):
             self.requests, self.indices = construct(
-                case, self.views, impl.groups, impl.scope, self.compact
+                case, self.views, impl.groups, impl.scope, self.compact, balanced=balanced
             )
         else:
             self.requests = impl.plan.requests

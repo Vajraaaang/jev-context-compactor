@@ -61,7 +61,7 @@ def fragments(group, whole):
     return (group,)
 
 
-def construct(case, views, groups, scope, compact):
+def construct(case, views, groups, scope, compact, *, balanced=False):
     if not views:
         return (), ()
     builder = compact_body if compact else legacy_body
@@ -70,9 +70,13 @@ def construct(case, views, groups, scope, compact):
     width = 16 if case.joint else 8
     if compact:
         scope = sha256(b"v64-rows\0" + scope).digest()
+    if balanced:
+        from .volume import halves
+
+        scope = sha256(b"v66-balanced\0" + scope).digest()
     for i, g in enumerate(views):
         original = groups[g.index]
-        expanded = fragments(g, original) if compact else (g,)
+        expanded = halves(g, original) if balanced else fragments(g, original) if compact else (g,)
         for piece in expanded:
             text = dumps([compact_row(v) for v in piece.views]) if compact else piece.lines
             items.append((text, original.parent_digest))
