@@ -314,3 +314,7 @@ if __name__ == "__main__":
     from .execution.recheck import verify as verify_follow_up
 
     verify_follow_up()
+
+    from .execution.agent_proof import verify as verify_agent_studies
+
+    verify_agent_studies()
