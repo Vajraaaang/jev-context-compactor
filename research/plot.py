@@ -1012,6 +1012,80 @@ def lineage(small):
     return f.finish()
 
 
+def cache_return(small):
+    from .correction.proof import traffic
+
+    data = traffic()
+    fig = Figure(
+        small,
+        560 if small else 428,
+        "Fewer planned calls, conditional token savings",
+        "Eight offline timelines. Filling spare request space reduced planned requests on every turn. Only the return reduced local scoring tokens.",
+    )
+    m, r = fig.m, fig.right
+    fig.text(m, 32, "V67   /   8 TIMELINES", 15, KEPT, mono=True)
+    fig.text(r, 32, "OFFLINE", 15, SUB, "end", True)
+    fig.text(m, 68, "The return matters", 24 if small else 29)
+    fig.text(m, 96, "Planned requests, by objective", 16, SUB)
+    for x, label, col in [(m, "Current", BASE), (m + 116, "Spare space", KEPT)]:
+        fig.rect(x, 116, 14, 9, col)
+        fig.text(x + 21, 126, label, 15)
+    if not small:
+        fig.text(r, 126, "Change in local scoring tokens", 15, SUB, "end")
+    fig.line(m, 145, r, 145)
+    for i, (key, label) in enumerate(
+        [
+            ("initial", "Initial A"),
+            ("append", "Append"),
+            ("switch", "Switch to B"),
+            ("return", "Return to A"),
+        ]
+    ):
+        a, b = (data[k][key] for k in ("native", "fill"))
+        y = 170 + i * (80 if small else 55)
+        delta = b["score_local"] - a["score_local"]
+        fig.text(m, y if small else y + 8, label, 16)
+        fig.text(
+            r,
+            y if small else y + 8,
+            f"{delta:+,}" + (" tokens" if small else ""),
+            15,
+            KEPT if delta < 0 else LOST,
+            "end",
+            True,
+        )
+        for j, (val, col) in enumerate([(a, BASE), (b, KEPT)]):
+            x = m if small else 184
+            base = y + (16 if small else -8) + j * 20
+            width = 250 if small else 375
+            fig.rect(x, base, width, 8, EDGE)
+            fig.rect(x, base, width * val["misses"] / 1234, 8, col)
+            fig.text(x + width + 67, base + 9, f"{val['misses']:,}", 15, TEXT, "end", True)
+    y = 481 if small else 371
+    fig.line(m, y - 10, r, y - 10)
+    fig.text(
+        m,
+        y + 15,
+        "2,888 to 1,774 planned calls"
+        if small
+        else "2,888 to 1,774 planned calls across all four stages. No provider calls were made.",
+        16,
+        KEPT,
+    )
+    fig.text(
+        m,
+        y + 39,
+        "178,433 more tokens before return"
+        if small
+        else "Before returning to A, the new layout used 178,433 more local scoring tokens.",
+        15,
+        SUB,
+    )
+    if small:
+        fig.text(m, y + 62, "No provider calls were made.", 15, SUB)
+    return fig.finish()
+
+
 def attempts(small):
     from .tables import read
 
@@ -1126,6 +1200,7 @@ async def generate():
             ("catalog", catalog(small)),
             ("lineage", lineage(small)),
             ("attempts", attempts(small)),
+            ("cache-return", cache_return(small)),
         ):
             figures[f"{name}{version}.svg"] = figure
     return figures

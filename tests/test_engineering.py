@@ -132,6 +132,7 @@ def test_public_review_records_absence_of_execution():
         "catalog",
         "lineage",
         "attempts",
+        "cache-return",
     ],
 )
 @pytest.mark.parametrize("variant", ["", "-mobile"])

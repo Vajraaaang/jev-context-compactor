@@ -805,6 +805,13 @@ def generated():
     for key, entries in agents():
         text = section(text, key, [row(*entry) for entry in entries])
     files[path] = text
+    from .correction.tables import rows as architecture
+
+    path = ROOT / "research/DECISION.md"
+    text = path.read_text(encoding="utf8")
+    for key, entries in architecture():
+        text = section(text, key, [row(*entry) for entry in entries])
+    files[path] = text
     return files
 
 

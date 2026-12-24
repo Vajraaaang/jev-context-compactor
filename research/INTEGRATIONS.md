@@ -2,6 +2,8 @@
 
 The application owns the transcript, authority, deadline, downstream tool policy and final commit. The library owns the local selection. [Window](../examples/agent_window.py) supplies a small adapter for client-owned Responses items. [ReviewHost](../examples/review_host.py) demonstrates revision, cancellation and single-use delivery in one event loop. [The real catalog repair](../examples/coding.py) and [workflow handoffs](../examples/handoffs.py) rebuild original, synthetic sources from local operations.
 
+The [offline coding harness](CONTINUATION.md) exercises write and test cycles in disposable workspaces with a scripted client. The proposal for an autonomous model-driven run is separate. No native model execution has been authorized.
+
 ## Two exercised paths
 
 [SDK check](sdk_check.py) · [Design](../evidence/jev-v60-plan.json) · [Results](../evidence/jev-v60-bridge.json)

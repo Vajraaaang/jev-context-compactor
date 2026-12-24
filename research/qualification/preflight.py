@@ -31,6 +31,10 @@ CLOSED = frozenset(
         "jev-paths-v54",
         "jev-path-reader-v55",
         "v63-retrospective",
+        "v64-architecture",
+        "v65-continuation",
+        "v66-position-and-volume",
+        "v67-spare-space",
     )
 )
 T = TypeVar("T")

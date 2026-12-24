@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from hashlib import sha256
 from random import Random
 
-from examples.validation import Change, Run, bind
+from examples.validation import Change, Run, audit_only
 from jev_compactor import Block, Transcript, count_tokens, plan
 from jev_compactor.protocol import dumps, load_object
 
@@ -184,10 +184,10 @@ class Loop:
             self.runs.append(
                 Run(frame.revision, "visible", len(self.runs) + 1, exchange, failures == 0)
             )
-            audit = bind(self.history, self.change, "visible", self.runs)
+            audit, floor = audit_only(self.history, self.change, "visible", self.runs, 670)
             from .policies import compare
 
-            policies, visible = compare(self.history, audit.ids, self.policy_result)
+            policies, visible = compare(self.history, audit.ids, self.policy_result, floor)
             self.audits.append(dict(failures=failures, policies=policies, policy_visible=visible))
             require(policies["floor"]["complete"])
             if audit.passed:

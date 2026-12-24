@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Jev Context Compactor · Evidence review</title>
+<style>
+@font-face{font-family:Geist;src:url(data:font/woff2;base64,@@FONT@@);font-weight:100 900}
+@font-face{font-family:Mono;src:url(data:font/woff2;base64,@@MONO@@)}
+:root{color-scheme:dark;--bg:#101114;--fg:#f2f3f4;--muted:#aaafb9;--soft:#191b20;--edge:#33363d;--ok:#8ce9ca;--no:#f3ad7e;--bar:#474c55;--mono:Mono,ui-monospace,SFMono-Regular,monospace}
+:root[data-theme=light]{color-scheme:light;--bg:#f8f9f8;--fg:#161a20;--muted:#535b64;--soft:#ecefec;--edge:#c7cecd;--ok:#006950;--no:#994109;--bar:#9fa6af}
+*{box-sizing:border-box}body{margin:0;color:var(--fg);background:var(--bg);font:16px/1.55 Geist,Arial,sans-serif;font-variant-numeric:tabular-nums}main,header,footer{width:min(1120px,92%);margin:0 auto}header,footer,.line,.fields,nav,.head{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.line,.head,header,footer{justify-content:space-between}header{padding:24px 0;border-bottom:1px solid var(--edge)}.mark{display:inline-block;vertical-align:middle;margin-right:12px;width:22px;height:20px;transform:skew(-18deg);background:linear-gradient(to right,var(--ok) 26%,transparent 26% 37%,var(--ok) 37% 63%,transparent 63% 74%,var(--ok) 74%)}.kicker,small,code,th,label,.badge,.value{font-family:var(--mono);font-size:12px;letter-spacing:.025em}small,.kicker,label,th{color:var(--muted)}.kicker,label,th,.badge{text-transform:uppercase;letter-spacing:.075em}h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,4.7vw,57px);letter-spacing:-.047em;line-height:1.1;font-weight:550;margin:12px 0 16px;max-width:980px}h2{font-size:24px;line-height:1.25;font-weight:550;letter-spacing:-.03em}h3{font-size:18px;font-weight:550}p{max-width:82ch}p+p{margin-top:12px}.hero{padding:46px 0 32px}.hero p{color:var(--muted);font-size:18px;max-width:840px}.ok,.hero .kicker{color:var(--ok)}.no{color:var(--no)}.mute{color:var(--muted)}button,select,input{font:inherit;color:var(--fg);background:var(--soft);border:1px solid var(--edge);padding:9px 13px;border-radius:6px;max-width:100%;cursor:pointer}button:hover,select:hover{border-color:var(--muted)}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--ok);outline-offset:4px}button[aria-pressed=true]{color:var(--ok);border-color:var(--ok)}nav{gap:30px;border-bottom:1px solid var(--edge)}nav button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:12px 0;color:var(--muted)}.fields{gap:20px;margin:26px 0 19px}.fields label{display:grid;gap:6px;flex:1;min-width:135px}.fields select{min-height:44px;text-transform:none;font:16px Geist,Arial,sans-serif;letter-spacing:normal}.fields input{accent-color:var(--ok);padding:0;width:100%;min-height:29px}.head{margin:30px 0 16px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:42px}.pair>*{min-width:0}.track{height:12px;background:var(--edge);overflow:hidden;margin:9px 0}.bar{height:100%;background:var(--ok)}.amber{background:var(--no)}.badge{padding:3px 0;font-size:12px}.stepper{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid var(--edge);border-radius:8px;overflow:hidden;margin:24px 0 30px}.stepper button{display:grid;grid-template-columns:1fr;gap:6px;text-align:left;padding:16px;background:transparent;border:0;border-right:1px solid var(--edge);border-top:3px solid transparent;border-radius:0}.stepper button:last-child{border-right:0}.stepper button[aria-pressed=true]{border-top-color:var(--ok);background:var(--soft)}.stepper button:hover{background:var(--soft)}.stepper b{font-size:18px;font-weight:500}.stepper span,.value{font:13px var(--mono)}.stepper small{font-size:12px}.group{border-top:1px solid var(--edge);padding:17px 0}.group p,.caption,.tip{font-size:14px;color:var(--muted);margin-top:8px}.group .line{gap:6px}.tile{background:var(--soft);padding:22px;border-radius:9px;margin:18px 0}.tile .kicker{margin-bottom:8px}.number{font-size:clamp(29px,4vw,44px);letter-spacing:-.04em;line-height:1.3}.numbers{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin:26px 0 34px}.numbers>div{border-top:1px solid var(--edge);padding-top:15px}.table{overflow-x:auto;margin:16px 0}table{width:100%;border-collapse:collapse;font-size:15px;white-space:nowrap}td,th{border-bottom:1px solid var(--edge);text-align:right;padding:11px 10px}th{font-size:11px;text-align:right;font-weight:500}td:first-child,th:first-child{text-align:left;padding-left:1px}td:last-child,th:last-child{padding-right:2px}tr.on{background:var(--soft);color:var(--ok)}td:not(:first-child){font-family:var(--mono);font-size:13px}section{padding-bottom:28px}section[hidden]{display:none}.notes{border-left:3px solid var(--no);padding:2px 0 2px 14px;color:var(--muted);margin:15px 0 19px}.kicker+strong{display:block;font-weight:500;font-size:21px}.fact{font-size:14px;color:var(--fg);margin:5px 0 0}.receipt,code,pre{word-break:break-word;overflow-wrap:anywhere;white-space:pre-wrap;font-size:13px}details{border-top:1px solid var(--edge);margin:20px 0 0;padding:14px 0}summary{cursor:pointer;color:var(--fg)}.detail{display:flex;gap:12px;margin-top:13px;align-items:start}.detail>span{min-width:68px}.detail code{color:var(--muted)}footer{padding:18px 0 36px;border-top:1px solid var(--edge);color:var(--muted);font-size:13px}picture,img{display:block;width:100%}img{border-radius:8px;margin-top:22px}strong{font-weight:600}pre{padding:16px;background:var(--soft);line-height:1.65}.score{display:flex;justify-content:space-between;gap:8px;line-height:1.2;font-size:15px}.score strong{font-family:var(--mono);font-size:14px}.score+ .track{margin-bottom:20px}
+@media(max-width:720px){main,header,footer{width:91%}header{padding:16px 0;gap:8px}.hero{padding:30px 0 22px}.hero p{font-size:16px}nav{gap:0 18px}nav button{font-size:15px;padding:10px 0}.pair{grid-template-columns:minmax(0,1fr);gap:12px}.stepper{grid-template-columns:1fr;gap:0;margin:16px 0 24px}.stepper button{grid-template-columns:1.3fr 1fr 1fr;align-items:center;border:0;border-bottom:1px solid var(--edge);padding:12px 9px;border-left:3px solid transparent}.stepper button[aria-pressed=true]{border-left-color:var(--ok);border-top-color:transparent}.stepper button b{font-size:14px}.stepper small,.stepper span{font-size:11px}.stepper span{text-align:right}.fields{gap:10px;display:grid;grid-template-columns:1fr 1fr}.fields label{min-width:0}.fields label:last-child:nth-child(odd){grid-column:1/-1}.fields select{padding:8px 4px;width:100%}.numbers{grid-template-columns:1fr;gap:12px}.numbers>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px}.number{font-size:23px}.tile{padding:14px}.hide{display:none}header button{font-size:14px}.kicker{font-size:11px}h2{font-size:21px}.head{gap:5px}td,th{padding:10px 7px}}
+nav{flex-wrap:wrap;gap:0 23px}nav button{min-height:44px}.turn{display:grid;grid-template-columns:68px minmax(40px,1fr) auto;align-items:center;gap:12px;margin:4px 0}.turn .track{height:7px}.turn code{white-space:nowrap;font-size:12px}
+#bars{padding-top:17px}#bars .track,#mix67 .track{height:9px;margin:9px 0 23px}
+#mix67 .head{margin-top:0}.fields label{min-width:min(100%,210px)}.fields select{width:100%;min-width:0}.fields{flex-wrap:wrap}.fields output{color:var(--fg)}.group .line{flex-wrap:wrap}nav button:focus-visible{outline-offset:0}
+@media(max-width:720px){nav{gap:0 16px}nav button{padding:9px 0}div.turn{grid-template-columns:62px minmax(28px,1fr) auto;gap:8px}.turn code{font-size:11px}.fields{gap:13px}.score{flex-wrap:wrap}.numbers{gap:16px}}
+@media(max-width:720px){.fields label{min-width:0}.fields{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#decision .fields,#auditloop .fields,#requests .fields{grid-template-columns:minmax(0,1fr)}.turn{font-size:14px}nav{column-gap:13px}}
+@media(max-width:360px){header{font-size:13px;gap:4px}.mark{margin-right:8px;width:14px;height:13px}header button{font-size:12px;padding:8px}.hero h1{font-size:29px}}
+</style></head>
+<body>
+<header><div><span class="mark"></span>Jev Context Compactor</div><div class="line"><small class="hide">0.4.0.dev3 &nbsp; / &nbsp; @@SHORT@@</small><button id="theme">Light theme</button></div></header>
+<main>
+<div class="hero"><div class="kicker">Graphite Research &nbsp; / &nbsp; 24 December 2026</div><h1>What should change?</h1>
+<p>Keep the current engine. Bind each change to its latest test in the host. A different request layout cut planned calls, but its effect on model decisions is still unknown.</p></div>
+<nav aria-label="Research areas"><button data-view="decision" aria-pressed="true">Architecture</button><button data-view="auditloop">Audit loop</button><button data-view="requests">Requests</button><button data-view="patch">Repair</button><button data-view="transfer">Ownership</button><button data-view="scale">Scale</button><button data-view="review">Readiness</button></nav>
+<section id="decision">
+<div class="head"><h2>Does a rewrite earn its cost?</h2><small>V64 · five process rounds</small></div>
+<div class="fields"><label>Compare against the targeted design<select id="design"></select></label><label>Measure<select id="measure"><option value="cold_ns">Cold lifecycle</option><option value="p95_ns">Small decision p95</option><option value="rss">Peak memory</option><option value="score">Local scoring tokens</option></select></label></div>
+<div class="pair" aria-live="polite"><div id="bars"></div><div id="interpretation"></div></div>
+<p class="caption">Each process handles twelve four-turn traces and two objectives on a new million-token history. The cold total includes setup and generation. Local clocks include synthetic reply handling and source verification. The two compact variants change the scoring request.</p>
+<div class="head"><h2>Three separate questions</h2></div>
+<div id="checks64"></div>
+<details><summary>Inspect structural packing and starting-record errors</summary><div class="fields"><label>Score intervention<select id="probe"><option value="competing">Competing evidence</option><option value="coherent">Coherent evidence</option><option value="tied">All tied</option></select></label></div><div id="routes" aria-live="polite"></div>
+<p class="caption">Each forced root tests whether its own route reaches the reader. A complete route can belong to the wrong issue. These are structural tests using artificial scores.</p></details>
+<details><summary>Check position sensitivity on the same twelve issues</summary><div id="position"></div><p class="caption">Six orderings per family. The target was never the last report in the first draw. The newest-root rule gets a third after balancing, by construction. No new Jev answers were collected.</p></details>
+</section>
+<section id="auditloop" hidden>
+<div class="head"><h2>What did the final test establish?</h2><small>V65 · scripted actions</small></div>
+<div class="fields"><label>Local project<select id="domain65"><option>Shipping</option><option>Overtime</option><option>Capacity</option><option>Renewal</option></select></label>
+<label>Second edit<select id="branch65"><option value="1">Deliberate boundary defect</option><option value="0">Corrected implementation</option></select></label></div>
+<div id="outcome65" aria-live="polite"></div>
+<div class="head"><h2>Audit-only handoffs</h2><small>16 checkpoints</small></div>
+<div id="auditMethods"></div><p class="caption">Planned calls reflect synthetic score fixtures. Each method saw the same 16 prefixes. A full reader exceeds the matched budget. The floor contains the required exchanges and existing protected material. It only applies when these fully specify the task.</p>
+<p class="notes">Eight scripted trajectories reached a visible pass. An independent worker rejected four intentionally flawed solutions. This exercises the coding interface and grader. It gives no autonomous repair rate.</p>
+</section>
+<section id="requests" hidden>
+<div class="head"><h2>Where did the savings come from?</h2><small>V67 · eight timelines</small></div>
+<div class="fields"><label>Stage<select id="phase67"><option value="all">Whole lifecycle</option><option value="initial">Initial objective</option><option value="append">Append</option><option value="switch">Switch to B</option><option value="return">Return to A</option></select></label>
+<label>Quantity<select id="quantity67"><option value="misses">Planned requests</option><option value="score_local">Local scoring tokens</option><option value="wire">Serialized bytes</option><option value="questions">Questions</option><option value="hits">Exact cache hits</option></select></label></div>
+<div id="mix67" aria-live="polite"></div>
+<div class="tile"><h3>How often must the agent return?</h3>
+<div class="fields"><label>Return to the original objective <output id="returnShare"></output><input id="chance" type="range" min="0" max="100" value="100"></label></div>
+<div id="parity" aria-live="polite"></div></div>
+<p class="caption">The slider scales only the last turn of the observed mix. Cache capacity is 256 entries per history. Local token equivalents exclude provider billing, quality, retries and reader caching. All new studies made zero provider requests.</p>
+<details><summary>Review the earlier failed experiment by observation size</summary><div id="widths"></div>
+<p class="caption">V66 assigned two objectives per band. Even halves cut calls in three of six bands and missed the overall 20% reduction requirement. Every result was retained.</p></details>
+</section>
+<section id="patch" hidden>
+<div class="fields"><label>Project<select id="site"></select></label><label>Selection method<select id="method"></select></label></div>
+<div id="timeline" class="stepper" aria-label="Choose a decision"></div>
+<div id="packet" aria-live="polite"></div>
+<details id="raw"><summary>Read the exact selected input</summary><div id="rawPacket"></div></details>
+<details id="code"><summary>Compare the failed patch with the scripted repair</summary><p class="caption">These are local controls. The scripted repair never appears in the model's earlier patch decision.</p><div class="pair"><div><h3>First change</h3><pre id="badDiff"></pre><h3>Remaining unit failures</h3><pre id="errors"></pre></div><div><h3>Two-file repair</h3><pre id="newDiff"></pre><h3>Smoke test</h3><pre id="smoke"></pre></div></div></details>
+<div class="head"><h2>Four versions of one defect</h2><small>V52 / V53</small></div>
+<div id="patchTable"></div>
+<p class="caption">Each predetermined change was applied on a fresh copy and checked by 197 real unit tests. The Jev reader could choose a patch or abstain. The history and reference repair were scripted. The full history exceeded the reader limit. Cost includes selection and a reader for the patch checkpoint only.</p>
+</section>
+<section id="transfer" hidden>
+<div class="head"><h2>Follow a change in ownership</h2><small>V57 / V58 / V59</small></div>
+<p>Choose one incident, switch its assigned package and inspect what the reader had available. Only the signed transfers change. All three packages and their reports stay in the transcript.</p>
+<div class="fields"><label>Incident<select id="incident"></select></label><label>Assignment<select id="version"><option value="0">Original</option><option value="1">Swapped</option></select></label><label>Method<select id="path"></select></label></div>
+<div id="dependencies" aria-live="polite"></div>
+<div class="head"><h2>Quality and cost across 32 decisions</h2></div>
+<div id="quality"></div>
+<p class="caption">These are 16 paired, synthetic software incidents. Only supported correct answers retained every required span. Full history exceeded the matched cap. Known path assumes the correct starting ID. The four issue-only rankers are post hoc controls, using the same assignments.</p>
+<div class="tile"><h3>What would a corrected decision have to be worth?</h3><div class="fields"><label>Compare grouping with<select id="baseline"></select></label><label>Extra operational cost per 32 decisions <output id="op"></output><input id="overhead" type="range" min="0" max="200" step="1" value="0"></label></div><div id="economics" aria-live="polite"></div></div>
+<p class="caption">The slider is a hypothetical batch expense in increments of $0.001. It does not change observed accuracy, throughput or reader usage. No customer savings are assumed.</p>
+</section>
+<section id="scale" hidden>
+<div class="head"><h2>One growing code and terminal trace</h2><small>V56 / historical</small></div>
+<div id="streamSteps" class="stepper" aria-label="Choose a stream position"></div>
+<div id="stream" aria-live="polite"></div>
+<div class="notes">A final return to A was refused before dispatch. The session had used all 514 of its physical attempts. On both terminal decisions BM25 kept both facts, while Jev kept only the requested fact. Recency kept neither.</div>
+@@PLOT@@
+<div class="head"><h2>Local processing, before and after</h2><small>V61 / recorded replies</small></div><div id="perf"></div>
+<p class="caption">Six alternating process pairs, same source and wire digests. Medians in milliseconds. Change uses the median of paired ratios. Only the final row includes response validation, packing and verification. No network. These improvements postdate live collection.</p>
+<div id="stress"></div>
+</section>
+<section id="review" hidden>
+<div class="head"><h2>Decision &nbsp; / &nbsp; Defer broad adoption</h2></div>
+<p>Keep the verifiable host boundary and bounded planning. Use direct source IDs when the host can supply them. The experimental grouping needs a trusted graph. Segmentation failed because four previously supported decisions lost evidence.</p>
+<div id="totals"></div><div id="monthly"></div>
+<div class="head"><h2>Public eligibility</h2><small>Static only · $0</small></div>
+<div class="notes">All three plans inherited stale Q1 library and lockfile hashes. The original files remain sealed. The checkout fingerprints are reconstructed separately in the correction record. No public result is eligible.</div>
+<div class="group"><h3>BFCL Q2</h3><p>All 200 records round-tripped, with 734 user prefixes. All 18 earlier function refusals came from exclusion markers. Case 96 has state belonging to another class. All 128 native argument schemas were rejected before reversible research translation.</p></div>
+<div class="group"><h3>CompactBench Practice P1</h3><p>All 48 assigned sessions were blocked at the distribution boundary. Public JSONL shards contain answer-bearing fields alongside turns. Zero case payloads were opened. Request a separately authorized, $0 metadata and compatibility check only after a signed, turns-only release exists.</p></div>
+<div class="group"><h3>Task Preservation T1</h3><p>35 history and snapshot pairs, seven repository clusters, zero restorations. Trace rights, mixed metadata, environment pinning, retries and continuation integration all block a trial.</p></div>
+<div class="head"><h2>Verification and scope</h2></div><div id="checks"></div>
+<p class="caption">The Agents SDK input filter and LangGraph node were exercised offline on four recorded patch checkpoints and a parallel exchange. There was no generative model run, hosted CI job, benchmark inference or external publication.</p>
+<details><summary>Source revisions and first archived records</summary><div id="pins"></div></details>
+<details><summary>Offline reproduction in a full checkout</summary><pre>uv sync --locked --offline
+.venv/bin/python -m research.provenance
+.venv/bin/python -m research.correction.report
+export PYTHONPATH="$PWD/tests/guard"
+.venv/bin/python -m examples.coding
+.venv/bin/python -m research.qualification.recount
+.venv/bin/python -m research.execution.reconcile</pre><code>@@REV@@</code></details>
+<details><summary>Typography and license</summary><pre>@@LICENSE@@</pre></details>
+</section>
+<footer><span>Graphite Research &nbsp; / &nbsp; Synthetic evidence · local review</span><code>@@SHORT@@</code></footer>
+</main>
+<script type="application/json" id="data">@@JSON@@</script>
+<script>
+'use strict';
+const D=JSON.parse(document.getElementById('data').textContent), $=id=>document.getElementById(id),nf=n=>n.toLocaleString('en-US'),ms=n=>(n/1e6).toFixed(2),usd=n=>'$'+(n/1e9).toFixed(9);
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const names={jev:'Jev',directory:'Current directory',bm25:'BM25',tfidf:'TF-IDF',overlap:'Word overlap',rrf:'Rank fusion',char3:'Trigrams',recency:'Greedy recency',suffix:'Strict suffix',masked:'Mask older results',split:'Clause split',permuted:'Permutation',full:'Full history',linked:'Grouped Jev',joint:'Jev joint',segmented:'Jev pages',join:'Signed lookup',section:'Header lookup',route_bm25:'Issue BM25',route_tfidf:'Issue TF-IDF',route_char3:'Issue trigrams',route_rrf:'Issue fusion',route_known:'Known path'};
+function options(id,entries){for(const [k,v] of entries) $(id).add(new Option(v,k))}
+function head(title,sub=''){return '<div class="head"><h2>'+esc(title)+'</h2><small>'+esc(sub)+'</small></div>'}
+function table(headers,rows,selected=''){return '<div class="table" tabindex="0"><table><thead><tr>'+headers.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr class="'+(r[0]===selected?'on':'')+'">'+r.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
+function line(label,value,cls=''){return '<div class="line"><span>'+esc(label)+'</span><span class="value '+cls+'">'+esc(value)+'</span></div>'}
+function numbers(rows){return '<div class="numbers">'+rows.map(([label,n,c])=>'<div><div class="kicker">'+esc(label)+'</div><div class="number '+c+'">'+esc(n)+'</div></div>').join('')+'</div>'}
+function meter(label,value,pct,kind=''){return '<div class="score"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div><div class="track"><div class="bar '+kind+'" style="width:'+Math.max(0,Math.min(100,pct))+'%"></div></div>'}
+function fact(title,status,description,cls){return '<div class="group"><div class="line"><strong>'+esc(title)+'</strong><span class="badge '+cls+'">'+esc(status)+'</span></div><p>'+esc(description)+'</p></div>'}
+function switchView(view){document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==view);document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)))}
+for(const button of document.querySelectorAll('nav button'))button.onclick=()=>switchView(button.dataset.view);
+function theme(light){document.documentElement.dataset.theme=light?'light':'dark';$('theme').textContent=light?'Dark theme':'Light theme'}
+theme(matchMedia('(prefers-color-scheme: light)').matches);$('theme').onclick=()=>theme(document.documentElement.dataset.theme!=='light');
+const ar=D.architecture, sys=ar.systems, qual=ar.quality;
+const designs={A:'Current',T:'Targeted',W:'Clean rewrite','T+':'Targeted + compact','W+':'Rewrite + compact'};
+options('design',Object.entries(designs).filter(([key])=>key!=='T'));
+$('design').value='W';
+function signed(x){return (x>0?'+':'')+x.toFixed(1)+'%'}
+function compareDesign(){
+ const k=$('design').value,m=$('measure').value;
+ const value=x=>m==='score'?x.small.score_local:m==='rss'?x.peak_rss:x.timing[m];
+ const fmt=n=>m==='score'?nf(n):m==='rss'?(n/1048576).toFixed(1)+' MiB':ms(n)+' ms';
+ const max=Math.max(...Object.values(sys).map(value));
+ $('bars').innerHTML=Object.entries(sys).map(([key,r])=>meter(designs[key],fmt(value(r)),value(r)*100/max,key===k?'amber':'')).join('');
+ const diff=name=>100*(sys[k].timing[name]/sys.T.timing[name]-1);
+ const note=k==='A'?'Same unlinked pressure path. Variation between these clocks is a useful noise check.':k==='W'?'A rewrite needed at least 20% less time on both measures, with no increase in peak memory. It missed both time gates.':'The compact representation changed scoring bytes. Neither compact variant cleared the planning and time limits.';
+ $('interpretation').innerHTML='<div class="tile"><div class="kicker">Relative to targeted</div><strong>'+esc(designs[k])+'</strong>'+line('Cold total',signed(diff('cold_ns')))+line('Small p95',signed(diff('p95_ns')))+line('Peak RSS',signed(100*(sys[k].peak_rss/sys.T.peak_rss-1)))+'<p class="caption">'+esc(note)+'</p></div>';
+}
+$('measure').onchange=$('design').onchange=compareDesign;compareDesign();
+$('checks64').innerHTML=fact('Can the host keep the right test?','120 / 120','Every linked arm delivered 24 passes and 36 failures, and withheld 60 unverifiable or oversized handoffs. The unlinked tie control withheld all 120.','ok')+fact('Can the selector identify a starting record?','14 / 14 historical','Using the issue scores from the original joint request found all 14 starting records. BM25 and TF-IDF each found nine. The joint model also saw the associated reports.','')+fact('Can fewer requests pay for the change?','Still open','The mixed layout spent more local tokens on the switch itself. Its advantage came from fitting both objectives into the cache. Inspect Requests to vary the return rate.','no');
+function routeDetail(){
+ const row=qual.routes[$('probe').value];
+ $('routes').innerHTML=table(['Method','Complete / '+row.valid,'Blocked / '+row.invalid+' invalid','Wrong root kept'],['A','T','W'].map(k=>[designs[k],row.arms[k].complete,row.arms[k].blocked,row.arms[k].wrong_root_complete]));
+}
+$('probe').onchange=routeDetail;routeDetail();
+$('position').innerHTML=table(['Method','First / 24','Middle / 24','Last / 24','Found / 72'],['newest','recency','tfidf','bm25','char3','metadata'].map(k=>[({newest:'Newest root',metadata:'Linked metadata'})[k]||names[k],...D.positions.lookup[k].by_position,D.positions.lookup[k].hits]));
+const auditNames={floor:'Mandatory floor',pinned_tie:'Pinned · tied',raw_tie:'Unpinned · tied',full:'Full',recency:'Greedy recency',suffix:'Suffix',mask:'Mask',bm25:'BM25',tfidf:'TF-IDF',char3:'Trigrams',pinned_bm25:'Pinned BM25'};
+function showAudit(){
+ const item=D.observations[2*$('domain65').selectedIndex+Number($('branch65').value)];
+ const data=item.audits;
+ const grade=item.failures===0?'All 129 checks passed':item.failures+' of 129 failed';
+ $('outcome65').innerHTML=numbers([['Pressured turns',item.pressured+' / 9',''],['Visible failures',data[1].failures,'ok'],['Hidden failures',item.failures,item.failures?'no':'ok']])+
+ '<div class="pair"><div>'+head('Changes and checks')+data.map((r,i)=>fact(i?'Second edit':'First edit',r.failures?'Test failed':'Test passed','The verified audit contained both exchanges in '+r.policies.floor.after+' tokens. No scoring required.',r.failures?'no':'ok')).join('')+fact('Independent grade',grade,'The grader received the final source after the client finished.',item.failures?'no':'ok')+'</div><div>'+head('Input by turn','Kept / source')+
+ item.steps.map(([before,after],i)=>'<div class="turn"><span>'+['List','Read','Test','Edit','Test','Recover','Edit','Test','Finish'][i]+'</span><div class="track"><div class="bar" style="width:'+100*after/before+'%"></div></div><code>'+nf(after)+' / '+nf(before)+'</code></div>').join('')+'</div></div>';
+}
+$('branch65').onchange=$('domain65').onchange=showAudit;showAudit();
+$('auditMethods').innerHTML=table(['Method','Complete / 16','Reader input','Planned calls','Scoring input'],Object.entries(auditNames).map(([k,label])=>{const x=D.actions.methods[k];return [label,x.complete,nf(x.after),x.requests,nf(x.score_local)]}),'Mandatory floor');
+const labels67={native:'Current',balanced:'Even halves',fill:'Spare space'};
+function renderMixed(){
+ const phase=$('phase67').value, quantity=$('quantity67').value;
+ const row=k=>phase==='all'?D.mixed.arms[k].totals:D.turns[k][phase];
+ const max=Math.max(1,...Object.keys(labels67).map(k=>row(k)[quantity]));
+ const left=Object.keys(labels67).map(k=>meter(labels67[k],nf(row(k)[quantity]),100*row(k)[quantity]/max,k==='fill'?'':'amber')).join('');
+ const diff=k=>row('fill')[k]-row('native')[k];
+ const text=phase==='return'?'Both objectives fit in the new cache footprint. The current layout needed 420 requests on return.':phase==='switch'?'Every question is fresh. The 160 ms start-spacing floor would average 17.58 s versus 24.52 s. No live latency was measured.':'A single complete result must fit the reader. Each fragment retains the tool call and at least 128 bytes of overlap.';
+ $('mix67').innerHTML='<div class="pair"><div>'+left+'</div><div>'+head('Spare space vs current')+line('Request change',nf(diff('misses')))+line('Scoring token change',nf(diff('score_local')),diff('score_local')>0?'no':'ok')+line('Reader token change',nf(diff('after')))+'<p class="caption">'+esc(text)+'</p></div></div><p class="notes">Local processing time changed by '+signed(100*(D.mixed.ratios.time_ns-1)) + ' versus the current layout. Identical tie packets provide no evidence of model quality.</p>';
+}
+function showReturn(){
+ const share=Number($('chance').value)/100;
+ $('returnShare').textContent=Math.round(100*share)+'%';
+ const x=k=>D.mixed.arms[k].totals.score_local-(1-share)*D.turns[k].return.score_local;
+ const delta=x('native')-x('fill');
+ const breakeven=100*(1-(D.mixed.arms.native.totals.score_local-D.mixed.arms.fill.totals.score_local)/D.turns.native.return.score_local);
+ $('parity').innerHTML=line('Current',nf(Math.round(x('native'))))+line('Spare space',nf(Math.round(x('fill'))))+line(delta>=0?'Local tokens saved':'Additional local tokens',nf(Math.abs(Math.round(delta))),delta>=0?'ok':'no')+'<p class="caption">Local token parity at '+breakeven.toFixed(2)+'% of the recorded return work, assuming the same cache behavior.</p>';
+}
+$('phase67').onchange=$('quantity67').onchange=renderMixed;$('chance').oninput=showReturn;renderMixed();showReturn();
+$('widths').innerHTML=table(['Result bytes','Current calls','Fixed cuts','Even halves'],Object.entries(D.positions.counts).map(([k,v])=>[nf(Number(k)),v.native.requests,v.segmented.requests,v.balanced.requests]));
+
+let idx=3,step=4;
+const stages=['Identity','Replay rule','Return','Patch','Verify'],projects=[...new Set(D.catalog.steps.map(r=>r.site))];
+options('site',projects.map((v,i)=>[i,v.slice(0,1).toUpperCase()+v.slice(1)]));
+options('method',Object.keys(names).filter(k=>D.catalog.totals[k]).map(k=>[k,names[k]]));
+function steps(id,rows,selected,onchange){
+ const panel=$(id);panel.replaceChildren();
+ rows.forEach(([label,note,result,cls],i)=>{const b=document.createElement('button');b.setAttribute('aria-pressed',String(i===selected));b.innerHTML='<b>'+esc(label)+'</b><small>'+esc(note)+'</small><span class="'+cls+'">'+esc(result)+'</span>';b.onclick=()=>{onchange(i);panel.children[i].focus({preventScroll:true})};panel.append(b)})
+}
+function renderCatalog(){
+ const start=5*Number($('site').value),rows=D.catalog.steps.slice(start,start+5),method=$('method').value,r=rows[idx],a=r.methods[method],ok=a.complete;
+ steps('timeline',rows.map((s,i)=>{const o=s.methods[method];return [stages[i],nf(o.after)+' tokens',o.complete?'Complete':'Missing',o.complete?'ok':'no']}),idx,i=>{idx=i;renderCatalog()});
+ const lab=D.lab[r.site];
+ $('badDiff').textContent=lab.failed;$('newDiff').textContent=lab.final;$('smoke').textContent=lab.smoke;$('errors').textContent=lab.before.join('\n');
+ $('rawPacket').innerHTML=method==='full'?'<p class="caption">Full history is an oversized reference. Its digest and IDs are available under Inspect the receipt.</p>':'<p class="caption">Exact JSONL stdin, escaped for display. The fixed schema is counted separately.</p><pre>'+esc(D.verifiedPackets[a.sha256])+'</pre>';
+ let facts='';
+ for(const [id,label,meaning] of [['identity','Identity policy',lab.identity],['precedence','Replay rule',lab.precedence],['fix','Two-file change','Final edits to key normalization and indexing.'],['smoke','Smoke test','The last six tests had zero failures.']]){
+  const exists=idx===4||!['fix','smoke'].includes(id),included=!!a.kept[id],required=r.required.some(t=>t[0]===id);
+  facts+=fact(label+(required?' · required':''),!exists?'Later':included?'Retained':'Omitted',!exists?'This result did not yet exist.':(included?meaning:'Missing from this input. The source remains available.'),!exists?'mute':included?'ok':required?'no':'mute')
+ }
+ const outcome=a.choice?(a.choice==='insufficient'?'Reader abstained':a.passed?'All 197 tests passed':a.failures+' failed tests'):idx===3?'No reader for full history':ok?'Evidence check passed':'Required bytes missing';
+ const result=idx===4&&method==='jev'?'Independent host veto. A separate request protecting the patch and test fit in '+r.verification.host_floor+' tokens with zero Jev calls.':a.choice?'Reader selection · '+a.choice.replaceAll('_',' '):r.task;
+ let statistics=meter('Source',nf(r.before)+' tokens',100)+meter('Selected',nf(a.after)+' tokens',a.after/r.before*100,'amber');
+ if(method!=='full')statistics+=line('Matched cap',nf(r.cap)+' tokens');
+ if(method==='jev')statistics+=line('Fresh score calls',r.repeat?'0 · exact reuse':r.batches)+line('Scoring inputs',nf(r.score_in))+line('Decision',ms(r.ns.selection)+' ms')+line('Recheck',ms(r.ns.verify)+' ms');
+ $('packet').innerHTML='<div class="pair"><div>'+head('Evidence in the packet')+facts+'</div><div>'+head(stages[idx],names[method])+statistics+'<div class="tile"><div class="kicker '+(ok?'ok':'no')+'">Checkpoint</div><strong>'+esc(outcome)+'</strong><p class="caption">'+esc(result)+'</p></div><details><summary>Inspect the receipt</summary><p class="caption">Selected source IDs</p><code>'+esc(Object.keys(a.kept).join(' · ')||'None')+'</code><p class="caption">Omitted IDs</p><code>'+esc(a.omitted.join(' · ')||'None')+'</code><p class="caption">SHA-256 of selected stdin</p><code>'+a.sha256+'</code></details></div></div>';
+ $('patchTable').innerHTML=table(['Selector','All evidence / 16','Pass / 4','Abstain','USD / pass'],Object.keys(names).filter(k=>D.catalog.totals[k]).map(k=>{const x=D.catalog.totals[k];return [names[k],x.complete,x.passed??'—',x.abstain??'—',x.per_pass_nano?usd(x.per_pass_nano):'—']}),names[method]);
+}
+$('site').onchange=$('method').onchange=renderCatalog;renderCatalog();
+const keys=['linked','joint','segmented','join','section','route_bm25','route_tfidf','route_char3','route_rrf','bm25','char3','full','route_known'];
+options('incident',D.flow.filter((v,i)=>i%2===0).map((r,i)=>[i,r.domain.slice(0,1).toUpperCase()+r.domain.slice(1)]));
+options('path',keys.map(k=>[k,names[k]]));options('baseline',keys.filter(k=>k!=='linked').map(k=>[k,names[k]]));$('baseline').value='route_tfidf';
+const action={proceed:'Proceed',clearance:'Obtain clearance',repair:'Repair required',both:'Resolve both',insufficient:'Insufficient'};
+function stats(k){return k.startsWith('route_')?D.strong[k.slice(6)]:D.summary[k]}
+function renderTransfer(){
+ const i=2*Number($('incident').value)+Number($('version').value),r=D.flow[i],k=$('path').value,a=r.arms[k];
+ let f=r.facts.map(t=>fact(t.kind[0].toUpperCase()+t.kind.slice(1)+' · '+t.ref,a.hits[t.index]?'Present':'Missing',t.text,a.hits[t.index]?'ok':'no')).join('');
+ let panel='<div class="tile"><div class="kicker">User report</div><strong>'+esc(r.cue)+'</strong></div>';
+ panel+=line('Expected',action[r.truth])+line('Reader',action[a.reply],a.correct?'ok':'no')+line('Supported correct',a.supported?'Yes':'No',a.supported?'ok':'no')+line('Target adverse text',a.adverse?'Present':'Absent',a.adverse?'no':'ok')+line('Adverse placement',r.same?'Same page':'Opposite page')+line('Source / kept',nf(r.before)+' / '+nf(a.after))+line('Scorer / reader inputs',nf(a.score_in)+' / '+nf(a.reader_in));
+ panel+='<div class="notes">'+(a.complete?(a.correct?'All six required spans reached the reader.':'All six spans reached the reader, but the decision was wrong or withheld.'):a.abstain?'Evidence was incomplete. The reader abstained.':'The reader classified an incomplete packet.')+'</div><p class="caption">Assignment changes are paired. The reader made a closed-set classification. No release was attempted.</p>';
+ $('dependencies').innerHTML='<div class="pair"><div>'+panel+'</div><div>'+head('Required evidence',a.hits.filter(Boolean).length+' / 6')+f+'</div></div>';
+ $('quality').innerHTML=table(['Arm','Correct','Supported','Wrong proceed','USD / correct'],keys.map(k=>{const s=stats(k);return [names[k],s.correct,s.supported,s.false_proceed,usd(s.per_correct_nano)]}),names[k]);
+}
+function economics(){
+ const baseline=stats($('baseline').value),a=stats('linked'),extra=Number($('overhead').value)*1e6,delta=a.charge_nano-(baseline.charge_nano??baseline.cost_nano)+extra,n=a.correct-baseline.correct;
+ $('op').textContent='$'+(extra/1e9).toFixed(3);
+ let explanation=n>0?delta>0?'Break-even is '+usd(delta/n)+' per additional correct classification.':'Grouping already costs less at these assumed expenses.':delta>0?'There is no observed quality gain to offset the extra cost.':'The arms tied on quality.';
+ $('economics').innerHTML=line('Additional correct',n)+line('Additional expense',(delta<0?'−':'')+usd(Math.abs(delta)))+'<p class="fact">'+esc(explanation)+'</p>';
+}
+for(const k of ['incident','version','path'])$(k).onchange=renderTransfer;
+$('baseline').onchange=economics;$('overhead').oninput=economics;renderTransfer();economics();
+function renderStream(){
+ const labels=['32 · A','128 · A','Repeat A','257 · A','Switch B'],r=D.network.rows[step];
+ steps('streamSteps',D.network.rows.map((row,i)=>[labels[i],row.requests+' new calls',row.reused+' hits',row.reused?'ok':'mute']),step,i=>{step=i;renderStream()});
+ let a=head('Working context')+meter('Source',nf(r.before)+' tokens',100)+meter('Kept',nf(r.after)+' tokens',r.after/r.before*100,'amber');
+ a+=line('Jev input tokens',nf(r.provider_input))+line('Live scoring cost',usd(r.provider_input*21))+line('Peak process RSS',(r.peak/1048576).toFixed(1)+' MiB')+line('Largest heartbeat delay',ms(r.lag_max_ns)+' ms');
+ a+='<p class="caption">A asks for a parser offset. B asks for a superseded permission. One session with deliberately paced starts and a 16,384-token input budget.</p>';
+ let b=head('Decision timing',ms(r.ns.total)+' ms');
+ for(const [k,label] of Object.entries({prepare:'Incremental append',plan:'Planning',resolve:'Scoring and queueing',pack:'Packing and recount',verify:'Source verification',replan_check:'Rebuild and check plan'}))b+=line(label,ms(r.ns[k])+' ms');
+ b+='<p class="caption">Planning, scoring and packing are included. The switch includes a 40.96 s start-spacing floor. It cannot establish unpaced service latency.</p>';
+ $('stream').innerHTML='<div class="pair"><div>'+a+'</div><div>'+b+'</div></div>'+table(['Selector','Parser fact A','Permission fact B'],[['Jev',r],...Object.entries(r.controls)].map(([k,x])=>[names[k]||k,...x.found.map(v=>v===null?'Not yet present':v?'Kept':'Omitted')]));
+}
+renderStream();
+const desc={'257':'257 telemetry exchanges',mixed:'264 code exchanges',single:'Single large result',small:'384 short exchanges',chat:'2,048 messages',verified:'Verified replay'};
+$('perf').innerHTML=table(['Workload','Prior ms','Current ms','Change'],D.costs.map(([k,b,a,v])=>[desc[k],b.toFixed(2),a.toFixed(2),((v-1)*100).toFixed(1)+'%']));
+$('stress').innerHTML=head('Concurrent pressure','V62 / offline')+fact('Twelve paired rounds','All drained','18 verified old snapshots withheld after an update. Six double cancellations closed their sessions. All 24 competing wide decisions were rejected.','ok')+line('Retained Python memory change',nf(D.stress.retained_delta)+' bytes')+line('Peak RSS',(Math.max(...D.stress.runs.map(r=>r.rss))/1048576).toFixed(1)+' MiB')+'<p class="caption">A bounded exercise cannot establish freedom from leaks or production service latency.</p>';
+const t=D.ledger.totals,p=D.ledger.authorization;
+$('totals').innerHTML=numbers([['Physical calls',nf(t.sent),''],['Confirmed',usd(t.usage_nano),'ok'],['V8 hold',usd(t.held_nano),'no']]);
+const date='2026-12-24 22:54:22 UTC';
+$('monthly').innerHTML=line('Exposure',usd(p.exposure_nano))+line('Historical headroom',usd(p.remaining_nano))+line('Historical unused slots',nf(p.attempts_left))+line('Protected account balance','$1.88')+line('Grant deadline',date)+'<p class="caption">Recorded usage under one amended authorization. Estimates use published input charges. No invoice reconciliation. These historical amounts provide no permission for new calls.</p>'+table(['Study','Calls','Input','p50 ms','p95 ms','Charge'],Object.entries(D.ledger.studies).map(([v,s])=>['V'+v,s.sent,s.sent?nf(s.input_tokens):'—',s.sent?ms(s.attempt_ns.median):'—',s.attempt_ns?.p95?ms(s.attempt_ns.p95):'—',usd(s.usage_nano)]))+'<p class="caption">V54 stopped before admitting its first nine-question request. All 48 assignments are missing and V55 was ineligible. V57 used a new workload and disjoint request bodies.</p>';
+if(D.validation){
+ const list=D.validation.matrix;
+ $('checks').innerHTML=table(['Local CPython','Offline tests','Source replay','Clean wheel'],list.map(x=>[x.python,x.tests,x.proof,x.wheel]))+line('Visual checks',D.validation.figures+' passed','ok')+'<p class="caption">Clean local clones with the same locked dependencies.</p>';
+}else $('checks').innerHTML='<p>This rebuild excludes local environment attestations. Run the repository verification commands on your own checkout.</p>';
+$('pins').innerHTML=Object.entries(D.src).map(([k,s])=>'<div class="group"><strong>'+esc(/^\d+$/.test(k)?'V'+k:k)+'</strong><div class="detail"><span>Code</span><code>'+s.code+'</code></div>'+Object.entries(s.files).map(([file,hash])=>'<div class="detail"><span>'+esc(file)+'</span><code>'+hash+'</code></div>').join('')+'</div>').join('');
+</script></body></html>

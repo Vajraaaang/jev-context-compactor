@@ -71,3 +71,37 @@ def test_credible_text_wrong_revision_or_scope_is_never_sufficient():
     with pytest.raises(EvidenceError):
         v.bind(history, replace(change, exchange=event(1, "mutated")), "suite", [check])
     assert v.bind(history, change, "suite", [check]).passed
+
+
+def test_cross_revision_alias_cannot_reuse_an_observation():
+    v = link()
+    edit, test = event(64), event(65)
+    old = v.Run("prev", "test", 1, test, False)
+    current = v.Run("next", "test", 2, test, True)
+    for records in ((old, current), (current, old)):
+        with pytest.raises(EvidenceError, match="reused"):
+            v.bind(edit + test, v.Change("next", edit), "test", records)
+
+
+def test_audit_only_exact_limit_and_final_veto():
+    v = link()
+    edit, test = event(26), event(27, "failed")
+    change = v.Change("q", edit)
+    runs = (v.Run("q", "suite", 3, test, False),)
+    history = edit + test + event(28, "other" * 900)
+    verdict, packet = v.audit_only(history, change, "suite", runs, 670)
+    assert not verdict.passed and not packet.receipts and packet.after == packet.budget <= 670
+    assert packet.ids == tuple(b.id for b in (*edit, *test))
+    with pytest.raises(BudgetError):
+        v.audit_only(history, change, "suite", runs, packet.after - 1)
+    with pytest.raises(EvidenceError):
+        v.audit_only(history, change, "suite", runs, 670, required_ranges=(("o28", 0, 2),))
+    again = v.audit_only(history, change, "suite", runs, 670, required_ranges=(("o27", 0, 2),))
+    assert again == (verdict, packet)
+
+
+def test_window_does_not_hold_a_mutable_nested_obligation():
+    from examples.agent_window import Window
+
+    with pytest.raises(ValueError):
+        Window(event(11), "audit", 600, required=(["o11", 0, 1],))

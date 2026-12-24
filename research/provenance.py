@@ -68,6 +68,7 @@ def inventory():
         ROOT / "uv.lock",
         ROOT / "pyproject.toml",
         ROOT / "research/offline.sb",
+        ROOT / "research/review.html",
         ROOT / "src/jev_compactor/py.typed",
         ROOT / ".github/workflows/ci.yml",
         ROOT / "LICENSE",
@@ -319,3 +320,6 @@ if __name__ == "__main__":
     from .execution.agent_proof import verify as verify_agent_studies
 
     verify_agent_studies()
+    from .correction.proof import verify as verify_architecture
+
+    verify_architecture()

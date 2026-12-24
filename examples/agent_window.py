@@ -30,7 +30,11 @@ class Window:
     required: tuple[tuple[str, int, int], ...] = ()
 
     def __post_init__(self) -> None:
-        if type(self.history) is not tuple or type(self.required) is not tuple:
+        if (
+            type(self.history) is not tuple
+            or type(self.required) is not tuple
+            or any(type(span) is not tuple or len(span) != 3 for span in self.required)
+        ):
             raise ValueError("freeze history and obligations first")
         tuple(exchanges(self.history))
 

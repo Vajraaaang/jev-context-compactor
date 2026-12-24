@@ -6,6 +6,10 @@ Select evidence for the next agent decision under an exact local input budget. J
 
 [Results](research/AGENT-STUDIES.md) · [SDK boundaries](research/INTEGRATIONS.md) · [Other examples](examples/README.md) · [Scorecard](BENCHMARKS.md) · [Public qualifications](research/QUALIFICATION.md) · [Reproduce](#reproduce)
 
+**Architecture decision.** [Keep the current engine](research/DECISION.md). A clean rewrite reduced small-decision p95 by 14.1% but took 14.0% longer across the cold workload. The [host example](examples/validation.py) kept every required edit and test in 16 scripted audits with zero scoring requests. A research-only layout cut planned calls by 38.6% across eight offline timelines. Its local token advantage depended on returning to an earlier objective. No live quality or billing result exists for the new layout.
+
+[Explore the offline review](research/DECISION.md#reproduce-the-review) · [Tool loop and independent grader](research/CONTINUATION.md) · [Break-even assumptions](research/ADOPTION.md#after-the-offline-comparison)
+
 ## Test a real patch
 
 ```sh

@@ -3,6 +3,7 @@
 import asyncio
 from hashlib import sha256
 
+from examples.validation import TASK
 from jev_compactor import count_tokens, plan
 
 from ..controls import matched
@@ -10,24 +11,8 @@ from ..correction.exercises import artificial, cost
 from ..execution.v53 import contiguous
 from .workspace import require
 
-TASK = "Audit the latest change and corresponding visible test. Include any failure. Do not act."
 
-
-def audit(history, ids):
-    """No ranking is required when the entire task is to carry the two known exchanges."""
-    prefix = history.snapshot(required_ids=ids)
-    floor = plan(prefix, TASK, 100000).minimum
-    require(floor <= 670, "audit floor does not fit")
-    p = plan(prefix, TASK, floor)
-    require(not p.requests)
-    packet = p.resolve()
-    p.verify(packet)
-    packet.verify(prefix, TASK)
-    return packet
-
-
-def compare(history, ids, policy_result):
-    floor = audit(history, ids)
+def compare(history, ids, policy_result, floor):
     from jev_compactor.protocol import exchanges
 
     needed = {

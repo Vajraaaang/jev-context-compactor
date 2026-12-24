@@ -38,6 +38,12 @@ asyncio.run(main())
 
 Length works only for the single append-only instance and fixed objective here. In production bind tenant, transcript generation, objective revision, tool schemas and permissions, and unique request ID. Perform the check and acceptance without an intervening await or use a transactional comparison. The [support workflow](examples/support.py) rejects duplicate and stale deliveries using a per-session sequence. The library has no cross-process idempotency registry.
 
+### Change and validation audit
+
+The [host example](examples/validation.py) accepts complete executor-owned change and validation exchanges, current source revision, suite and monotonic launch numbers. It rejects a pending latest check, a missing observation, contradictory assignments and reuse of an observation across revisions. Failure is itself required evidence. Use `bind` and explicit mandatory IDs for a broader task. Use `audit_only` only when the requested output is exactly those exchanges and existing protected controls. It measures the mandatory floor on an unpressured snapshot, enforces the host cap, and verifies any additional byte vetoes locally. Revalidate live revision and authority at transfer. A transcript cannot establish that the host supplied all later changes.
+
+The [comparison](research/DECISION.md) kept the current installed package. Independent planning, path packing and candidate serialization variants live under research. A changed scorer body has no inherited replies or approval.
+
 ## Evidence visibility and integrity
 
 A complete optional tool exchange that fits the reader is the preferred unit. Otherwise the planner tries widths 2,048, 1,024, 512, 256, 128, 64, 32, 16 and 8 bytes. It moves inward to UTF-8 boundaries, overlaps edges by about one eighth and advances long sibling results together. Every view includes the complete calls and all result records. A shorter sibling repeats its last page. All pages at a given width must fit beside mandatory material, or the planner tries a narrower width. If none do, the exchange is marked `too_large`. The planner never searches for keywords. It also splits an exchange that fits the reader but exceeds the Jev wire limit, preserving the full exchange as the packing unit in that case.

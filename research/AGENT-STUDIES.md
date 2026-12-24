@@ -2,6 +2,8 @@
 
 The original checkpoint and [request-only amendment](../evidence/grant-amendment-v2.json) are separate from the scientific protocols. The fixed end of the single grant is 2026-12-24 22:54:22 UTC. One pilot liability remains fully reserved. No public input, third-party repository, model-generated code, model-selected shell operation or external action enters these protocols. Earlier studies remain closed.
 
+[Later architecture decision](DECISION.md) covers the V63 retrospective, the matched comparison and the offline coding and volume studies through V67. Results below retain their original scope and accounting.
+
 ## V52 and V53
 
 [Selection plan](../evidence/jev-v52-plan.json) · [Patch trial](../evidence/jev-v53-plan.json)
