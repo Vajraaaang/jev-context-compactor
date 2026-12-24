@@ -184,3 +184,31 @@ def test_inspector_replays_real_record_and_sends_nothing():
     assert methods["pinned"]["planned_questions"] == []
     assert methods["pinned"]["packet"] == methods["joint"]["packet"] != methods["split"]["packet"]
     assert methods["joint"]["reader"] == result["expected"] == "clearance"
+
+
+def test_pressure_measurements_and_retention_rules_are_reproducible():
+    from research.execution import compare_host, host_cost
+    from research.measure import fingerprint
+
+    profile = json.loads((DATA / "jev-v32.1-profile.json").read_bytes())
+    assert profile["summary"] == host_cost.summarize(profile["runs"])
+    for version, kept in (("33.1", True), ("34", False)):
+        p = json.loads((DATA / f"jev-v{version}-profile.json").read_bytes())
+        assert p["comparison"] == compare_host.comparison(p["runs"], version)
+        assert p["comparison"]["retain"] is kept
+        assert p["runs"][int(kept)]["library"] == fingerprint()
+        with pytest.raises(Stop):
+            compare_host.comparison(p["runs"][:-1], version)
+    for v in ("32", "33"):
+        rec = json.loads((DATA / f"jev-v{v}-failure.json").read_bytes())
+        assert rec["timing_records"] == rec["requests_sent"] == 0
+
+
+def test_actual_maximum_saturation_cancels_all_pending_tasks():
+    import asyncio
+
+    from research.execution.host_cost import pressure
+
+    r = asyncio.run(pressure())
+    assert r["peak_pending"] == 256 and r["callbacks"] == 4
+    assert r["traced_peak_bytes"] > 0

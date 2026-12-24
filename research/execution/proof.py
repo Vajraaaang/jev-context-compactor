@@ -152,8 +152,73 @@ def profile():
     print("profile inputs and statistics verified", name)
 
 
+def host_profiles():
+    """Verify the original worker code and re-evaluate every measured retention rule."""
+    from . import compare_host as driver
+    from .host_cost import summarize
+
+    def original(rev, name):
+        data = (DATA / name).read_bytes()
+        check(data == git("show", f"{rev}:evidence/{name}"))
+        return json.loads(data)
+
+    def source(rev, file):
+        return sha(git("show", f"{rev}:research/execution/{file}.py"))
+
+    raw = original("004807ec78f581c6b7148e848a4aceee3a87e9a7", "jev-v32.1-profile.json")
+    worker = "1fdd00fd9407a5ca565d78cf223bb7535adb4a5d"
+    check(raw["summary"] == summarize(raw["runs"]))
+    check(raw["runs"][0]["library"] == digest(source_files(worker)))
+    check(raw["runs"][0]["script"] == source(worker, "host_cost"))
+    attribution = original("1d6adbb4a4d6b668716347a28cb0b2353b2b611d", "jev-v33-attribution.json")
+    check(attribution["script"] == source("fe2fa9b4ed754345d36b55ed6603e0782d35cc0e", "call_floor"))
+    check(attribution["protocol"] == sha((DATA / "jev-v33-plan.json").read_bytes()))
+    costs = {
+        k.split(":")[-1]: v["cumulative_ns"]
+        for k, v in attribution["wall"]["buckets"].items()
+        if k.startswith("engine.py:")
+    }
+    check(
+        attribution["fraction"] == costs["_alternatives"] / costs["plan"] >= 0.20
+        and attribution["advance"]
+    )
+    for version, program, revision in (
+        (
+            "33.1",
+            "c79d856b3cd550d10728834380409b1d9298842e",
+            "ef75eb995174ce34c2cd89717abe946b916b181f",
+        ),
+        (
+            "34",
+            "e7ea8e62c2acf788931c69dd6af2fa41a0d3bf28",
+            "ccd6ee3598a8cee692695dd58d614ccc81955480",
+        ),
+    ):
+        r = original(revision, f"jev-v{version}-profile.json")
+        protocol = (DATA / f"jev-v{version}-plan.json").read_bytes()
+        spec = json.loads(protocol)
+        check(r["driver"] == source(program, "compare_host") and r["protocol"] == sha(protocol))
+        pair = (spec["base"], spec.get("candidate", driver.BOUND))
+        check(set(pair) == set(r["versions"]))
+        for rev in pair:
+            item = r["versions"][rev]
+            check(item["revision"] == rev and item["library"] == digest(source_files(rev)))
+            check(item["driver"] == source(rev, "host_cost"))
+        for i, row in enumerate(r["runs"]):
+            rev = pair[(i // 2 + i) % 2]
+            check(
+                row["library"] == r["versions"][rev]["library"]
+                and row["script"] == r["versions"][rev]["driver"]
+            )
+            check(row["pressure"]["peak_pending"] == 256 and row["pressure"]["callbacks"] == 4)
+            check(row["protocol"] == raw["runs"][0]["protocol"])
+        check(driver.comparison(r["runs"], version) == r["comparison"])
+    print("verified V32.1, V33, V33.1 and V34 measurements and gates")
+
+
 def verify():
     profile()
+    host_profiles()
     for version, (rev, stored) in PINS.items():
         name = f"evidence/jev-v{version}-measured.json"
         raw = git("show", f"{stored}:{name}")
