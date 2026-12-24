@@ -41,7 +41,8 @@ V20 = "jev-packets-v20"
 V21 = "jev-actions-v21"
 V17 = "jev-wire-v17"
 V17_MANIFEST = "845cf5a5bf773d223e0bd8e0753ce30980a2da06f63bc9515ed31c064754f247"
-CHOICE_STUDIES = (V21, V25, V30, V38)
+V39 = "jev-companions-v39"
+CHOICE_STUDIES = (V21, V25, V30, V38, V39)
 MAX_LINE = 8192
 MAX_EVENTS = MAX_ATTEMPTS * 7 + 128
 HEX = re.compile("[0-9a-f]{64}")
@@ -153,6 +154,17 @@ class Study:
                 and self.manifest
                 == "c7ea5daa2febd763df7219bc14ac9bcfba53feb03cca0062c8e18d24feb9129a"
                 and (self.cap, self.parallel, self.duration) == (80_000_000, 4, 1500)
+            )
+        if self.name == V39:
+            check(
+                (self.manifest, self.count, self.cap, self.parallel, self.duration)
+                == (
+                    "100db8d9c25b39ed244f1a7cbb54262fde7eb4c5c5de6868aca9237d087861f1",
+                    128,
+                    50_000_000,
+                    4,
+                    1000,
+                )
             )
         if self.name == V29:
             check(

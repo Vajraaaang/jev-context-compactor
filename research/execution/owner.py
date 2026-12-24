@@ -7,7 +7,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import AsyncExitStack
 
-from .journal import MAX_CHARGE, V8, V17, V20, V21, V23, V24, V25, V29, V30, V37, V38, check
+from .journal import MAX_CHARGE, V8, V17, V20, V21, V23, V24, V25, V29, V30, V37, V38, V39, check
 from .transport import Sender, transport
 
 
@@ -47,6 +47,7 @@ async def collect(owner, spec, requests, execute, credential):
             V30,
             V37,
             V38,
+            V39,
             "jev-lifecycle-v27",
             "jev-joint-v28",
         ):

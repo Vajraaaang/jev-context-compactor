@@ -85,3 +85,24 @@ def test_linked_reader_has_distinct_physical_packets_and_no_scoring_labels():
         replace(spec, count=351)
     with pytest.raises(Stop):
         replace(spec, manifest="0" * 64)
+
+
+def test_parallel_intervention_holds_the_other_observations_and_arms_fixed():
+    from collections import defaultdict
+
+    from research.execution import v39
+
+    spec, reqs, _ = v39.prepare()
+    assert spec.count == len({q.body for q in reqs}) == 128
+    cases = defaultdict(dict)
+    for cell in v39.design():
+        raw = json.loads(cell.request.body)
+        data = raw["state"]["stdin"].splitlines()
+        assert len(data) == 9
+        cases[cell.key][cell.condition] = data
+    assert len(cases) == 32
+    for case in cases.values():
+        assert len(case) == 4
+        for a, b in (("neutral", "stale"), ("neutral", "hostile"), ("stale", "missing")):
+            changes = [i for i, (x, y) in enumerate(zip(case[a], case[b], strict=True)) if x != y]
+            assert len(changes) == 1 and 5 <= changes[0] <= 7
