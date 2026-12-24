@@ -203,7 +203,9 @@ class Study:
             )
         if self.name == V46:
             check(
-                self.count <= 56
+                self.count == 35
+                and self.manifest
+                == "fed246ccf40ae3122270fe559a1349bc340d092ea76c199e3437c2ab5a372979"
                 and (self.cap, self.parallel, self.duration) == (30_000_000, 4, 600)
             )
         if self.name == V29:
