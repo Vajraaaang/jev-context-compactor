@@ -185,7 +185,7 @@ def prepare():
     return Study("jev-packets-v20", sha(raw), 50_000_000, 128, 4, 900), requests, execute
 
 
-async def waves(send, items, operation):
+async def waves(send, items, operation, *, spacing=0.25):
     for start in range(0, len(items), 4):
         t0 = perf_counter_ns()
         async with asyncio.TaskGroup() as group:
@@ -195,7 +195,7 @@ async def waves(send, items, operation):
             ]
         for job in jobs:
             send.note(*job.result())
-        await asyncio.sleep(max(0, 0.25 - (perf_counter_ns() - t0) * 1e-9))
+        await asyncio.sleep(max(0, spacing - (perf_counter_ns() - t0) * 1e-9))
 
 
 async def execute(send):

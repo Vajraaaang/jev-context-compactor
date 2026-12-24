@@ -13,6 +13,7 @@ from jev_compactor import JevError, JevReply
 from jev_compactor.jev import MODEL, validate
 from jev_compactor.protocol import load_object
 
+from .choice import OPTIONS, ROUTES
 from .choice import metrics as choice_metrics
 from .diagnostic import inspect
 from .journal import Stop, binding, check, integer
@@ -245,7 +246,9 @@ class Sender:
                     check(diagnostic["model_match"] and diagnostic["usage_valid"])
                     result = dict(diagnostic=diagnostic, **load_object(payload.decode())["usage"])
                 elif self._journal.choice:
-                    result = choice_metrics(req, reply)
+                    result = choice_metrics(
+                        req, reply, ROUTES if self._journal.routing else OPTIONS
+                    )
                 else:
                     result = metrics(req, reply)
                 stage = "deadline"

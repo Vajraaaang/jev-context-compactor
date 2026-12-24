@@ -119,3 +119,60 @@ def test_matched_interventions_change_only_one_fact():
             assert len(changed) == 1 and changed[0].id in (s[0] for s in a.required)
     spec, reqs, _ = v20.prepare()
     assert len(reqs) == spec.count == 128
+
+
+def test_incident_sources_and_reader_have_no_grading_leakage():
+    from jev_compactor.protocol import load_object
+    from research.execution import v23
+
+    spec, reqs, _ = v23.prepare()
+    assert len(reqs) == spec.count == 192
+    assignments = list(v23.corpus())
+    assert Counter(Counter((a.task.variant, a.same, a.truth) for a in assignments).values()) == {
+        4: 16
+    }
+    for a in assignments:
+        c = a.task
+        p = v23.prepared(a)
+        target = v23.page_index(p, c.required[0])
+        decoy = v23.page_index(p, c.risk[0])
+        assert target != decoy and a.same == (target // 8 == decoy // 8)
+        q = choice.question(plan(c.history, c.task, p.before).resolve(), routing=True)
+        body = load_object(q.body.decode())
+        assert set(body["state"]) == {"stdin", "schema"}
+        assert body["questions"]["next_step"]["criteria"] == choice.ROUTES
+        assert set(body["questions"]["next_step"]) == {"instructions", "criteria", "type"}
+        assert not any(b"independent authorization" in r.body for r in p.requests)
+
+
+def test_only_jev_can_nominate_and_resolve_two_finalists():
+    from test_jev_product import reply
+
+    from research.execution import v23, v24
+
+    a = next(v23.corpus())
+    c = a.task
+    base = v23.prepared(a)
+    with pytest.raises(JevError):
+        base.resolve()
+    out = base.resolve(reply(r) for r in base.requests)
+    # Tie control verifies slot order, not actual provider performance.
+    for flip, expected in [(False, [0, 1]), (True, [1, 0])]:
+        top, p = v24.finalists(base, c.task, out, flip)
+        assert top == expected
+        (q,) = p.requests
+        assert q.count == 2 and all(q.digest != r.digest for r in base.requests)
+        with pytest.raises(JevError):
+            p.resolve([reply(base.requests[0])])
+        chosen = p.resolve([reply(q)])
+        p.verify(chosen)
+        chosen.verify(c.history, c.task)
+        assert chosen.audit[-1].retained == p._options[0].views[-1].ranges
+
+
+def test_routing_choice_cannot_be_interchanged_with_permission_answers():
+    q = packet()
+    r = JevReply(q.digest, json.dumps(valid()).encode())
+    with pytest.raises(JevError):
+        choice.metrics(q, r, choice.ROUTES)
+    assert choice.verify_choice([0, 0.9, 0.9, 0.1, 0, 0, 0], choice.ROUTES) == "hardware"

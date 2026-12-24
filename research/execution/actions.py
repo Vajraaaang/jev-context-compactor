@@ -7,7 +7,7 @@ from dataclasses import asdict
 from ..provenance import DATA
 from . import v20, v21
 from .analysis import accounting, latency, paired
-from .choice import verify_choice
+from .choice import OPTIONS, verify_choice
 from .journal import RATE, binding, check
 
 
@@ -75,8 +75,8 @@ def packet_analysis():
     )
 
 
-def decisions(record):
-    spec, requests, _ = v21.prepare()
+def decisions(record, prepare=v21.prepare, options=OPTIONS):
+    spec, requests, _ = prepare()
     check(record["definition"] == asdict(spec))
     result = {}
     seen = set()
@@ -90,7 +90,7 @@ def decisions(record):
             continue
         check(item["started"] and "failure" not in item)
         r = item["result"]
-        choice = verify_choice(r["answers"][0])
+        choice = verify_choice(r["answers"][0], options)
         check(0 < r["input_tokens"] <= 65536 and r["output_tokens"] >= 0)
         result[req.digest] = (choice, r["input_tokens"])
     check(not record["complete"] or len(result) == len(requests))
@@ -138,17 +138,17 @@ def flip_stats(rows, method):
     return results
 
 
-def contrast(rows, method):
+def contrast(rows, method, *, primary="jev", comparisons=4):
     comparable = []
     for r in rows:
-        j, b = r["arms"]["jev"]["correct"], r["arms"][method]["correct"]
+        j, b = r["arms"][primary]["correct"], r["arms"][method]["correct"]
         if j is not None and b is not None:
             comparable.append((j, b))
 
     def bound(worst):
         items = []
         for r in rows:
-            j, b = r["arms"]["jev"]["correct"], r["arms"][method]["correct"]
+            j, b = r["arms"][primary]["correct"], r["arms"][method]["correct"]
             if j is None:
                 j = not worst
             if b is None:
@@ -160,7 +160,7 @@ def contrast(rows, method):
                     baseline={method: dict(outcome="hit" if b else "miss")},
                 )
             )
-        return paired(items, method)
+        return paired(items, method, comparisons=comparisons)
 
     low = bound(True)
     if len(comparable) == len(rows):

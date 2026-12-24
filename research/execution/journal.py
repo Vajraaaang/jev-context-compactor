@@ -30,6 +30,9 @@ V14 = "jev-contract-v14"
 V14_MANIFEST = "d3d826dcb2bcb00a324ce9ec10c75502b7bd95ccbc25e1e67ea2659f87defdae"
 V15 = "jev-precision-v15"
 V15_MANIFEST = "04512afdc6cc8365502bcba1668d184d2d269a62c1cf094054ef27ef83cf37a8"
+V23 = "jev-incidents-v23"
+V24 = "jev-compare-v24"
+V25 = "jev-routing-v25"
 V20 = "jev-packets-v20"
 V21 = "jev-actions-v21"
 V17 = "jev-wire-v17"
@@ -127,6 +130,24 @@ class Study:
                     4,
                     1200,
                 )
+            )
+        if self.name == V23:
+            check(
+                (self.manifest, self.cap, self.count, self.parallel, self.duration)
+                == (
+                    "ca9f339e445c62c6fc0c1d818671ef4f868b5f94e65e0aaf6030c02c19aa03eb",
+                    70_000_000,
+                    192,
+                    4,
+                    900,
+                )
+            )
+        if self.name == V24:
+            check((self.cap, self.count, self.parallel, self.duration) == (50_000_000, 128, 4, 900))
+        if self.name == V25:
+            check(
+                self.count <= 448
+                and (self.cap, self.parallel, self.duration) == (100_000_000, 4, 1800)
             )
         if self.name == V20:
             check(
@@ -470,7 +491,7 @@ class Journal:
                             stats["diagnostic"]["model_match"]
                             and stats["diagnostic"]["usage_valid"]
                         )
-                    elif spec.name == V21:
+                    elif spec.name in (V21, V25):
                         check(row["count"] == 1 and len(stats["answers"]) == 1)
                         verify_choice(stats["answers"][0])
                     else:
@@ -547,7 +568,11 @@ class Journal:
 
     @property
     def choice(self):
-        return self._active is not None and self._active.name == V21
+        return self._active is not None and self._active.name in (V21, V25)
+
+    @property
+    def routing(self):
+        return self._active is not None and self._active.name == V25
 
     def reserve(self, req):
         with self._lock:
