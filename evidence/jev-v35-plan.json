@@ -1,0 +1,18 @@
+{
+  "id": "jev-minimum-v35",
+  "base": "d79cccb2a101f398bf877532f9b696c59c8afe78",
+  "status": "Retrospective audit. The original V18, V20/21 and V29/30 outcomes and V31 pinning equivalence are known. No new inference, training or deployment rule. No independent test claim.",
+  "inputs": {
+    "jev-v18-manifest.json": "0c09f0db01ea17ee2bb200f5b4fd3ce949aa98f6f232287bd47190a43efe5673",
+    "jev-v18-analysis.json": "d22e93954b1068f42d01fced8ce8a1bbbfda093083b15944d9bbfe75aed99ee8",
+    "jev-v20-analysis.json": "31df78cc5adfd4642c28ab87cab4eeda691c85d20ac97ccbfa4aba944567ba4b",
+    "jev-v21-analysis.json": "64484bd7aca93a7a52543c2047c8c6a406ec0b511eab0e2a50576d8f99c57906",
+    "jev-v29-analysis.json": "95ae3c96167d83218cdf783b5643a5eb754923cf5f5fcc8c780267adc898f255",
+    "jev-v30-analysis.json": "4022edce847824c19c5a2f26f2d04438c2cd652db9a24e33cef0828185b5503a"
+  },
+  "population": "Census of the 96 primary V18 post-append and switched log decisions, 128 V20 workflow packets and 128 V29 release updates. Retain each existing matched arm at the same local cap. Exclude only the explicitly uncapped full-history references. Link existing V21 and V30 answers without creating or predicting any new reader outcome. No sampling, random seed or repeated quality trials. Do not combine these populations into one rate.",
+  "hypotheses": "Can every retained case be explained by a minimum-token legal packet for the declared evidence? Is one such packet available without marked contrary or adversarial material? A unique answer is expected on the two-record releases. Parallel paging may compel collateral retention of a marked item in the sibling result. Evidence sufficiency here means coverage of the frozen labels only. A wrong answer on a minimum packet disproves equivalence with reliable action.",
+  "algorithm": "Use the fixed Jev-only production plan without labels to generate the original legal options. Analyze labels strictly after planning. Enumerate the full Cartesian product of omission or one admissible view for each unprotected group, with all mandatory groups present. Preserve coverage, count and representative minimum hashes. Verify exact additive token counts against direct full UTF-8 stdin plus schema recounts on every minimum and matched packet. Keep independent byte interval containment and overlap checks. Use no metadata to influence the product. Cross-check the floor by dropping every positive-cost optional group without a requirement and minimizing each necessary group separately.",
+  "outputs": "For each arm report assigned, failed coverage, supported, equal to the floor, excess tokens on covered packets only, known adverse retention, exact decision counts where observed and correct decisions on minimum packets. For every item record count of admissible, supported and minimum combinations, the minimum, number and price of combinations omitting every entire marked risk, and sensitivity to excluding even one byte of any risk. Risk presence is observational, not evidence of a harmful decision. Entire risk omitted means that no complete marked adverse interval is present. Keep separate V18 objective and page-width breakdowns.",
+  "limits": "One offline pass under the network and child process guard. Zero spend and no additional requests. 180 seconds. At most 4096 combinations per decision. Stop on invalid inputs, missing records, any mismatch of caps, identities, hashes, assigned outcomes or counts, or exceeded limits. Archive failures without repairing a measured result. No changes to scoring, packing or any prior output."
+}
