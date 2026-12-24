@@ -1,4 +1,4 @@
-"""Fresh offline V33.1 timings from two exact Git revisions. Never replace the recorded profile."""
+"""Fresh offline V33.1 and V34 timings. Never replace the recorded profiles."""
 
 import json
 import os
@@ -12,9 +12,7 @@ from .call_floor import compare
 from .journal import check, sha
 from .proof import archive
 
-PROTOCOL = DATA / "jev-v33.1-plan.json"
-BASE = json.loads(PROTOCOL.read_bytes())["base"]
-CANDIDATE = json.loads(PROTOCOL.read_bytes())["candidate"]
+BOUND = "96b28113085fad31cdddff491e4dbd13f750fbd9"
 
 
 def prepare(root, rev):
@@ -61,13 +59,38 @@ def guarded(root, *args):
     return worker.stdout
 
 
-def main(dest):
+def comparison(runs, version):
+    result = compare(runs)
+    if version == "33.1":
+        return result
+    check(version == "34")
+    gains = sum(r["cold"] < 1 for r in result["paired"])
+    scores = result["median"]
+    return dict(
+        paired=result["paired"],
+        median=scores,
+        improved=gains,
+        retain=gains >= 5
+        and scores["cold"] <= 0.97
+        and all(
+            scores[k] <= 1.05
+            for k in ("pinned", "repeat", "warm", "growth", "joint", "split", "rss")
+        ),
+    )
+
+
+def main(dest, version):
+    check(version in ("33.1", "34"))
+    protocol = DATA / f"jev-v{version}-plan.json"
+    definition = json.loads(protocol.read_bytes())
+    base = definition["base"]
+    candidate = definition["candidate"] if version == "33.1" else BOUND
     dest.mkdir(mode=0o700, exist_ok=False)
     runs = []
     with tempfile.TemporaryDirectory() as tmp:
         home = Path(tmp)
-        versions = {k: prepare(home / k, k) for k in (BASE, CANDIDATE)}
-        check(versions[BASE]["driver"] == versions[CANDIDATE]["driver"])
+        versions = {k: prepare(home / k, k) for k in (base, candidate)}
+        check(versions[base]["driver"] == versions[candidate]["driver"])
         for revision in versions:
             check(
                 not guarded(
@@ -90,9 +113,9 @@ def main(dest):
                 runs.append(sample)
     record = dict(
         runs=runs,
-        comparison=compare(runs),
+        comparison=comparison(runs, version),
         versions=versions,
-        protocol=sha(PROTOCOL.read_bytes()),
+        protocol=sha(protocol.read_bytes()),
         driver=sha(Path(__file__).read_bytes()),
     )
     (dest / "profile.json").write_text(
@@ -102,6 +125,6 @@ def main(dest):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        raise SystemExit("pass a new output directory outside the checkout")
-    main(Path(sys.argv[1]))
+    if len(sys.argv) != 3:
+        raise SystemExit("pass 33.1 or 34, then a new directory outside the checkout")
+    main(Path(sys.argv[2]), sys.argv[1])
