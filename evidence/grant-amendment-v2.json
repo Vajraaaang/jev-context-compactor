@@ -1,0 +1,20 @@
+{
+  "additional": 4625,
+  "attested_credit_nano": 14880000000,
+  "cap_nano": 13000000000,
+  "checkpoint_sha256": "be7857fbe402124188a337bfff40743616fb9b20f3ccd72491a4c9ec9fde0501",
+  "confirmed_nano": 179347140,
+  "consumed": 4675,
+  "deadline": 1798152862,
+  "held_nano": 2752512,
+  "kind": "increase_cumulative_physical_attempts_only",
+  "limit": 9300,
+  "original_limit": 4700,
+  "pinned_project": "49436dc012a157b197ba2d16a0914d855ec9c872",
+  "protected_nano": 1880000000,
+  "rate_nano": 21,
+  "reserve_nano": 2752512,
+  "restrictions": "One existing grant only. Retain all earlier reservations and identities. No resends, automatic retries, deadline extension, new funding, top-ups, overage, benchmark inference or publication. Global Jev 1.16.0 synthetic and project-owned inputs only. Reject changed terms or uncertain capacity.",
+  "version": 2,
+  "worst_cumulative_nano": 12912467652
+}

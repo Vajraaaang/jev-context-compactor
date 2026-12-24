@@ -206,6 +206,8 @@ class Sender:
                 stage = "connection"
             elif event == "http11.send_request_body.started":
                 check(sent and not body and self._loop.time() < deadline)
+                await self._persist(self._journal.check_dispatch, req)
+                check(not self._stopped and self._loop.time() < deadline)
                 body = True
             elif event.startswith("http2.") or ".retry." in event:
                 raise Stop("unexpected retry or protocol")

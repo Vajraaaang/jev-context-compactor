@@ -22,6 +22,13 @@ MAX_CHARGE = 65_536 * 42  # reserve at the higher standard rate
 HARD = 13_000_000_000
 FLOOR = 1_880_000_000
 MAX_ATTEMPTS = 4700  # worst case below the grant even without any settlement
+AMENDED_LIMIT = 9300
+AMENDMENT = "08549da2fc8fddf8772066a368ef2188c72658aaa60e41790d74fc9ff616d0d2"
+CHECKPOINT = (4675, 179_347_140, 2_752_512)
+CONSUMED = "e8b72888242a9204dd419237b8141d37e571447f8ea860602a7eabfd8dea2b39"
+GRANT_DEADLINE = 1798152862
+MARKER = "authorized-v2"
+REVIEW_WINDOW = 6 * 3600
 PRICE_END = 1798761600  # 2027-01-01 UTC
 V8 = "jev-native-v8"
 V8_MANIFEST = "d38c36b6b60144f36265aaccf36c70a42648f33cab6a3626af3309c6112e13b4"
@@ -46,7 +53,7 @@ V45 = "jev-bundles-v45"
 V46 = "jev-bundle-reader-v46"
 CHOICE_STUDIES = (V21, V25, V30, V38, V39, V46)
 MAX_LINE = 8192
-MAX_EVENTS = MAX_ATTEMPTS * 7 + 128
+MAX_EVENTS = AMENDED_LIMIT * 7 + 128
 HEX = re.compile("[0-9a-f]{64}")
 FAILURES = frozenset(
     {
@@ -362,8 +369,16 @@ def locked(directory: Path, grant: Grant, *, create=False):
             os.fsync(d)
         else:
             journal._read()
+        expected = {"events", "witness", *("started-" + k for k in journal.studies)}
+        if journal.amended:
+            expected.add(MARKER)
+            marker = directory / MARKER
+            fd = acquire(marker, os.O_RDONLY)
+            _stamp(marker, fd)
+            check(os.read(fd, 33) == bytes.fromhex(AMENDMENT), "invalid amendment marker")
+            journal._marker = _stamp(marker, fd)
         check(
-            set(os.listdir(d)) == {"events", "witness", *("started-" + k for k in journal.studies)},
+            set(os.listdir(d)) == expected,
             "missing journal history or unexpected files",
         )
         try:
@@ -396,12 +411,129 @@ class Journal:
         self._withheld = 0
         self.halted = False
         self.studies = {}
+        self._amended_at = 0
+        self._marker = None
+        self._checked_at = 0
+        self._credit_limit = 0
+
+    @property
+    def amended(self):
+        return self._amended_at > 0
+
+    @property
+    def attempt_limit(self):
+        return AMENDED_LIMIT if self.amended else MAX_ATTEMPTS
+
+    @property
+    def remaining_attempts(self):
+        return self.attempt_limit - len(self._seen)
+
+    def _amendment_event(self, at):
+        check(not self.amended and not self.halted and not self._active and not self._pending)
+        check(integer(at, 1, self.grant.deadline - 1) and self.grant.deadline == GRANT_DEADLINE)
+        check(
+            (len(self._seen), self.spent, self.liability) == CHECKPOINT,
+            "wrong amendment checkpoint",
+        )
+        check(self.grant.cap == HARD and self.grant.floor == FLOOR)
+        check(self.grant.available == HARD + FLOOR)
+        check(sha(dumps(sorted(self._seen)).encode()) == CONSUMED, "wrong consumed identities")
+        check(all(s["start"] <= at for s in self.studies.values()), "authorization rollback")
+        worst = self.spent + self.liability + (AMENDED_LIMIT - len(self._seen)) * self.grant.reserve
+        check(
+            worst <= min(self.grant.cap, self.grant.available - self.grant.floor),
+            "amendment exposure",
+        )
+        return dict(
+            event="amend",
+            version=2,
+            at=at,
+            previous=self._head.hex(),
+            sequence=self._events,
+            terms=AMENDMENT,
+            from_limit=MAX_ATTEMPTS,
+            to_limit=AMENDED_LIMIT,
+            consumed=len(self._seen),
+            confirmed=self.spent,
+            held=self.liability,
+            worst=worst,
+        )
+
+    def amend(self, terms):
+        """Single-use authorization. A torn marker or append prevents all future admissions."""
+        with self._lock:
+            self._check()
+            check(sha(terms) == AMENDMENT and self._expires == 0)
+            event = self._amendment_event(int(time.time()))
+            try:
+                fd = os.open(
+                    self.directory / MARKER,
+                    os.O_CREAT | os.O_RDWR | os.O_EXCL | os.O_NOFOLLOW,
+                    0o600,
+                )
+                try:
+                    check(os.write(fd, bytes.fromhex(AMENDMENT)) == 32)
+                    _sync(fd)
+                    check(os.pread(fd, 33, 0) == bytes.fromhex(AMENDMENT))
+                    self._marker = _stamp(self.directory / MARKER, fd)
+                finally:
+                    os.close(fd)
+                os.fsync(self._dir)
+                stamps = self._identity()
+                check(stamps[1:] == self._stamps[1:])
+                self._stamps = stamps
+                check(event["at"] <= time.time() < self.grant.deadline)
+                self._write(event)
+            except BaseException:
+                self._closed = True
+                raise
+
+    def review_terms(self, *, at, price_nano, prepaid_remaining_nano, prepaid_only, exclusive):
+        """Operator attestation. A lower balance tightens admission, never raises the grant."""
+        with self._lock:
+            self._check()
+            self._checked_at = self._credit_limit = 0
+            check(self.amended and not self._active and not self.halted)
+            check(
+                integer(at, self._amended_at, self.grant.deadline - 1)
+                and at <= time.time() < min(at + REVIEW_WINDOW, self.grant.deadline)
+            )
+            check(integer(price_nano, RATE, RATE) and prepaid_only is True and exclusive is True)
+            check(integer(prepaid_remaining_nano, 0, self.grant.available))
+            self._credit_limit = min(
+                self.grant.cap, self.spent + prepaid_remaining_nano - self.grant.floor
+            )
+            self._checked_at = at
+
+    def _admission(self, *, additional=0, duration=0):
+        if not self.amended:
+            return
+        now = time.time()
+        check(
+            self._checked_at >= self._amended_at > 0
+            and self._clock <= now
+            and self._checked_at <= now
+            and now + duration
+            < min(self._checked_at + REVIEW_WINDOW, self.grant.deadline, PRICE_END),
+            "expired or missing terms",
+        )
+        check(
+            additional <= self.remaining_attempts
+            and self.spent + self.liability + additional * MAX_CHARGE
+            <= min(self._credit_limit, self.grant.cap, self.grant.available - self.grant.floor),
+            "cumulative or prepaid limit",
+        )
 
     def _identity(self):
         return (_stamp(self.directory, self._dir, True), *(_stamp(p, fd) for p, fd in self._files))
 
     def _check(self):
         check(not self._closed and self._pid == os.getpid(), "inactive or inherited journal")
+        if self._marker is not None:
+            st = (self.directory / MARKER).lstat()
+            if self._marker != (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns):
+                self._closed = True
+                raise Stop("amendment marker changed")
         if self._stamps != self._identity():
             self._closed = True
             raise Stop("journal changed since verification")
@@ -456,12 +588,15 @@ class Journal:
                 dumps(e) == dumps({"event": "grant", "config": asdict(self.grant)}),
                 "authorization does not match",
             )
+        elif action == "amend":
+            check(dumps(e) == dumps(self._amendment_event(e["at"])), "invalid grant transition")
+            self._amended_at = e["at"]
         elif action == "start":
             check(self._active is None and not self.halted and not self._pending)
             study = Study(**e["study"])
             check(study.name not in self.studies and len(self.studies) < 32)
-            check(study.cap <= self.grant.cap and len(self._seen) + study.count <= MAX_ATTEMPTS)
-            check(integer(e["start"], 1, self.grant.deadline - 1))
+            check(study.cap <= self.grant.cap and study.count <= self.remaining_attempts)
+            check(integer(e["start"], max(self._amended_at, 1), self.grant.deadline - 1))
             self._active = study
             self.studies[study.name] = {
                 "start": e["start"],
@@ -476,6 +611,7 @@ class Journal:
             study = self.studies[spec.name]
             rows = study["attempts"]
             if action == "reserve":
+                check(self.remaining_attempts > 0)
                 check(not self.halted and len(self._pending) < spec.parallel)
                 body, digest, count = e["binding"]
                 check(
@@ -640,6 +776,8 @@ class Journal:
             self._check()
             check(not self.studies.get(spec.name) and self._active is None and not self.halted)
             check(len(requests) == spec.count and time.time() + spec.duration < self.grant.deadline)
+            check(spec.count <= self.remaining_attempts and len(self.studies) < 32)
+            self._admission(additional=spec.count, duration=spec.duration)
             bound = [binding(r) for r in requests]
             check(
                 len({r[0] for r in bound}) == spec.count
@@ -698,6 +836,7 @@ class Journal:
     def reserve(self, req):
         with self._lock:
             self._live()
+            self._admission(additional=1)
             item = binding(req)
             check(item in self._allowed, "unapproved request")
             index = self._allowed.pop(item)
@@ -715,9 +854,21 @@ class Journal:
             self._check()
             check(not self.halted and self._active and time.monotonic() < self._expires)
             check(self._clock <= time.time() < self.grant.deadline)
+            self._admission()
             key = self._pending_key(req)
             self._write(dict(event="dispatch", body=key))
-            check(time.time() < self.grant.deadline and time.monotonic() < self._expires)
+            self.check_dispatch(req)
+
+    def check_dispatch(self, req):
+        """Recheck immediately before headers and again before the body can leave."""
+        with self._lock:
+            self._check()
+            check(not self.halted and self._active and time.monotonic() < self._expires)
+            check(self._pending[self._pending_key(req)]["started"])
+            self._admission()
+            now = time.time()
+            check(self._clock <= now < self.grant.deadline)
+            self._clock = now
 
     def settle(self, req, result):
         with self._lock:
