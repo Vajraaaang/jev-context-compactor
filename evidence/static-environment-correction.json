@@ -1,0 +1,25 @@
+{
+  "checkout": {
+    "bfcl-q2": {
+      "library": "3fb1dc3bf4ac8ddb73cac5351d9756115b7def0441ccde41385bddb43de13108",
+      "lock": "a4f710961794aa08654f749e7b0d26fcc9e5fd600986527204d717b06c81b21c",
+      "revision": "c6a2676e53ff2dd7ded0574db95860dceda947ba"
+    },
+    "inventory-p1": {
+      "library": "3fb1dc3bf4ac8ddb73cac5351d9756115b7def0441ccde41385bddb43de13108",
+      "lock": "a4f710961794aa08654f749e7b0d26fcc9e5fd600986527204d717b06c81b21c",
+      "revision": "a70a30229c77d50b8874fcfd703417cc6c1ca7d9"
+    },
+    "inventory-t1": {
+      "library": "3fb1dc3bf4ac8ddb73cac5351d9756115b7def0441ccde41385bddb43de13108",
+      "lock": "a4f710961794aa08654f749e7b0d26fcc9e5fd600986527204d717b06c81b21c",
+      "revision": "a70a30229c77d50b8874fcfd703417cc6c1ca7d9"
+    }
+  },
+  "disposition": "Protocol metadata deviation. Do not qualify any of the three studies. No second pass or rewrite. The generator copied the earlier Q1 runtime block, including its outdated library and lock hashes. The recorded worker, acquisition, runner and object hashes were sealed separately. Checkout hashes below are reconstructed from each recorded Git revision, not independent pre-execution measurements. Practice and Task Preservation workers only inspect metadata and use no runtime selection.",
+  "prior": {
+    "library": "b2ac8108974fb1bbe434266e58b0a046ac7adced1fe642af784a5bed36253e44",
+    "lock": "deb104d68aadbd9d182777396e4fe8569e404078c4a2248853f0333bf6832c45",
+    "revision": "9271f6c96b2f7abe9d3549bf37467343a56e6127"
+  }
+}
