@@ -110,3 +110,25 @@ def test_overlap_trace_preserves_both_owners_after_waiter_cancellation():
     assert sender.peak == 4 and sender.pending == 0
     assert len(sender.notes) == 48
     assert all(n[1:4] == (4, 3, 1) for n in sender.notes if len(n) == 16)
+
+
+def test_joint_arm_never_prefilters_or_reuses_stale_inputs():
+    from research.execution import v28
+
+    original = next(v28.series())
+    base, *runs = v28.comparisons(original)
+    assert len(runs) == 8
+    for i in range(0, 8, 2):
+        x, y = runs[i : i + 2]
+        assert v28.offered(x[3]) == v28.offered(y[3])
+        split, joint = sorted((x, y), key=lambda r: len(r[3].requests), reverse=True)
+        assert split[3].requests[0] == base[3].requests[0]
+        assert joint[3].requests[0].count == 8 + x[0]
+        assert joint[3].requests[0].digest not in {r.digest for r in split[3].requests}
+
+    async def transport(req):
+        await asyncio.sleep(0)
+        return reply(req)
+
+    notes = asyncio.run(v28.trace(0, original, transport))
+    assert len(notes) == 9 and sum(r[-1] for r in notes) == 4
