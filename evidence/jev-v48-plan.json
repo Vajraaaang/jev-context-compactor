@@ -1,0 +1,8 @@
+{
+  "id": "jev-host-review-v48",
+  "origin": "99be2b1d645e1d85741998baa84d19d987b8331b",
+  "scope": "Deterministic integration regression on the original four V40 synthetic sources. No new scientific observation, authorization, provider call or spending. Use original V40 model and exact request bytes only, no fallback or alternate scorer.",
+  "contract": "Own one event-loop-bound host per conversation. Freeze the source on revision change. Disallow duplicate and nonincreasing request IDs, stale source or objective revision, missing ranges, revocation and re-delivery. At most four in progress and one ready result per host. Exercise delayed real response replay overlapping an explicit objective change, then consume the new result only if sufficient. On failure the original request is refused. An independent human review request with known IDs and a new sequence number is a separate path. No hidden retry. Demonstrate revocation between staging and acceptance.",
+  "observations": "Use pending A and new B on all four workflows concurrently. Validate real bytes against the recorded V40 handoffs. For a missing B range require an explicit refusal and no available output. Separately demonstrate host-known protected B at the mandatory floor without new scoring on all four. Only hashes and counts are retained. Never execute an output. Check exact replay irrespective of scheduling and zero unresolved local tasks.",
+  "limits": "Bounded offline replay only. 30 seconds per host. Fail on any unrecognized digest, missing receipt, changed snapshot, stale acceptance, unchecked handoff, deadline breach or leftover task."
+}
