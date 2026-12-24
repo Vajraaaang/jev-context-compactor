@@ -4,7 +4,7 @@ import asyncio
 import json
 from collections import Counter
 
-from jev_compactor import BudgetError, EvidenceError, plan
+from jev_compactor import BudgetError, EvidenceError, Transcript, plan
 from jev_compactor.protocol import load_object
 
 from . import agent, v52, v53
@@ -52,6 +52,37 @@ def ranks(out, p, required):
     ]
 
 
+def verification(h, d, selected):
+    # A known obligation is a host veto. Never silently substitute another response.
+    try:
+        selected.verify(h, d["task"], required_ranges=d["required"])
+    except EvidenceError:
+        blocked = True
+    else:
+        blocked = False
+    prefix = Transcript(h).snapshot(required_ids=("fix", "smoke"))
+    floor = plan(prefix, d["task"], selected.before).minimum
+    check(floor <= d["cap"])
+    fixed = plan(prefix, d["task"], floor, required_ranges=d["required"])
+    check(not fixed.requests)
+    safe = fixed.resolve()
+    fixed.verify(safe)
+    safe.verify(prefix, d["task"], required_ranges=d["required"])
+    try:
+        plan(prefix, d["task"], floor - 1)
+    except BudgetError as exc:
+        check(exc.required == floor)
+    else:
+        raise AssertionError("protected context lost")
+    return dict(
+        previous_blocked=blocked,
+        host_floor=floor,
+        host_sha256=safe.stdin_sha256,
+        host_calls=0,
+        refusal=floor - 1,
+    )
+
+
 async def detail(raw, reader_usage):
     rows = []
     for_session = {}
@@ -59,7 +90,7 @@ async def detail(raw, reader_usage):
         methods = {}
         for method, out in arms.items():
             outcome = inspect(out, d, h)
-            if d["phase"] == "patch" and method != "full" and reader_usage is not None:
+            if d["phase"] == "patch" and method != "full":
                 q = v53.question(out)
                 usage = reader_usage[q.digest]
                 answer = verify_choice(usage["answers"][0], PATCHES)
@@ -94,15 +125,16 @@ async def detail(raw, reader_usage):
                 score_in=0 if repeat else score_in,
                 required_ranks=ranks(arms["jev"], p, d["required"]),
                 methods=methods,
+                verification=verification(h, d, arms["jev"]) if d["phase"] == "verify" else None,
             )
         )
     return rows
 
 
-def replay(raw, *, graded=True):
+def replay(raw):
     from examples.coding import MENU, judge
 
-    usage = agent.load(53, v53.metadata(raw))[1] if graded else None
+    usage = agent.load(53, v53.metadata(raw))[1]
     rows = asyncio.run(detail(raw, usage))
     check(len(rows) == 20)
     measurement = json.loads(agent.read(52, "measured"))
@@ -116,7 +148,7 @@ def replay(raw, *, graded=True):
             == (row["before"], row["methods"]["jev"]["after"], row["batches"])
         )
         row["ns"] = dict(prepare=prep, selection=select, verify=verify)
-        if graded and row["phase"] == "patch":
+        if row["phase"] == "patch":
             site = row["site"]
             grades = {k: judge(site, k) for k in (*MENU, "insufficient")}
             check(sum(v == 0 for v in grades.values()) == 1)
