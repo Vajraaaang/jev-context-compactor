@@ -8,6 +8,26 @@ Basic overlap, recency, BM25 and an extra log window are easy to reproduce. Even
 
 The most promising direction is a **checkable handoff**. The [joint feasibility study](JEV-RESULTS.md#joint-evidence) found impossible combinations that individual checks missed. An application must already know which ranges matter. If the host knows every necessary dependency, pinning just those exchanges may eliminate the reason to buy ranking at all. A host independently identifies obligations, source generations and minimal evidence ranges. The selector must either demonstrate they survived or refuse to proceed. [V31](MEASURED.md#what-went-wrong) tested false permissions and needless refusals on known records. The harder problem is discovering minimum requirements when those IDs are unknown. A policy that refuses everything has no utility. No algorithm here determines the smallest sufficient context from text alone.
 
+## Independent phase economics
+
+**The latest results justify a narrow experiment where semantic linkage is genuinely hard. The purchase case remains unproven.** A buyer should require better end-to-end utility than the cheapest feasible method. A host with a trusted index can often pin mandatory records directly. A provider with a native state protocol may preserve information this text interface cannot express.
+
+[Matched cases and uncertainty](INDEPENDENT.md) · [Exact economic inputs](../evidence/jev-v50-analysis.json) · [Physical reconciliation](../evidence/independent-usage.json)
+
+| Comparison | Extra correct | Change in standalone inference USD | Cost per correct relative to comparator |
+| --- | ---: | ---: | ---: |
+| V38 joint versus signed join | 28 | +0.004181331 | 2.24× |
+| V38 joint versus full | 2 | +0.003089919 | 1.98× |
+| V46 grouped versus joint | 0 | −0.000156996 | 0.80× |
+| V46 grouped versus signed join | 7 | +0.000336693 | 1.11× |
+| V46 grouped versus full | 0 | +0.000226128 | 1.58× |
+
+In V38 the observed price of one extra correct classification against the join is $0.00014933325 before other costs. Suppose 1,000 agents each encountered this exact 96-decision mix once. Jev selection and reading would cost $6.102789 versus $1.921458 for the join and $3.012870 for full. The additional 28,000 correct classifications versus the join would have to cover $4.181331 plus all extra integration, latency, network, retry, audit, security and storage costs. These are scaled arithmetic scenarios. No arrival frequency, customer willingness to pay, marginal failure cost or actual fleet savings was measured.
+
+The [V44 terminal selection](INDEPENDENT.md#v44-live-timeline) saved 1,320,543 local input tokens. Its 192 scoring bodies alone cost $0.041475861 for 1,975,041 billed inputs across the trace. If each saved local token exactly replaced a billable uncached reader token, parity against a hypothetical admissible full reader would require $0.0314082 per million reader inputs. That omits the other objective, time and downstream rework. The six inexpensive methods returning identical bytes give a more serious challenge. Relative to those packets there was no marginal reader saving. Hash-equivalent score reuse can still leave substantial local processing and final verification cost.
+
+**What a team might buy.** Preserving the linkage from an immutable source through signed host revisions, verified tool relationships and a single-use handoff is useful. The production path still outsources identity, materiality, authentication, pricing, idempotency and cross-process recovery to the application. A competent team can build the label join and a basic transcript compressor quickly. A credible advantage would require evidence that the verified boundary reduces unsafe or failed actions under independent pressure and pays for its additional latency. The grouping pilot is a research candidate only. Its trusted partitions are too restrictive to generalize from 14 cases.
+
 ## Measured break-even
 
 **The current evidence supports a narrow technical capability. A general purchase is hard to justify.** The [V29–V30 transfer study](MEASURED.md#two-record-release-decisions) contains enough provider usage to reconstruct a limited comparison. Its unit is one next-action classification. No model instruction was executed and the business value of a corrected classification is unknown.
@@ -84,9 +104,9 @@ These are internal evaluation perspectives. No lab or buyer reviewed or endorsed
 | Perspective | Strongest objection | Evidence today and remaining test |
 | --- | --- | --- |
 | Principal systems engineer at OpenAI | A custom prompt can lose native reasoning and tool state. | Python and JSONL reconstruct identical verified bytes. Native continuation equivalence, multimodal calls and provider-private state remain untested. |
-| Research scientist at Anthropic | A template shortcut can explain the apparent benefit. | A post hoc sentence rule matched all 128 V20 packets. A preregistered metadata control matched the 128 later transfer packets. The strongest remaining test is an independently authored action-changing task with equal recovery rights. |
+| Research scientist at Anthropic | A template shortcut can explain the apparent benefit. | A post hoc sentence rule matched all 128 V20 packets. A preregistered metadata control matched the 128 later transfer packets. The advantage in V38 is limited to paraphrased requests. Independent tasks with equal recovery rights and a strong local semantic comparator are outstanding. |
 | Inference engineer at Google DeepMind | Smaller prompts can cost more through cache churn and extra steps. | V18 reused 360 request slots, but V28 joint scoring cost 2.37 times split on appends. V30 full input was cheaper. Measure actual reader cache receipts together with latency and total cost per task. |
 | Reliability engineer at Meta | A correctly signed earlier statement can be dangerously stale. | The host's known ranges vetoed 54 incomplete packets. The library drains interrupted sends and rejects excess work. Cross-host admission, stale generation invalidation, recovery of uncertain provider charges and service load tests remain deployment requirements. |
-| Technical buyer | An existing index can solve the problem for less. | The signed lookup tied joint at 30% of the estimated inference cost. A separate processor also increases disclosure and latency. Require improvement on an independently graded workflow after realistic integration costs. |
+| Technical buyer | An existing index can solve the problem for less. | The signed lookup tied joint at 30% of the estimated inference cost on V30. V38 improved decisions but cost 2.24 times as much per correct action as the join. A separate processor also increases disclosure and latency. Require improvement on an independently graded workflow after realistic integration costs. |
 
-The [independent retrieval protocol](NEXT.md) closed after a separate private local pass with no Jev arm. The next [public proposal](PUBLIC.md#one-possible-qualification-step) is limited to feasibility if approved. A positive retrieval result still leaves end-to-end task success, latency under service load, security review, rights clearance and real customer economics unresolved.
+The [independent retrieval protocol](NEXT.md) closed after a separate private local pass with no Jev arm. The [first BFCL qualification](BFCL-Q1.md) failed. Future work requires the [specific approvals](PORTFOLIO.md). A positive retrieval result still leaves end-to-end task success, latency under service load, security review, rights clearance and real customer economics unresolved.

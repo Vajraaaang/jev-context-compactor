@@ -1,23 +1,23 @@
 # Jev Context Compactor
 
-A tool can return a valid approval just before the owner withdraws it. An agent that sees the old approval alone can make the wrong decision with high confidence. This async Python library keeps the original transcript, preserves whole tool exchanges and verifies the exact UTF-8 evidence in the next handoff. **Jev alone judges relevance** when a budget forces a choice.
+Keep verifiable evidence for the next agent decision under an exact input budget. This async Python library preserves the source and complete tool exchanges. **Jev alone judges relevance** when the budget forces a choice. If the input fits, it sends nothing. If required evidence or a necessary score is missing, the handoff fails.
 
-[Quickstart](#quickstart) · [Jev integration](#connecting-jev) · [CLI and JSONL](#cli-and-jsonl) · [Examples](examples/README.md) · [Architecture](ARCHITECTURE.md) · [Migration and security](ARCHITECTURE.md#security-and-migration)
+[Quickstart](#quickstart) · [Jev integration](#connecting-jev) · [CLI and JSONL](#cli-and-jsonl) · [Workflows](examples/README.md) · [Architecture](ARCHITECTURE.md) · [Security](ARCHITECTURE.md#security-and-migration)
 
-[Measurements](research/MEASURED.md) · [Scorecard](BENCHMARKS.md) · [Latency](research/MEASURED.md#latency-and-throughput) · [Reproduce](#reproduce) · [Alternatives](research/FRONTIER.md) · [Public benchmarks](research/PUBLIC.md) · [Limits](#limits)
+[Measurements](research/INDEPENDENT.md) · [Scorecard](BENCHMARKS.md) · [Scale and latency](research/INDEPENDENT.md#one-million-source-tokens) · [Reproduce](#reproduce) · [Alternatives](research/FRONTIER.md) · [Public benchmarks](research/PORTFOLIO.md) · [Limits](#limits)
 
-**A real Jev reader chose the correct action on 128/128 synthetic updates with joint scoring, versus 74/128 with split scoring.** Split scoring produced eight false approvals. A signed-revision lookup delivered identical inputs to joint at **30% of its estimated inference cost**. Full history also tied joint when the cap was relaxed. These were classifications across eight related artifact families. No task-completion or commercial advantage has been established.
+**95 of 96 correct next-action classifications, versus 67 for a signed-record lookup.** Both tied on literal requests. The advantage came from paraphrases. Jev cost **2.24× as much per correct classification**. A full-history reader got 93 right at lower cost when the cap was relaxed.
 
 <picture>
-  <source media="(max-width: 700px)" srcset="evidence/release-mobile.svg">
-  <img src="evidence/release.svg" width="100%" alt="Jev joint, signed lookup and uncapped history each yielded 128 correct decisions. Split scoring yielded 74 and eight false approvals. Lookup was cheapest among the tied methods.">
+  <source media="(max-width: 700px)" srcset="evidence/linked-mobile.svg">
+  <img src="evidence/linked.svg" width="100%" alt="On 48 literal requests both methods were correct. On 48 paraphrases Jev got 47 right and lookup got 19. Jev cost more per correct answer.">
 </picture>
 
-[Review the comparison](research/MEASURED.md#two-record-release-decisions) · [Inspect a false approval](research/MEASURED.md#what-went-wrong) · [Three study stops and actual usage](research/MEASURED.md#physical-usage) · [Adoption case](research/ADOPTION.md)
+These were 24 synthetic work items with updates, scored and read by Jev. [Word overlap beat Jev on two separate workflow handoffs](research/INDEPENDENT.md#transfer-to-running-code). The [BFCL input qualification](research/BFCL-Q1.md) failed eligibility. No independent task score or general economic advantage has been established.
 
 ## Quickstart
 
-Development version `0.4.0.dev1` requires Python 3.11 or later. Use a full Git checkout with [uv](https://docs.astral.sh/uv/). Setup installs locked dependencies and the offline vocabulary. The demo builds requests locally and never sends them.
+Development version `0.4.0.dev2` requires Python 3.11 or later. Use a full Git checkout with [uv](https://docs.astral.sh/uv/). Setup installs locked dependencies and the offline vocabulary. The demo builds requests locally and never sends them.
 
 ```sh
 uv sync --locked
@@ -125,6 +125,17 @@ The example uses `batch_size="joint"` for a decision where an update may superse
 
 The default `batch_size=8` groups consecutive views and allows exact reuse of unchanged batches. Values 1–8 are supported. Scores from separate calls need not be comparable. Identical cached inputs can still describe obsolete facts. In the [correction study](research/MEASURED.md#v27-and-v28), joint kept 43 additional updates at 2.37× the incremental scoring cost. If your host knows the required source IDs, protect them directly. Mandatory IDs and required byte ranges serve different purposes.
 
+### Large sources
+
+The default decision and session each allow 64 physical requests. Use `max_requests` for an explicitly approved per-decision limit and `JevSession(request_limit=...)` for the session lifetime. Both limits apply. The [offline large-history example](examples/large_history.py) demonstrates the refusal, source verification and exact reuse with 192 archived replies.
+
+```sh
+PYTHONPATH="$PWD/tests/guard" .venv/bin/python -m examples.large_history
+PYTHONPATH="$PWD/tests/guard" .venv/bin/python -m examples.orchestration
+```
+
+One [1,341,724-token stream](research/INDEPENDENT.md#one-million-source-tokens) reached 21,181 tokens with both final facts. Six local controls produced identical bytes and Jev missed an earlier objective. The last append took 9.22 s with deliberate pacing. An exact repeat took 31.6 ms. A source with 257 competing views still exceeds the hard question limit.
+
 ## CLI and JSONL
 
 ```sh
@@ -132,9 +143,11 @@ printf '%s\n' '{"history":[{"id":"n1","text":"Port 8080"}],"task":"Which port?",
   .venv/bin/jev-compact compact
 ```
 
-Use `"batch_size":"joint"` in either JSON interface for one shared judgment. The default is 8. `jev-compact worker` reads one independent JSON object per line. A successful reply includes the two payloads and a **private** audit. A `jev_required` error includes sensitive, unsent request bodies and local digests. The authorized host may repeat the same input with a `replies` object mapping each digest to its successful Jev response. The [wire and error contract](ARCHITECTURE.md#cli-and-worker) covers limits, validation and recovery.
+Use `"batch_size":"joint"` in either JSON interface for one shared judgment. The default is 8. `max_requests` accepts integers 1–256 and never changes the batch grouping. `jev-compact worker` reads one independent JSON object per line. A successful reply includes the two payloads and a **private** audit. A `jev_required` error includes sensitive, unsent request bodies and local digests. The authorized host may repeat the same input with a `replies` object mapping each digest to its successful Jev response. The [wire and error contract](ARCHITECTURE.md#cli-and-worker) covers limits, validation and recovery.
 
 ## What changed when a clue was lost?
+
+A verified record may have been superseded. In an earlier study, split batches led to eight false permissions. [Joint scoring](research/MEASURED.md#two-record-release-decisions) eliminated those eight and tied a cheaper lookup. [See the host gate](examples/review_host.py) for duplicate, stale and revoked delivery checks.
 
 The [original recording](BENCHMARKS.md#replay-the-jev-run) kept every clue in **11 of 12** internal cases. Recency kept 4. A later query-window control tied Jev while missing a different case.
 
@@ -142,7 +155,6 @@ The [original recording](BENCHMARKS.md#replay-the-jev-run) kept every clue in **
   <source media="(max-width: 700px)" srcset="evidence/history-mobile.svg">
   <img src="evidence/history.svg" width="100%" alt="The freezer code is in block 5 of 9. Under a 223-token cap, recency keeps block 9 and misses the code. Recorded Jev scores keep block 5.">
 </picture>
-
 
 <picture>
   <source media="(max-width: 700px)" srcset="evidence/log-gap-mobile.svg">
@@ -177,18 +189,19 @@ Jev used **5.3% more packed tokens** than recency under the same caps. There wer
 - Source verification establishes byte identity. Check live permissions, revision, trust and completeness before any action. An incomplete authorization can still look persuasive. Neither a high confidence nor an unexpired session establishes authority.
 - One selected page can omit another necessary fact from the same exchange. Across [432 constructed checks](research/JEV-RESULTS.md#joint-evidence), every required span was individually visible, yet **210 combinations could not fit together**. Neither [two-page alternative](research/JEV-RESULTS.md#would-two-pages-help) met its feasibility and traffic targets. The check needs trusted requirements from the caller. It cannot discover missing obligations, authenticate retrieved text or decide which correction is true.
 - At around 164k source tokens the measured [local planning median](research/JEV-RESULTS.md#planning-cost) fell from 19.86 to 3.26 ms on a prepared, repeated workload. First use still cost 20.69 ms after 15.87 ms preparation and separate tokenizer startup. The plan required 24 unsent requests. [Larger batches](research/JEV-RESULTS.md#when-larger-batches-cost-more) sometimes increased repeat traffic. The later [live measurements](research/MEASURED.md#latency-and-throughput) separate compaction, request and local replay costs. Reader cache savings remain unverified.
-- This text protocol cannot reproduce native hidden state, images or arbitrary provider tool schemas. Local counts include the serialized stdin and output schema, excluding any provider wrappers. Hard planning limits are 256 questions, 64 requests and 24,000 bytes per body. See [failure behavior](ARCHITECTURE.md#concurrency-and-faults).
+- This text protocol cannot reproduce native hidden state, images or arbitrary provider tool schemas. Local counts include the serialized stdin and output schema, excluding any provider wrappers. Hard planning limits are 256 questions, at most 256 requests with explicit opt-in and 24,000 bytes per body. See [failure behavior](ARCHITECTURE.md#concurrency-and-faults).
 
 ## Reproduce
 
-After setup, run these checks without inference or credentials. [Provenance](research/provenance.py) validates the [original inventory](evidence/integrity.json) and the [Jev development inventory](evidence/jev-integrity.json). It replays historical records using the corresponding Git revisions. Use the [measurement guide](research/JEV-RESULTS.md) for fresh local timings.
+After setup, run these checks without inference or credentials. [Provenance](research/provenance.py) validates the [original inventory](evidence/integrity.json) and the [Jev development inventory](evidence/jev-integrity.json). It replays historical records using the corresponding Git revisions. Use the [measurement guide](research/INDEPENDENT.md#reproduction) for fresh local timings. The [cumulative accounting](research/INDEPENDENT.md#physical-usage-and-claims) includes the earlier unresolved V8 liability.
 
 ```sh
 .venv/bin/python -m pilot.replay
 .venv/bin/python -m pilot.replay --case log-gap
 .venv/bin/python -m research.controls.evaluation --json | cmp evidence/offline.json -
 .venv/bin/python -m research.provenance
-.venv/bin/python -m research.execution.audit | cmp evidence/jev-live-summary.json -
+.venv/bin/python -m research.execution.audit --cumulative | cmp evidence/independent-usage.json -
+.venv/bin/python -m research.qualification.audit
 .venv/bin/python -m research.tables --check
 .venv/bin/python -m research.plot --check
 .venv/bin/python -m pytest -q

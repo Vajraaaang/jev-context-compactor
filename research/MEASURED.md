@@ -4,7 +4,7 @@
 
 [Release decisions](#two-record-release-decisions) · [False permissions](#what-went-wrong) · [Retention](#where-relevance-helped) · [Minimum packets](#what-is-the-smallest-sufficient-packet) · [Uncertainty](#paired-effects-and-uncertainty) · [Spending](#physical-usage) · [Latency](#latency-and-throughput) · [Local costs](#local-processing-and-pressure) · [Reproduction](#replay-and-audit)
 
-This report covers a closed authorization for synthetic, project-owned inputs. Jev 1.16.0 supplied real Score and Choice answers. No applications were released and no external actions were executed. The outcome is a closed-set classification. We did not measure agent task completion, customer outcomes, a public benchmark, minimum content for real decisions or a net financial return. The [earlier recording](../BENCHMARKS.md#replay-the-jev-run) is separate.
+This report covers the earlier phase of a shared authorization for synthetic, project-owned inputs. [V37 onward](INDEPENDENT.md) and the [cumulative charges](../evidence/independent-usage.json) supersede the earlier financial snapshot below. Jev 1.16.0 supplied real Score and Choice answers. No applications were released and no external actions were executed. The outcome is a closed-set classification. We did not measure agent task completion, customer outcomes, a public benchmark, minimum content for real decisions or a net financial return. The [earlier recording](../BENCHMARKS.md#replay-the-jev-run) is separate.
 
 ## Two-record release decisions
 
@@ -252,6 +252,8 @@ Pairs use the same history, task and budget. Missing treatment answers contribut
 These intervals describe sensitivity to the particular groups sampled. Shared templates and hand-built alternatives reduce effective diversity. Eight release families with four variants per item do not yield 128 independent tests. Perfect agreement gives a degenerate empirical interval and says little about safety elsewhere. Later hypotheses used earlier failures. There is no correction across this evolving research program. Do not pool its studies into one accuracy or reliability estimate.
 
 ## Physical usage
+
+**Historical checkpoint through V30.** See [current totals](INDEPENDENT.md#physical-usage-and-claims).
 
 **3,786 distinct physical bodies**, 20,661 questions submitted, 3,785 settled requests. Three responses failed validation, affecting 17 questions. Usage on two was still independently verifiable. The remaining V8 hold is $0.002752512. Confirmed input was **5,533,681 tokens** with **339,289 free output tokens**, excluding the unknown V8 usage.
 

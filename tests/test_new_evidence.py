@@ -97,3 +97,60 @@ def test_wide_terminal_packet_is_actual_source_under_default_ledger_limit():
     assert r["slots"] - r["cache_hits"] == spec.count
     with pytest.raises(Stop):
         replace(spec, count=201)
+
+
+def test_final_runtime_times_and_minima_are_reproducible():
+    from research.execution import cold, interpret
+
+    samples = read(49, "profile")
+    assert cold.summary(samples["rows"]) == samples["summary"]
+    assert not samples["summary"]["investigate"]
+    data = read(50)
+    assert interpret.main() == data
+    assert data["wide"]["minimum"] + data["wide"]["excess"] == 21181
+    assert data["wide"]["excess"] == 6987 and len(data["wide"]["same"]) == 6
+    assert data["linked"]["summary"]["none"]["clusters"] == 10
+    assert data["linked"]["summary"]["none"]["jev"]["correct"] == 20
+    assert data["linked"]["summary"]["none"]["join"]["correct"] == 0
+    assert all(row["equal"]["joint"] and row["equal"]["bundle"] for row in data["bundle"])
+
+
+def test_proposed_costs_do_not_consume_the_measurement_grant():
+    proposals = json.loads((DATA / "public-proposals-q2.json").read_bytes())
+    assert proposals["bfcl"]["estimated_nano"] == proposals["bfcl"]["cap_nano"] == 0
+    p, r = proposals["practice"], proposals["repair"]
+    n = p["method_count"] + p["controls"]
+    expected = p["probes"] * (
+        (
+            p["method_count"] * p["assumed_method_input"]
+            + p["assumed_full_input"]
+            + p["assumed_null_input"]
+        )
+        * p["reader_nano_per_input"]
+        + n * p["assumed_output_per_probe"] * p["reader_nano_per_output"]
+    )
+    assert (
+        expected + p["assumed_scorer_input"] * p["scorer_nano_per_input"]
+        == p["estimate_nano"]
+        == 32_759_360_000
+    )
+    expected = (
+        r["arms"]
+        * r["cases"]
+        * (
+            r["assumed_reader_input"] * r["assumed_upper_nano_per_input"]
+            + r["assumed_reader_output"] * r["assumed_upper_nano_per_output"]
+        )
+    )
+    assert (
+        expected + r["assumed_scorer_input"] * r["scorer_nano_per_input"]
+        == r["estimate_nano"]
+        == 276_129_000_000
+    )
+    for scenario in (p, r):
+        assert scenario["preflight_cap_nano"] == 0
+        assert (
+            scenario["estimate_nano"]
+            < scenario["cap_nano"]
+            == scenario["reader_cap_nano"] + scenario["scorer_cap_nano"]
+        )

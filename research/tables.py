@@ -791,6 +791,13 @@ def generated():
     for key, rows in measured():
         text = section(text, key, rows)
     files[path] = text
+    from .followup_tables import rows as followups
+
+    path = ROOT / "research/INDEPENDENT.md"
+    text = path.read_text(encoding="utf-8")
+    for key, entries in followups():
+        text = section(text, key, [row(*entry) for entry in entries])
+    files[path] = text
     return files
 
 

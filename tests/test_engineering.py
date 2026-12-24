@@ -127,6 +127,8 @@ def test_public_review_records_absence_of_execution():
         "release",
         "queries",
         "alignment",
+        "linked",
+        "scale",
     ],
 )
 @pytest.mark.parametrize("variant", ["", "-mobile"])
@@ -148,6 +150,10 @@ def test_figures_are_self_contained_and_have_text_alternatives(key, variant):
     for t in svg.iter(ns + "text"):
         assert t.attrib["fill"] in {"#F2F2F3", "#989CA5", "#86EFCA", "#E8A87C", "#0D0E10"}
         assert int(t.attrib["font-size"]) >= (15 if variant else 14)
+    if key == "linked":
+        assert "47/48" in raw and "19/48" in raw and "45/48" in raw
+    if key == "scale":
+        assert "1,341,724" in raw and "0 / 192" in raw
     if key == "alignment":
         assert "Same row kept" in raw and "Same row lost" in raw and "Both layouts" in raw
     if key == "release":

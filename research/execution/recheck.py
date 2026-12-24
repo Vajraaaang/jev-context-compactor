@@ -143,6 +143,13 @@ def final_profiles():
 def verify():
     static()
     profiles()
+    with tempfile.TemporaryDirectory() as tmp:
+        proof.proof(
+            tmp,
+            proof.tree("79cd1a2b2021bae8e496104c346a3a7a6b41d3e2"),
+            ("execution.interpret",),
+            "jev-v50-analysis.json",
+        )
     final_profiles()
     check(tuple(LIVE) == audit.FOLLOW_UP)
     for version, (rev, first, command) in LIVE.items():

@@ -1,17 +1,20 @@
 # Benchmark scorecard
 
-**Jev's clearest gain came from grouping corrections with the reports they superseded.** In [128 synthetic release classifications](research/MEASURED.md#two-record-release-decisions), joint scoring reached 128 correct versus 74 for split scoring. An exact metadata lookup matched all 128 with less inference. A real reader classified the next action. External task completion and commercial advantage remain unverified.
+**Decision quality improved on indirect references. Cost per correct answer did not.** Over 96 linked-item decisions the real Jev reader reached 95 correct with Jev selection, 67 with a signed lookup and 93 with uncapped full history. The join won on price per correct answer. The [BFCL input qualification](research/BFCL-Q1.md) failed. There is no public task score.
 
-[Study stops and spending](research/MEASURED.md#physical-usage) · [Matched controls](research/MEASURED.md#paired-effects-and-uncertainty) · [Performance](research/MEASURED.md#latency-and-throughput) · [Reproducibility](research/MEASURED.md#replay-and-audit)
+[Independent phase](research/INDEPENDENT.md) · [Cumulative spend](research/INDEPENDENT.md#physical-usage-and-claims) · [Paired uncertainty](research/INDEPENDENT.md#paired-effects) · [Million-token trace](research/INDEPENDENT.md#one-million-source-tokens) · [Reproduction](research/INDEPENDENT.md#reproduction)
 
 | Evidence | Coverage | Supported conclusion |
 | --- | --- | --- |
-| [Real Jev requests](research/MEASURED.md) | 3,786 physical requests across 14 synthetic studies | Three study stops. Jev beat trigrams on symptom prompts and lost on literal lookups. |
+| [BFCL static qualification](research/BFCL-Q1.md) | 200 assigned, 182 lossless representations, 181 binding checks passed | 18 function-set refusals and one extra state binding. No model or grader. |
+| [Follow-up inference](research/INDEPENDENT.md) | 889 new physical requests, 2,365 questions | One operational scale success and semantic gains. No demonstrated price or deployment advantage. |
+| [Workflow transfer](research/INDEPENDENT.md#transfer-to-running-code) | Four operating demonstrations, eight primary decisions | On six ranking-dependent decisions, Jev kept all required bytes in four and word overlap in six. |
+| [First live phase](research/MEASURED.md) | 3,786 physical requests across 14 synthetic studies | Three study stops. Jev beat trigrams on symptom prompts and lost on literal lookups. |
 | [Minimum packets](research/MEASURED.md#what-is-the-smallest-sufficient-packet) | 288,768 combinations across three earlier studies | Retaining all labeled bytes at minimum cost still allowed reader error and compulsory exposure to misleading sibling text. |
 | [Revision safety](research/MEASURED.md#what-went-wrong) | 54 unsupported split packets, eight false approvals | Required ranges vetoed every unsupported packet when the host knew the current revisions. Seven false approvals reached 0.99 reader confidence. |
 | [Host performance](research/MEASURED.md#local-processing-and-pressure) | Two six-pair comparisons and a saturation test | First pinned handoffs improved by 61% on the release workload. First planning on a large log regressed 3.5%. |
 | [Jev-only engineering](research/JEV-RESULTS.md) | 432 joint range checks, 126 CPU workers, four workflows and two rejected page designs | Earlier refusals and faster local planning. These earlier local measurements are separate from the live results. |
-| [Independent public benchmarks](research/PUBLIC.md) | 19 candidates screened, no scores distributed | No external accuracy, competitive ranking or commercial-readiness claim |
+| [Public roadmap](research/PORTFOLIO.md) | 19 original candidates plus documentary screens and Q1 | No external accuracy, competitive ranking or commercial-readiness claim |
 | [Recorded Jev, v1](#replay-the-jev-run) | 12 internal cases, 66 real scoring requests | 11/12 all clues retained vs 4/12 for recency and 10/12 for word overlap |
 | [Local alternatives, v2](#offline-v2) | Same 12 cases, 7 local policies, 6 budget settings | A lexical query window reached 11/12 at the original caps. Its failure differed from Jev's. |
 | [New stress tests, v3 and v4](research/RESULTS.md) | 48 paired cases, 68 valid window placements, six orderings | Sparse methods beat overlap by two cases at the primary cap. Moving the middle window hurt joint coverage. |

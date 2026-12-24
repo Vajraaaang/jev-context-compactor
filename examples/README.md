@@ -1,4 +1,4 @@
-# Four offline agent workflows
+# Running the offline integrations
 
 Run these from a checkout after `uv sync --locked`. Each command performs real local operations, uses the same production Python API and emits sanitized JSON. All business events and customers are fictional. No model, server, secret, external tool, container or customer record is used.
 
@@ -8,6 +8,24 @@ Run these from a checkout after `uv sync --locked`. Each command performs real l
 | [Correlate an incident](incident.py) | `.venv/bin/python -m examples.incident` | Two events can be separately visible without fitting together. |
 | [Prepare a support handoff](support.py) | `.venv/bin/python -m examples.support` | A late decision can be well-formed and obsolete. |
 | [Reconsider a research claim](researcher.py) | `.venv/bin/python -m examples.researcher` | A change in objective can require a previously omitted source. |
+
+## Concurrent review and stale decisions
+
+```sh
+PYTHONPATH="$PWD/tests/guard" .venv/bin/python -m examples.orchestration
+```
+
+[ReviewHost](review_host.py) uses one event loop, conversation and Jev session. It is small enough to read independently of [the demonstration](orchestration.py). The host installs each source or objective change with a new revision, admits monotone request numbers and keeps at most four staging operations and one ready packet. It verifies source ranges before staging. The caller must use the same request and revision for `take`. Consumption, expiry, a superseding update or permission revocation invalidates the slot. The accept-and-take step is local. A multi-process host must make its own permission and source check transactional with the dispatch.
+
+The demonstration builds all four project sources locally. It delays responses from [the sealed V40 recording](../evidence/independent-v40-measured.json) to overlap the first objective with a new one. Any missing, duplicate or changed body aborts the replay. All four old decisions are superseded. Debugging and incident B fail their required evidence checks. Support and research B deliver once. An independent human review request identifies the specific records to protect and receives a separate cap. Revoking a subsequently staged result prevents its use. None of these checks authorize a tool action. See [the recorded handoffs](../evidence/jev-v48-replay.json) and [the strong control that won](../research/INDEPENDENT.md#transfer-to-running-code).
+
+## Verify a million-token source
+
+```sh
+PYTHONPATH="$PWD/tests/guard" .venv/bin/python -m examples.large_history
+```
+
+[The integration example](large_history.py) prepares 192 synthetic telemetry exchanges. The default plan rejects the request count. A separate, explicitly wider plan binds every body to a recorded Jev reply. It verifies the 1,341,724-token source and the 21,181-token selection under a 24,576-token cap, then requires a byte-identical repeat with no additional callback. The 192-body setting is specific to the demonstration. Never raise caps automatically, submit sensitive material without permission, or treat the supplied score cache as durable accounting. [The measured trace](../research/INDEPENDENT.md#v44-live-timeline) includes an objective-change miss.
 
 ## Replay a real Jev response
 

@@ -736,6 +736,162 @@ def alignment(small, report):
     return f.finish()
 
 
+def linked(small, report):
+    f = Figure(
+        small,
+        532 if small else 361,
+        "V38 next-action accuracy and price",
+        "Literal requests tie. On 48 paraphrases Jev achieved 47 correct, the signed join 19 and full history 45. Jev cost most per correct answer.",
+    )
+    m, r = f.m, f.right
+    f.text(m, 30, "V38  /  NEXT ACTION", 15, SUB, mono=True)
+    f.text(r, 30, "N = 96" if small else "24 CASES    /    96 DECISIONS", 15, SUB, "end", True)
+    f.text(
+        m,
+        63,
+        "Where Jev gained" if small else "The gain came from paraphrased requests",
+        21 if small else 26,
+    )
+    f.line(m, 82, r, 82)
+    start = (m, 196) if small else (179, 431)
+    for x, text in zip(start, ("Literal", "Paraphrase"), strict=True):
+        f.text(x, 109, text, 16, SUB)
+    if not small:
+        f.text(m, 109, "Selector", 15, SUB)
+        f.text(r, 109, "USD / 1k correct", 15, SUB, "end")
+    for j, (key, label) in enumerate(
+        (("jev", "Jev"), ("join", "Signed join"), ("full", "Full history"))
+    ):
+        group = report["summary"]["all"][key]
+        price = group["logical_nano"] / group["correct"] / 1e6
+        y = 144 + j * 104 if small else 151 + j * 53
+        f.text(m, y, label, 17)
+        f.text(r, y, f"${price:.4f}", 16, TEXT, "end", True)
+        for left, v in zip(start, ("literal", "indirect"), strict=True):
+            cells = [row for row in report["rows"] if row["variant"] == v]
+            series = [
+                [row["arms"][key]["correct"] for row in cells if row["point"] // 2 == k]
+                for k in (0, 1)
+            ]
+            if not all(len(s) == 24 for s in series):
+                raise ValueError("missing paired action")
+            step = 5 if small else 7
+            for k, turn in enumerate(series):
+                for index, correct in enumerate(turn):
+                    x = left + index * step + (index // 6) * 4
+                    top = y + (14 if small else -15) + k * 11
+                    f.rect(x, top, step - 1, 9, KEPT if correct else LOST)
+            correct = sum(map(sum, series))
+            f.text(
+                left if small else left + 192,
+                y + 56 if small else y,
+                f"{correct}/48",
+                15,
+                TEXT,
+                mono=True,
+            )
+    y = 449 if small else 303
+    f.line(m, y - 24, r, y - 24)
+    for x, name, color in ((m, "Correct", KEPT), (m + 108, "Wrong or abstained", LOST)):
+        f.rect(x, y - 10, 10, 10, color)
+        f.text(x + 18, y, name, 15, SUB)
+    if small:
+        f.text(m, y + 27, "Top row before update, bottom after.", 15, SUB)
+        f.text(m, y + 51, "USD per 1,000 correct classifications.", 15, SUB)
+        f.text(m, y + 72, "Full history exceeds the matched cap.", 15, SUB)
+    else:
+        f.text(r, y, "Top row before update, bottom after.", 15, SUB, "end")
+        f.text(
+            m,
+            y + 34,
+            "Prices use measured model input. Full history exceeds the matched cap.",
+            15,
+            SUB,
+        )
+    return f.finish()
+
+
+def growth(small, report):
+    f = Figure(
+        small,
+        596 if small else 418,
+        "One growing telemetry stream",
+        "Of 192 requests at the final checkpoint, 128 were cache hits and 64 were newly scored. An exact repeat sent none.",
+    )
+    m, r = f.m, f.right
+    f.text(m, 29, "V44  /  SCALE", 15, SUB, mono=True)
+    f.text(
+        r,
+        29,
+        "CAP 24,576" if small else "ONE STREAM    /    INPUT CAP 24,576",
+        15,
+        SUB,
+        "end",
+        True,
+    )
+    f.text(
+        m,
+        62,
+        "How much did each step cost?"
+        if small
+        else "Only the appended exchanges needed new scores",
+        20 if small else 24,
+    )
+    f.line(m, 82, r, 82)
+    for x, label, color in ((m, "New calls", KEPT), (m + 135, "Cache hits", SUB)):
+        f.rect(x, 100, 12, 12, color)
+        f.text(x + 20, 112, label, 15, TEXT)
+    if not small:
+        for x, label, align in [
+            (m, "Input tokens", "start"),
+            (183, "Scoring slots", "start"),
+            (619, "New / reused", "end"),
+            (r, "Compaction", "end"),
+        ]:
+            f.text(x, 149, label, 15, SUB, align)
+        f.line(183, 160, 183, 366)
+        f.line(519, 160, 519, 366)
+    for j, i in enumerate((0, 4, 5, 6, 7, 8)):
+        row = report["stages"][i]
+        cold, hit = row["sends"], row["hits"]
+        y = 148 + j * 64 if small else 182 + j * 34
+        x = m if small else 183
+        w = (r - m if small else 336) / 192
+        duration = row["decision_ns"] / 1e9
+        f.text(m, y, "Exact repeat" if j == 5 else f"{row['before']:,}", 16, mono=True)
+        f.text(
+            r,
+            y,
+            f"{duration:.2f} s" if duration >= 1 else f"{duration * 1e3:.1f} ms",
+            16,
+            TEXT,
+            "end",
+            True,
+        )
+        f.text(223 if small else 619, y, f"{cold} / {hit}", 15, SUB, "end", True)
+        dy = y + 12 if small else y - 11
+        f.rect(x, dy, 192 * w, 9, EDGE)
+        if cold:
+            f.rect(x, dy, cold * w, 9, KEPT)
+        if hit:
+            f.rect(x + cold * w, dy, hit * w, 9, SUB)
+    y = 532 if small else 398
+    f.line(m, y - 26, r, y - 26)
+    f.text(
+        m,
+        y,
+        "New / reused. Same objective only."
+        if small
+        else "Same objective only. Timings include pacing. The terminal packet kept both required facts.",
+        15,
+        SUB,
+    )
+    if small:
+        f.text(m, y + 23, "Times include deliberate pacing.", 15, SUB)
+        f.text(m, y + 46, "Both final facts survived.", 15, SUB)
+    return f.finish()
+
+
 async def generate():
     v1 = await report(recording())
     data = json.loads((DATA / "local-quality-v2.json").read_bytes())
@@ -762,6 +918,8 @@ async def generate():
     decisions = json.loads((DATA / "jev-v30-analysis.json").read_bytes())
     logs = json.loads((DATA / "jev-v18-analysis.json").read_bytes())
     positions = json.loads((DATA / "jev-v36-analysis.json").read_bytes())
+    links = json.loads((DATA / "jev-v38-analysis.json").read_bytes())
+    stream = json.loads((DATA / "jev-v44-analysis.json").read_bytes())
     figures = {}
     for small in (False, True):
         version = "-mobile" if small else ""
@@ -775,6 +933,8 @@ async def generate():
             ("release", release(small, decisions)),
             ("queries", queries(small, logs)),
             ("alignment", alignment(small, positions)),
+            ("linked", linked(small, links)),
+            ("scale", growth(small, stream)),
         ):
             figures[f"{name}{version}.svg"] = figure
     return figures
