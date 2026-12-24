@@ -33,6 +33,8 @@ def freeze(v, data):
     body = read(v, "manifest")
     check((dumps(doc) + "\n").encode() == body)
     spec = json.loads(read(v, "plan"))
+    check(doc["protocol"] == sha(read(v, "plan")))
+    check(dumps(doc["requests"]) == dumps([binding(q) for q in seq]), "request sequence changed")
     return Study(
         spec["id"], sha(body), spec["cost_limit_nano"], len(seq), spec["parallel"], spec["seconds"]
     ), seq

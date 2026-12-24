@@ -10,13 +10,13 @@ import certifi
 import httpx2
 
 from jev_compactor import JevError, JevReply
-from jev_compactor.jev import MODEL, validate
+from jev_compactor.jev import validate
 from jev_compactor.protocol import load_object
 
 from .choice import OPTIONS, PATCHES, ROUTES
 from .choice import metrics as choice_metrics
 from .diagnostic import inspect
-from .journal import Stop, binding, check, integer
+from .journal import Stop, check, integer
 
 HOST: Final = "api.typesafe.ai"
 TARGET: Final = b"/v1/systemone"
@@ -133,8 +133,7 @@ class Sender:
             and self._active < self._width,
             "physical backpressure",
         )
-        check(load_object(req.body.decode()).get("model") == MODEL)
-        binding(req)
+        self._journal.validate_send(req)
         self._active += 1
         self.peak = max(self.peak, self._active)
         try:

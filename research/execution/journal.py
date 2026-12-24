@@ -9,12 +9,13 @@ import threading
 import time
 from contextlib import ExitStack, contextmanager
 from dataclasses import asdict, dataclass
+from itertools import islice
 from pathlib import Path
 
-from jev_compactor.jev import MAX_BYTES, JevRequest
-from jev_compactor.protocol import dumps, load_object
+from jev_compactor.jev import LEVELS, MAX_BYTES, MODEL, JevRequest
+from jev_compactor.protocol import SCHEMA, dumps, load_object
 
-from .choice import verify_choice
+from .choice import OPTIONS, PATCHES, ROUTES, verify_choice
 from .records import measured_reply
 
 RATE = 21  # nanodollars per input token
@@ -323,6 +324,8 @@ class Study:
 
 
 def question_limit(name):
+    if name in CHOICE_STUDIES:
+        return 1
     return 16 if name in ("jev-joint-v28", V29, V37, V45, V57) else 8
 
 
@@ -330,6 +333,88 @@ def binding(req):
     check(type(req) is JevRequest and type(req.body) is bytes and 0 < len(req.body) <= MAX_BYTES)
     check(type(req.digest) is str and HEX.fullmatch(req.digest) and integer(req.count, 1, 16))
     return (sha(req.body), req.digest, req.count)
+
+
+# Keep hard transport ceilings distinct from narrower protocol-specific assignments.
+_QUESTION_SETS = {
+    V8: (1, 8),
+    V14: (8,),
+    V15: (8,),
+    "jev-decisions-v16": (1, 8),
+    V17: (8,),
+    "jev-scheduling-v19": (8,),
+    V20: (8,),
+    V24: (2,),
+    "jev-lifecycle-v27": (1, 8),
+    V29: (1, 8, 9),
+    V37: (11, 12),
+    "jev-wide-v44": (1,),
+    V45: (3, 9),
+    V56: (1,),
+    V57: (3, 6, 12),
+}
+
+
+def validate_request(name, req, *, protocol_width=16):
+    """One decoded contract at admission and immediately before transport."""
+    identity = binding(req)
+    check(integer(protocol_width, 1, 16))
+    width = min(question_limit(name), protocol_width)
+    check(req.count <= width, "study question width")
+    check(
+        name not in _QUESTION_SETS or req.count in _QUESTION_SETS[name], "protocol question width"
+    )
+    try:
+        doc = load_object(req.body.decode("utf-8"))
+    except (ValueError, TypeError, OverflowError, RecursionError):
+        raise Stop("invalid request JSON") from None
+    check(
+        set(doc) == {"model", "state", "questions"} and doc["model"] == MODEL, "model or envelope"
+    )
+    state, qs = doc["state"], doc["questions"]
+    check(
+        type(qs) is dict and len(qs) == req.count and type(state) is dict, "question count or state"
+    )
+    reader = name in CHOICE_STUDIES
+    if reader:
+        check(tuple(qs) == ("next_step",) and set(state) == {"stdin", "schema"})
+        check(
+            type(state["stdin"]) is str
+            and state["stdin"].strip()
+            and state["schema"] == SCHEMA.decode()
+        )
+        criteria = ROUTES if name == V25 else PATCHES if name == V53 else OPTIONS
+    else:
+        check(
+            set(state) == {"task", "evidence"}
+            and type(state["task"]) is str
+            and state["task"].strip()
+        )
+        values = state["evidence"]
+        check(type(values) is dict and all(type(v) is str and v for v in values.values()))
+        check(
+            tuple(qs) == tuple(values) == tuple(f"q{i}" for i in range(req.count)), "score coverage"
+        )
+        criteria = list(LEVELS)
+    for q in qs.values():
+        check(type(q) is dict and set(q) == {"type", "instructions", "criteria"})
+        check(
+            q["type"] == ("choice" if reader else "score")
+            and dumps(q["criteria"]) == dumps(criteria)
+        )
+        check(type(q["instructions"]) is str and q["instructions"].strip())
+    return identity
+
+
+def preflight(spec, requests, *, protocol_width=16):
+    """Bound and validate the entire cohort. No directory, pool or provider access."""
+    check(type(spec) is Study and spec.name not in (V54, V55), "closed or ineligible study")
+    seq = tuple(islice(requests, spec.count + 1))
+    check(len(seq) == spec.count, "request count")
+    bound = [validate_request(spec.name, r, protocol_width=protocol_width) for r in seq]
+    check(len({b for b, _, _ in bound}) == spec.count, "duplicate physical body")
+    check(len({d for _, d, _ in bound}) == spec.count, "duplicate scope digest")
+    return seq, bound
 
 
 def _sync(fd):
@@ -801,24 +886,17 @@ class Journal:
         )
         self._clock = now
 
-    def start(self, spec: Study, requests):
+    def start(self, spec: Study, requests, *, protocol_width=16):
         with self._lock:
             self._check()
             check(not self.studies.get(spec.name) and self._active is None and not self.halted)
-            check(len(requests) == spec.count and time.time() + spec.duration < self.grant.deadline)
+            started = time.time()
+            _, bound = preflight(spec, requests, protocol_width=protocol_width)
+            self._check()
+            check(started <= time.time() and time.time() + spec.duration < self.grant.deadline)
             check(spec.count <= self.remaining_attempts and len(self.studies) < 32)
             self._admission(additional=spec.count, duration=spec.duration)
-            bound = [binding(r) for r in requests]
-            check(
-                all(count <= question_limit(spec.name) for _, _, count in bound),
-                "study question width",
-            )
-            check(spec.name not in (V54, V55), "closed or ineligible study")
-            check(
-                len({r[0] for r in bound}) == spec.count
-                and all(b[0] not in self._seen for b in bound),
-                "duplicate physical body",
-            )
+            check(all(b[0] not in self._seen for b in bound), "duplicate physical body")
             # A second independent indication that this study was started.
             # Even truncating both journals to a prior complete study must fail closed.
             fd = os.open(
@@ -883,6 +961,12 @@ class Journal:
     @property
     def routing(self):
         return self._active is not None and self._active.name == V25
+
+    def validate_send(self, req):
+        # The complete set has already passed the same verification under
+        # the tighter protocol limit. The allowlist binds body, digest and width.
+        check(self._active is not None and not self.halted)
+        validate_request(self._active.name, req)
 
     def reserve(self, req):
         with self._lock:

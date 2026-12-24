@@ -32,12 +32,15 @@ from .journal import (
     V58,
     V59,
     check,
+    preflight,
 )
 from .transport import Sender, transport
 
 
-async def collect(owner, spec, requests, execute, credential):
+async def collect(owner, spec, requests, execute, credential, *, protocol_width=16):
     """Execute a frozen study once and close the entire transport before finalization."""
+    requests, _ = preflight(spec, requests, protocol_width=protocol_width)
+    check(min(spec.count, spec.parallel) * MAX_CHARGE <= spec.cap, "first wave exposure")
     if spec.name == V8:
         check(not owner.studies, "V8 must be first and fresh")
     else:
@@ -103,7 +106,7 @@ async def collect(owner, spec, requests, execute, credential):
             channels = {"default": await channel(spec.parallel, True, writer)}
         else:
             channels = {"default": await channel(spec.parallel, True)}
-        owner.start(spec, requests)
+        owner.start(spec, requests, protocol_width=protocol_width)
         try:
             await execute(channels.get("default", channels))
             check(all(s.peak <= spec.parallel for s in channels.values()), "fan-out exceeded")
