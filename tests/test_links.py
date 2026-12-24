@@ -1,0 +1,73 @@
+"""Offline controls. Never substitute artificial schedules for recorded decisions."""
+
+import asyncio
+import json
+from collections import Counter
+from dataclasses import asdict, replace
+
+import pytest
+from test_jev_product import reply
+
+from research.controls.join import similarity
+from research.execution import v37, v38
+from research.execution.journal import Stop, sha
+
+
+def test_linked_corrections_and_truth_are_balanced_and_payloads_are_blind():
+    spec, reqs, _ = v37.prepare()
+    assert spec.count == len(reqs) == len({req.body for req in reqs}) == 96
+    assert sum(req.count for req in reqs) == 1104
+    assert len({req.digest for req in reqs}) == 96
+    for attrs in (
+        dict(count=97),
+        dict(manifest="f" * 64),
+        dict(cap=80_000_001),
+        dict(duration=1201),
+    ):
+        with pytest.raises(Stop):
+            replace(spec, **attrs)
+    assignments = list(v37.series())
+    assert Counter(xs[0].area for xs in assignments) == dict.fromkeys(
+        ("debug", "incident", "support", "research"), 6
+    )
+    for unit in assignments:
+        a, b, c, d = unit
+        assert a.world.action != c.world.action and b.world.action == d.world.action
+        assert a.world.case.history == b.world.case.history == c.world.case.history[:-2]
+        assert c.world.case.history == d.world.case.history
+        assert len({x.world.case.cap for x in unit}) == 1
+        assert sorted([a.world.case.variant, b.world.case.variant]) == ["indirect", "literal"]
+        for w in unit:
+            p = v37.decision(w)
+            payload = json.loads(p.requests[0].body)
+            assert set(payload["state"]) == {"task", "evidence"}
+            assert "Read only" not in p.requests[0].body.decode()
+            assert all(k not in payload for k in ("correct", "label", "truth", "risk", "required"))
+    assert similarity("One two!", "one TWO")[0] > similarity("One two", "three four")[0]
+
+
+def test_staggered_measured_session_path_and_missing_case_faults():
+    class Schedule:
+        def __init__(self):
+            self.observed = set()
+            self.rows = []
+
+        async def __call__(self, req):
+            assert sha(req.body) not in self.observed
+            self.observed.add(sha(req.body))
+            await asyncio.sleep(0)
+            return reply(req)
+
+        def note(self, *row):
+            self.rows.append(row)
+
+    fake = Schedule()
+    asyncio.run(v37.execute(fake))
+    assert len(fake.observed) == 96 and len(fake.rows) == 144
+    assert all(len(t) == 6 for t in fake.rows)
+    spec, reqs, _ = v37.prepare()
+    empty = dict(attempts=[], complete=False, definition=asdict(spec))
+    rows, _ = asyncio.run(v38.assemble(empty, reqs))
+    assert len(rows) == 96 and all("jev" not in r["arms"] for r in rows)
+    with pytest.raises(Stop):
+        asyncio.run(v38.assemble({**empty, "complete": True}, reqs))

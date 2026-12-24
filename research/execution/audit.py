@@ -13,7 +13,8 @@ STOPPED = (8, 16, 23)
 
 
 def measurement(version):
-    return json.loads((DATA / f"jev-v{version}-measured.json").read_bytes())
+    name = f"independent-v{version}" if version > 30 else f"jev-v{version}"
+    return json.loads((DATA / f"{name}-measured.json").read_bytes())
 
 
 def allowed(version):
