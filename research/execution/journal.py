@@ -177,6 +177,17 @@ class Study:
                     1200,
                 )
             )
+        if self.name == "jev-wide-v44":
+            check(
+                (self.manifest, self.count, self.cap, self.parallel, self.duration)
+                == (
+                    "36419ebf7691b6a4b3bb22e73336666721187b7a7af3435f02e138369f14f4e2",
+                    200,
+                    200_000_000,
+                    4,
+                    1200,
+                )
+            )
         if self.name == V29:
             check(
                 (self.manifest, self.cap, self.count, self.parallel, self.duration)

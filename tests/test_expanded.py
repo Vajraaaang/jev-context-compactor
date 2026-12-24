@@ -87,3 +87,44 @@ def test_wide_session_is_bounded_and_exact_joins_need_no_more_slots():
         assert asyncio.all_tasks() == {asyncio.current_task()}
 
     asyncio.run(run())
+
+
+def test_scale_manifest_does_not_allow_a_single_changed_call_or_scope():
+    from dataclasses import replace
+
+    from research.execution import v44
+    from research.execution.journal import Stop
+
+    spec, requests, _ = v44.prepare()
+    assert spec.count == len(requests) == len({q.body for q in requests}) == 200
+    assert max(map(lambda q: len(q.body), requests)) <= 24000
+    h = v44.primary()
+    with pytest.raises(JevLimitError, match="requests"):
+        plan(h, v44.scale.TASKS[0], v44.CAP)
+    out = v44.wide(h, 0)
+    assert out.before == 1341724 and len(out.requests) == 192
+    with pytest.raises(Stop):
+        replace(spec, cap=spec.cap + 1)
+    with pytest.raises(Stop):
+        replace(spec, manifest="f" * 64)
+
+
+def test_at_scale_injected_transport_refusal_never_starts_second_wave():
+    from research.execution import v44
+
+    class Fault:
+        def __init__(self):
+            self.seen = 0
+
+        def note(self, *args):
+            pytest.fail("recorded a partial decision")
+
+        async def __call__(self, req):
+            self.seen += 1
+            raise ConnectionError("injected disconnect")
+
+    _, _, run = v44.prepare()
+    callback = Fault()
+    with pytest.raises(ConnectionError, match="disconnect"):
+        asyncio.run(run(callback))
+    assert callback.seen == 1
