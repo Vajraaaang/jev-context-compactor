@@ -762,3 +762,99 @@ def test_worker_and_direct_latency_arms_are_balanced():
     assert all(
         a.block == b.block and a.arm != b.arm for a, b in zip(pairs[::2], pairs[1::2], strict=True)
     )
+
+
+@pytest.mark.parametrize("event", ["settle", "fail"])
+@pytest.mark.parametrize("mismatch", ["digest", "count"])
+def test_terminal_events_require_entire_original_reservation(tmp_path, event, mismatch):
+    p = tmp_path.resolve() / "private"
+    g = grant()
+    (req,) = bodies(1)
+    wrong = replace(req, **({"digest": "0" * 64} if mismatch == "digest" else {"count": 1}))
+    with j.locked(p, g, create=True) as owner:
+        owner.start(study(), [req])
+        owner.reserve(req)
+        owner.dispatch(req)
+        with pytest.raises(j.Stop):
+            if event == "settle":
+                owner.settle(wrong, record(req))
+            else:
+                owner.fail(wrong, "timeout", None)
+        assert owner.spent == 0 and owner.liability == j.MAX_CHARGE
+    with j.locked(p, g) as owner:
+        assert owner.halted and owner.spent == 0 and owner.liability == j.MAX_CHARGE
+        assert "failure" not in owner.studies["offline"]["attempts"][0]
+
+
+def test_four_owners_race_and_one_dispatched_body_survives_process_kill(tmp_path):
+    from contextlib import ExitStack
+    from queue import Queue
+
+    root = tmp_path.resolve() / "shared"
+    g = replace(grant(), cap=j.MAX_CHARGE)
+    with j.locked(root, g, create=True):
+        pass
+    script = f"""
+from pathlib import Path
+from types import SimpleNamespace
+from research.execution import journal as j
+from jev_compactor import Block,plan
+j.time=SimpleNamespace(time=lambda:{NOW},monotonic=j.time.monotonic)
+req,=plan([Block(str(i),'event') for i in range(8)],'read',245).requests
+print("ready",flush=True)
+input()
+try:
+    with j.locked(Path({str(root)!r}),{g!r}) as owner:
+        owner.start(j.Study('offline','b'*64,j.MAX_CHARGE,1,1,600),[req])
+        owner.reserve(req)
+        owner.dispatch(req)
+        print("issued",flush=True)
+        input()
+except BlockingIOError:
+    print("busy",flush=True)
+""".replace("Grant(", "j.Grant(")
+    with ExitStack() as stack:
+        workers = []
+
+        def terminate(child):
+            if child.poll() is None:
+                child.kill()
+            child.wait(timeout=5)
+
+        for _ in range(4):
+            child = stack.enter_context(
+                subprocess.Popen(
+                    [sys.executable, "-c", script],
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    env={"PYTHONPATH": GUARD, "HOME": str(tmp_path)},
+                )
+            )
+            stack.callback(terminate, child)
+            workers.append(child)
+        queue = Queue()
+
+        def collect(child):
+            queue.put(child.stdout.readline())
+
+        pool = ThreadPoolExecutor(max_workers=4)
+        try:
+            for w in workers:
+                pool.submit(collect, w)
+            assert [queue.get(timeout=10) for _ in workers] == [b"ready\n"] * 4
+            for w in workers:
+                pool.submit(collect, w)
+                w.stdin.write(b"go\n")
+                w.stdin.flush()
+            assert sorted(queue.get(timeout=10) for _ in workers) == [b"busy\n"] * 3 + [b"issued\n"]
+        finally:
+            for child in workers:
+                terminate(child)
+            pool.shutdown()
+    with j.locked(root, g) as recovered:
+        assert recovered.halted and recovered.liability == j.MAX_CHARGE
+        assert len(recovered.studies["offline"]["attempts"]) == 1
+        assert recovered.studies["offline"]["attempts"][0]["started"]
+        with pytest.raises(j.Stop):
+            recovered.start(study(cap=j.MAX_CHARGE), bodies(1))

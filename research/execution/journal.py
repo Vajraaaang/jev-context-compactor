@@ -703,26 +703,31 @@ class Journal:
             index = self._allowed.pop(item)
             self._write(dict(event="reserve", binding=item, index=index))
 
+    def _pending_key(self, req):
+        """Require the same body, scope digest and question count at every boundary."""
+        key, digest, count = binding(req)
+        row = self._pending.get(key)
+        check(row and (row["digest"], row["count"]) == (digest, count))
+        return key
+
     def dispatch(self, req):
         with self._lock:
             self._check()
             check(not self.halted and self._active and time.monotonic() < self._expires)
             check(self._clock <= time.time() < self.grant.deadline)
-            key, digest, count = binding(req)
-            row = self._pending.get(key)
-            check(row and (row["digest"], row["count"]) == (digest, count))
+            key = self._pending_key(req)
             self._write(dict(event="dispatch", body=key))
             check(time.time() < self.grant.deadline and time.monotonic() < self._expires)
 
     def settle(self, req, result):
         with self._lock:
             check(self._expires > 0, "cannot settle a recovered attempt")
-            self._write(dict(event="settle", body=binding(req)[0], result=result))
+            self._write(dict(event="settle", body=self._pending_key(req), result=result))
 
     def fail(self, req, reason, http=None, observation=None):
         with self._lock:
             check(self._expires > 0, "cannot mutate a recovered attempt")
-            data = dict(event="failure", body=binding(req)[0], reason=reason, http=http)
+            data = dict(event="failure", body=self._pending_key(req), reason=reason, http=http)
             if observation is not None:
                 data["observation"] = observation
             self._write(data)
