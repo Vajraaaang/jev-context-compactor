@@ -1,0 +1,65 @@
+{
+  "acquisition": {
+    "acquire.py": "ba34e0b05e08e7ec5bd3e593b3cccc03a7ce0ea90f89a89a3dac6d6affb15297",
+    "qobjects.py": "f6e6848e229253fba168f2f6035c373295c6b65a4a69e923f479f8df0cee670a"
+  },
+  "card": "22234ad32a0bb921809278d01ed65e932b4e611690dfa17d1e0eb6ba74ab4e27",
+  "codec": "1aa8f492b73d34093e9c4a2658026524d589f285649d6561e41841288e6f6bb0",
+  "design": "Single all-or-fail static pass on all 200 cases. No Q1 reassignment. No sampling or inference. Check original bytes, reversible raw metadata and normalized loader content independently. Retain the original direct schema rejection count. Baseline is the prior guard applied to the raw declaration list. Separate absent, empty, equal, order, subset, duplicate, type, nondeclaration, content and unknown declarations and nonempty exclusions, known removals and complements. Class mapping must match explicit public registry. No aliases. Reject off-class or unregistered state, report any stateful class lacking initial state. State configuration and subsequent questions must stay out of the handoff.",
+  "environment": {
+    "dependencies": {
+      "jsonschema": "4.26.0",
+      "puretiktoken": "0.2.1",
+      "tiktoken": "0.14.0"
+    },
+    "library": "b2ac8108974fb1bbe434266e58b0a046ac7adced1fe642af784a5bed36253e44",
+    "lock": "deb104d68aadbd9d182777396e4fe8569e404078c4a2248853f0333bf6832c45",
+    "machine": "arm64",
+    "python": "3.13.5",
+    "python_sha256": "8b48fff12a0ebe55376a88660c7fb3b9390c093759be2aff07129839bdece0d4",
+    "release": "25.3.0",
+    "system": "Darwin"
+  },
+  "gate": "Require all 200 assigned, byte exact raw and candidate handoffs, complete classes, no unresolved state, both budgets, supported schemas and independent environment review. Stop on content, rights, resource, unexpected field, schema, or isolation violation. Retain any typed failure and account for unobserved cases as missing. Zero external expenditure. No dependent progression on failure.",
+  "id": "bfcl-static-q2",
+  "license": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+  "loader": "Inspect pinned utils.py lines 402-442, 621-701, 755-799 and the registry only. Overwrite function from the ordered classes. Only missed_function has holdout logic and that field is not in the permitted category. Apply the exact default Python description hint. Do not infer an exclusion from an inert field. Preserve original metadata outside the packet. Check complete tool set and exact selected bytes at every received user prefix at caps 8192 and 16384, including schema. No simulator execution or assumption of runtime equivalence.",
+  "preflight": "One kernel memory sample unavailable during initial sandbox startup. Aborted dry preflight. Repeated dry check passed. Recheck an absent sample immediately for up to five milliseconds before stopping. Input file inaccessible during preflight.",
+  "resources": "One isolated Darwin arm64 CPU worker, no subprocess, network or write capability. Cleared environment, isolated Python, no user site or bytecode writes, sandbox read allowlist, input size bounds, fixed hash checks, disabled core dumps, monotonic supervisor timeout and internal watchdog, process resident memory sampled every 10 ms with 1536 MiB stop plus internal 2 GiB high-water check. Thirty minutes from first metadata lookup. 256 MiB inbound, 1 GiB scratch, preflight controls only before a one-use marker. Any unexpected stop is terminal. No raw outputs.",
+  "runner": {
+    "parent.py": "a100cfa52ace8352c3b8a939cd618926bfd17aba074260b6238f2300296b4ea4",
+    "worker.py": "555b104e632dbccbfc6b3fe64e14c61acff88d6436ed73a02ddca43aabbe72a0"
+  },
+  "scope": "Static representation and eligibility only. No code imports from the input directory, answers, graders, action generation, upstream execution, agents, model calls or submissions. No disclosure of case contents. External spend 0. Retain counts, hashes and reason codes only.",
+  "sha256": {
+    "BFCL_v4_multi_turn_long_context.json": "78c3268c5cc8e97c0f4ec6c811b3b9a2bba14323b1830b7a874b06d822749324",
+    "executable_backend_config.py": "1214b960de5d86840e379007c70bc9570203e0b5a926ea740ff00c605a531e57",
+    "gorilla_file_system.json": "c4c1b741c71e2a17c97a5dc9c4a91d89978c4eaece56494d14272d5df6c650e9",
+    "math_api.json": "83fa31708c89442bdcf12ac4dfbe3be8663ec9183a1b1524a9fda98164bc7e0b",
+    "message_api.json": "4d58ea933a5d2b280d7a52366617fb47fecd333d7b0e08e724db6fa12fb5f847",
+    "posting_api.json": "87f9fc404a06e4107d7c366f1399c596440e84c16cb119faf374b2f532d86e8b",
+    "ticket_api.json": "31324e0380782664fe82ba05bd23517808ad55692b45a5fe7c3d4d395fe4f0f8",
+    "trading_bot.json": "1a7933fd8f0cb8fbec38aeae05cb8c24132747cad4904fe1c13ac3d01fc22c2d",
+    "travel_booking.json": "f17b950c13adddf41d0848077df58788252e4c2e7cad5cfa71c8c4bf04f57b26",
+    "utils.py": "3703b9bb63f83581c60b8e0b82aac74c360c9ca781e99e7d4eb28b0cce2285dd",
+    "vehicle_control.json": "0c8a66292844874ef7b168f343bc394d8615d2d9e1f4387999a9ee23011eac78"
+  },
+  "upstream": {
+    "cap_nano": 0,
+    "cases": 200,
+    "code_license_signal": "Apache-2.0",
+    "data": "gorilla-llm/Berkeley-Function-Calling-Leaderboard",
+    "data_license_signal": "apache-2.0",
+    "data_revision": "61fc0608cfd831fcfbbaa676ebdfef0ed963eeda",
+    "disk_bytes": 1073741824,
+    "estimated_nano": 0,
+    "inbound_bytes": 268435456,
+    "repository": "ShishirPatil/gorilla",
+    "revision": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+    "rss_bytes": 2147483648,
+    "scope": "Q2 file and state schema only",
+    "trials": 1,
+    "wall_seconds": 1800
+  },
+  "worker": "031058cdc7e466b91a61976ba614f734f1953a9d05fb1f294010daf70a2e613e"
+}
