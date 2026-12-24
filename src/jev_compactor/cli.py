@@ -44,6 +44,7 @@ async def request(data: bytes) -> dict[str, Any]:
             "tools",
             "batch_size",
             "max_requests",
+            "max_plan_bytes",
             "required_ranges",
         }:
             raise ValueError

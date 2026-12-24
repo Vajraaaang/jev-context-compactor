@@ -301,6 +301,7 @@ class JevSession:
         self._pending: dict[str, _Flight] = {}
         self._loop: asyncio.AbstractEventLoop | None = None
         self._reserved: set[str] = set()
+        self._exclusive = False
         self._active = 0
         self._draining = 0
         self._closed = False
@@ -372,6 +373,39 @@ class JevSession:
             return result
 
     async def _resolve(
+        self, requests: tuple[JevRequest, ...], deadline: float | None
+    ) -> tuple[Receipt, ...]:
+        self._check()
+        if self._exclusive:
+            raise JevLimitError("a wide decision owns this session")
+        if len(requests) <= MAX_PENDING:
+            return await self._wave(requests, deadline)
+        # Exclusive admission prevents two decisions spending their first half
+        # and starving each other. Snapshot hits before an earlier wave can
+        # evict them. No scores are visible to packing until every wave settles.
+        if self._active or self._pending or self._draining or len(requests) > 2 * MAX_PENDING:
+            raise JevLimitError("wide decision needs an idle session and at most two waves")
+        missing = [r for r in requests if r.digest not in self._cache]
+        if self._usage.requests + len(missing) > self._limit:
+            raise JevLimitError("decision would exceed the remaining request limit")
+        resolved = {
+            r.digest: replace(self._cache[r.digest], origin="cache")
+            for r in requests
+            if r.digest in self._cache
+        }
+        for key in resolved:
+            self._cache.move_to_end(key)
+        self._usage = replace(self._usage, cache_hits=self._usage.cache_hits + len(resolved))
+        self._exclusive = True
+        try:
+            for i in range(0, len(missing), MAX_PENDING):
+                receipts = await self._wave(tuple(missing[i : i + MAX_PENDING]), deadline)
+                resolved.update((r.digest, r) for r in receipts)
+            return tuple(resolved[r.digest] for r in requests)
+        finally:
+            self._exclusive = False
+
+    async def _wave(
         self, requests: tuple[JevRequest, ...], deadline: float | None
     ) -> tuple[Receipt, ...]:
         self._check()

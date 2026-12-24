@@ -10,6 +10,7 @@ from typing import Literal
 from .jev import (
     DEFAULT_REQUESTS,
     MAX_BYTES,
+    MAX_PENDING,
     MAX_QUESTIONS,
     JevError,
     JevLimitError,
@@ -243,7 +244,9 @@ def _fits_wire(group: Group, limit: int) -> bool:
     return 4 * len(lines) <= limit or len(dumps(lines).encode()) - 2 <= limit
 
 
-def _score_views(ctx: _Context, options: list[Group], task: str) -> list[Group]:
+def _score_views(
+    ctx: _Context, options: list[Group], task: str, limit_views: int = MAX_QUESTIONS
+) -> list[Group]:
     if len(task.encode()) > MAX_BYTES:
         raise JevLimitError("task exceeds the Jev request byte ceiling")
     limit = MAX_BYTES - len(build(task, [("", b"")], b"").body)
@@ -258,12 +261,12 @@ def _score_views(ctx: _Context, options: list[Group], task: str) -> list[Group]:
         elif not views or views[-1].index != option.index:
             # Regenerate the entire group on overflow, never drop a page.
             parts = _alternatives(
-                ctx, ctx.groups[option.index], MAX_QUESTIONS - len(views), wire_limit=limit
+                ctx, ctx.groups[option.index], limit_views - len(views), wire_limit=limit
             )
             if not parts:
                 raise JevLimitError("one exchange exceeds the Jev request byte ceiling")
             views.extend(parts)
-        if len(views) > MAX_QUESTIONS:
+        if len(views) > limit_views:
             raise JevLimitError("too many Jev questions for one decision")
     return views
 
@@ -276,22 +279,33 @@ def plan(
     required_ranges: Iterable[Requirement] = (),
     batch_size: int | Literal["joint"] = 8,
     max_requests: int = DEFAULT_REQUESTS,
+    max_plan_bytes: int | None = None,
     measure: Measure = count_tokens,
     instructions: str = DEFAULT_INSTRUCTIONS,
     tools: Mapping[str, object] | None = None,
 ) -> JevPlan:
     """Build the manifest before transport. Joint requires one shared state or fails."""
-    if type(max_requests) is not int or not 1 <= max_requests <= MAX_QUESTIONS:
-        raise ValueError("max_requests must be an integer from 1 through 256")
+    if max_plan_bytes is not None and (
+        type(max_plan_bytes) is not int or not 1 <= max_plan_bytes <= 8 * 1024 * 1024
+    ):
+        raise ValueError("max_plan_bytes must be an integer from 1 through 8388608")
+    # Without a byte budget preserve the original exposure limits. An explicit
+    # byte budget permits at most two waves of concurrent request ownership.
+    request_bound = MAX_PENDING if max_plan_bytes is None else 2 * MAX_PENDING
+    if type(max_requests) is not int or not 1 <= max_requests <= request_bound:
+        raise ValueError(f"max_requests must be an integer from 1 through {request_bound}")
     if batch_size != "joint" and (type(batch_size) is not int or not 1 <= batch_size <= 8):
         raise ValueError("batch_size must be 1 through 8 or 'joint'")
+    view_limit = MAX_QUESTIONS
+    if max_plan_bytes is not None:
+        view_limit = 16 if batch_size == "joint" else batch_size * max_requests
     ctx = _prepare(history, task, input_budget, measure, instructions, tools)
     required = _validated(ctx.groups, required_ranges)
     options: list[Group] = []
     if ctx.before > input_budget:
         for group in ctx.groups:
             if not group.protection:
-                options.extend(_alternatives(ctx, group, MAX_QUESTIONS - len(options)))
+                options.extend(_alternatives(ctx, group, view_limit - len(options)))
 
     if not options:
         return JevPlan((), ctx, (), required)
@@ -304,9 +318,9 @@ def plan(
         )
         if total <= input_budget:
             return JevPlan((), ctx, tuple(options), required)
-    if len(options) > MAX_QUESTIONS:
+    if len(options) > view_limit:
         raise JevLimitError("too many Jev questions for one decision")
-    options = _score_views(ctx, options, task)
+    options = _score_views(ctx, options, task, view_limit)
     # Bind reuse to all transmitted candidate bytes and all local mandatory context.
     # The digest is local. Never send protected records or trusted instructions.
     context = _wire(ctx.head, ctx.tail, ctx.protected).encode()
@@ -327,6 +341,8 @@ def plan(
         requests: tuple[JevRequest, ...] = (shared,)
     else:
         requests = batches(task, items, scope, batch_size, max_requests)
+    if max_plan_bytes is not None and sum(len(req.body) for req in requests) > max_plan_bytes:
+        raise JevLimitError("Jev plan exceeds the aggregate request byte budget")
     return JevPlan(requests, ctx, tuple(options), required)
 
 
@@ -340,6 +356,7 @@ async def compact(
     required_ranges: Iterable[Requirement] = (),
     batch_size: int | Literal["joint"] = 8,
     max_requests: int = DEFAULT_REQUESTS,
+    max_plan_bytes: int | None = None,
     measure: Measure = count_tokens,
     instructions: str = DEFAULT_INSTRUCTIONS,
     tools: Mapping[str, object] | None = None,
@@ -362,6 +379,7 @@ async def compact(
         required_ranges=required_ranges,
         batch_size=batch_size,
         max_requests=max_requests,
+        max_plan_bytes=max_plan_bytes,
         measure=measure,
         instructions=instructions,
         tools=tools,
