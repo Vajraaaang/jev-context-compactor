@@ -1,5 +1,6 @@
 """Offline, read-only localization controls. Never execute a repository or count a patch."""
 
+import codecs
 import re
 from dataclasses import dataclass
 from pathlib import PurePosixPath
@@ -209,28 +210,53 @@ def construct(issue, files, *, max_bytes=180000):
     )
 
 
+def _path(name):
+    """Decode Git's C-quoted paths, including octal escapes for UTF-8 bytes."""
+    name = name.split("\t", 1)[0]
+    if name.startswith('"'):
+        ensure(name.endswith('"'), "incomplete reference path")
+        name = codecs.escape_decode(name[1:-1].encode())[0].decode()
+    ensure(safe_path(name), "invalid reference path")
+    return name
+
+
 def targets(patch):
     """Read the preimage line spans in the held-out unified patch after selection."""
     result = {}
     path = None
-    new = False
-    for line in patch.splitlines():
+    new = in_hunk = False
+    fallback = None
+    for line in [*patch.split("\n"), "diff --git "]:
         if line.startswith("diff --git "):
+            # Pure renames, mode changes and binary changes need a file target,
+            # even where there is no text hunk. Only use the base path.
+            if path is None and fallback is not None:
+                result.setdefault(_path(fallback), [])
             path = None
-            new = False
-        elif line.startswith("--- "):
-            name = line[4:].split("\t", 1)[0]
+            fallback = None
+            new = in_hunk = False
+            if line.startswith("diff --git a/") and " b/" in line:
+                fallback = line[len("diff --git a/") :].split(" b/", 1)[0]
+        elif not in_hunk and line.startswith("rename from "):
+            fallback = line[len("rename from ") :]
+        elif not in_hunk and line.startswith("--- "):
+            name = line[4:].split("\t", 1)[0].removesuffix("\r")
             new = name == "/dev/null"
-            if not new and name.startswith("a/"):
+            if not new:
+                name = _path(name)
+                ensure(name.startswith("a/"), "missing base prefix")
                 path = name[2:]
                 ensure(safe_path(path), "invalid reference path")
                 result.setdefault(path, [])
-        elif new and line.startswith("+++ b/"):
-            path = line[6:].split("\t", 1)[0]
+        elif not in_hunk and new and line.startswith("+++ "):
+            name = _path(line[4:].removesuffix("\r"))
+            ensure(name.startswith("b/"), "missing added prefix")
+            path = name[2:]
             ensure(safe_path(path), "invalid added path")
             result.setdefault(path, [])
         elif m := HUNK.match(line):
             ensure(path is not None, "unparsed reference header")
+            in_hunk = True
             result[path].append((int(m[1]), int(m[2] or 1)))
     ensure(result, "no reference files")
     return result
@@ -252,23 +278,26 @@ def ranges(history, out, files):
 def recall(gold, spans, source):
     hits = hunks = overlap = added = 0
     for path, changes in gold.items():
-        lines = source.get(path, b"").splitlines(keepends=True)
+        raw = source.get(path, b"")
+        # A bare CR within a line is a byte, not a new Git preimage line.
         offsets = [0]
-        for line in lines:
-            offsets.append(offsets[-1] + len(line))
+        offsets.extend(m.end() for m in re.finditer(b"\n", raw))
+        if offsets[-1] != len(raw):
+            offsets.append(len(raw))
+        line_count = len(offsets) - 1
         for line, count in changes:
             hunks += 1
-            if not lines:
+            if not line_count:
                 added += 1
                 continue
             if count:
-                ensure(line >= 1 and line + count - 1 <= len(lines), "wrong base or hunk")
+                ensure(line >= 1 and line + count - 1 <= line_count, "wrong base or hunk")
                 start, end = offsets[line - 1], offsets[line + count - 1]
             else:
                 # For a pure insertion use the immediately preceding original
                 # line. At the first boundary require the first source line.
                 index = max(1, line)
-                ensure(index <= len(lines), "wrong insertion position")
+                ensure(index <= line_count, "wrong insertion position")
                 start, end = offsets[index - 1], offsets[index]
             hits += int(any(a <= start < end <= b for a, b in spans.get(path, ())))
             overlap += int(any(max(a, start) < min(b, end) for a, b in spans.get(path, ())))
@@ -342,7 +371,7 @@ def prepare(cases, libs, bundle, source=None):
     return bundle.finish()
 
 
-def grade(rows, receipts, targets_for):
+def grade(rows, receipts, targets_for, *, arms=ARMS):
     from research.v05.grading import base_cell
 
     decisions = {}
@@ -371,7 +400,7 @@ def grade(rows, receipts, targets_for):
         c.update(earned=int(r["menu"][index] in gold), status="graded")
     ensure(
         all(
-            set(x["arms"]) == set(ARMS) and len({v["available"] for v in x["arms"].values()}) == 1
+            set(x["arms"]) == set(arms) and len({v["available"] for v in x["arms"].values()}) == 1
             for x in decisions.values()
         )
     )
