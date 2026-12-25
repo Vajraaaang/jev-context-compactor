@@ -2,6 +2,7 @@
 
 from .engine import JevPlan, compact, plan
 from .jev import JevError, JevLimitError, JevReply, JevRequest, JevRequired, JevSession, Receipt
+from .projection import Omission, Provider
 from .protocol import Block
 from .selection import BudgetError, Coverage, Decision, Selection
 from .tokens import TokenizerError, count_tokens
@@ -20,6 +21,8 @@ __all__ = [
     "JevRequest",
     "JevRequired",
     "JevSession",
+    "Omission",
+    "Provider",
     "Receipt",
     "Selection",
     "TokenizerError",

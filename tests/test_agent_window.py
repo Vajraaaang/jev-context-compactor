@@ -24,7 +24,7 @@ def test_foreign_or_malformed_history_never_translates():
     assert selected[0]["call_id"] == selected[1]["call_id"] == "a"
 
 
-def test_no_partial_native_results():
+def test_uncounted_jsonl_cannot_replace_counted_native_results():
     h = (Block.call("a", "fetch", "{}"), Block.result("b", "a", "observed result " * 500))
     w = Window(h, "read", 480)
     p = plan(h, w.task, w.budget)
@@ -35,7 +35,8 @@ def test_no_partial_native_results():
 
 
 def test_reject_edit_while_awaiting():
-    w = Window(tuple(notes(8)), "review", 245)
+    # Make actual native input + tools + manifest exceed the cap while the floor fits.
+    w = Window(tuple(Block(b.id, b.text * 30) for b in notes(8)), "review", 550)
 
     async def run():
         items = w.items()

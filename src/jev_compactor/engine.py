@@ -2,7 +2,7 @@
 
 import asyncio
 import sys
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from hashlib import sha256
 from typing import Literal
@@ -23,6 +23,7 @@ from .jev import (
     valid_scores,
     validate,
 )
+from .projection import Provider, Resources, Tools
 from .protocol import DEFAULT_INSTRUCTIONS, Block, dumps
 from .selection import (
     Coverage,
@@ -182,7 +183,10 @@ def plan(
     max_plan_bytes: int | None = None,
     measure: Measure = count_tokens,
     instructions: str = DEFAULT_INSTRUCTIONS,
-    tools: Mapping[str, object] | None = None,
+    tools: Tools | None = None,
+    provider: Provider = "jsonl",
+    manifest: bool = False,
+    resources: Resources | None = None,
 ) -> JevPlan:
     """Build the manifest before transport. Joint requires one shared state or fails."""
     if type(mandatory_only) is not bool:
@@ -201,7 +205,17 @@ def plan(
     view_limit = MAX_QUESTIONS
     if max_plan_bytes is not None:
         view_limit = 16 if batch_size == "joint" else batch_size * max_requests
-    ctx = _prepare(history, task, input_budget, measure, instructions, tools)
+    ctx = _prepare(
+        history,
+        task,
+        input_budget,
+        measure,
+        instructions,
+        tools,
+        provider=provider,
+        manifest=manifest,
+        resources=resources,
+    )
     required = _validated(ctx.groups, required_ranges)
     if ctx.before <= input_budget or ctx.minimum == input_budget or mandatory_only:
         return JevPlan((), ctx, (), required)
@@ -231,9 +245,10 @@ def plan(
         return JevPlan((), ctx, (), required)
     options = partition(ctx.groups, task, input_budget, view_limit)
     context = _wire(ctx.head, ctx.tail, ctx.protected).encode()
-    scope = sha256(
-        context + dumps([input_budget, batch_size, _protection(ctx.protected)]).encode()
-    ).digest()
+    local = dumps([input_budget, batch_size, _protection(ctx.protected)]).encode()
+    if ctx.binding:
+        local += dumps([ctx.layout.native_tools, ctx.binding]).encode()
+    scope = sha256(context + local).digest()
     if batch_size == "joint":
         items = [(o.lines, ctx.groups[o.index].parent_digest) for o in options]
         if len(items) > 16:
@@ -263,7 +278,10 @@ async def compact(
     max_plan_bytes: int | None = None,
     measure: Measure = count_tokens,
     instructions: str = DEFAULT_INSTRUCTIONS,
-    tools: Mapping[str, object] | None = None,
+    tools: Tools | None = None,
+    provider: Provider = "jsonl",
+    manifest: bool = False,
+    resources: Resources | None = None,
 ) -> Selection:
     """Use only Jev for relevance. An optional deadline uses the event loop's clock."""
     if deadline is not None:
@@ -288,6 +306,9 @@ async def compact(
         measure=measure,
         instructions=instructions,
         tools=tools,
+        provider=provider,
+        manifest=manifest,
+        resources=resources,
     )
     if deadline is not None and asyncio.get_running_loop().time() >= deadline:
         raise TimeoutError("decision deadline expired during planning")

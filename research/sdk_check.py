@@ -73,7 +73,7 @@ async def exercise(window, replies):
 
 
 async def run(raw):
-    from examples.agent_window import Window
+    from research.legacy_window import Window
     from jev_compactor import Block
     from research.execution import agent, v52
     from research.execution.journal import check

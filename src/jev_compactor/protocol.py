@@ -162,6 +162,11 @@ def _tool_shape(schema: object, *, root: bool = False) -> None:
         return
     if not isinstance(schema, dict):
         raise ValueError("expected a JSON schema object")
+    if "description" in schema and not isinstance(schema["description"], str):
+        raise ValueError("expected a textual schema description")
+    for key in ("$ref", "$dynamicRef"):
+        if key in schema and (not isinstance(schema[key], str) or not schema[key].startswith("#")):
+            raise ValueError("only local schema references are supported")
     if "type" in schema:
         kind = schema["type"]
         types = kind if isinstance(kind, list) else [kind]
@@ -184,12 +189,42 @@ def _tool_shape(schema: object, *, root: bool = False) -> None:
         raise ValueError("expected distinct required names")
     if "enum" in schema and (not isinstance(schema["enum"], list) or not schema["enum"]):
         raise ValueError("expected nonempty enum")
-    properties = schema.get("properties", {})
-    if not isinstance(properties, dict):
-        raise ValueError("expected properties object")
-    for child in properties.values():
-        _tool_shape(child)
-    for key in ("items", "additionalProperties"):
+    for key in ("properties", "patternProperties", "$defs", "definitions", "dependentSchemas"):
+        properties = schema.get(key, {})
+        if not isinstance(properties, dict):
+            raise ValueError("expected subschema mapping")
+        for child in properties.values():
+            _tool_shape(child)
+    for key in ("anyOf", "oneOf", "allOf", "prefixItems"):
+        if key in schema:
+            if not isinstance(schema[key], list) or not schema[key]:
+                raise ValueError("expected nonempty schema alternatives")
+            for child in schema[key]:
+                _tool_shape(child)
+    for key in (
+        "minItems",
+        "maxItems",
+        "minLength",
+        "maxLength",
+        "minProperties",
+        "maxProperties",
+        "minContains",
+        "maxContains",
+    ):
+        if key in schema and (type(schema[key]) is not int or schema[key] < 0):
+            raise ValueError("invalid schema bound")
+    for key in (
+        "items",
+        "additionalProperties",
+        "not",
+        "if",
+        "then",
+        "else",
+        "propertyNames",
+        "contains",
+        "unevaluatedProperties",
+        "unevaluatedItems",
+    ):
         if key in schema:
             _tool_shape(schema[key])
 

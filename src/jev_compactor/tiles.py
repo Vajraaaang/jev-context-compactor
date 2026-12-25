@@ -204,6 +204,10 @@ def pack(
         def cost(candidate: Group, old: Group | None = old, base: int = used) -> int:
             if ctx.measure is count_tokens and ctx.plain:
                 return base + candidate.tokens - (old.tokens if old else 0)
+            if ctx.measure is count_tokens and ctx.layout.provider == "jsonl":
+                i = candidate.index
+                delta = count_tokens(ctx.layout.fragment(i, {i: candidate}))
+                return base + delta - count_tokens(ctx.layout.fragment(i, selected))
             return ctx.cost({**selected, candidate.index: candidate}.values())
 
         size = max(sum(b - a for a, b in s) for s in addition)

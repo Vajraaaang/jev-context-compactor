@@ -1,13 +1,14 @@
 """Task-local ranking and deterministic whole-group packing."""
 
 import json
-from collections.abc import Callable, Iterable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import asdict, dataclass, field
 from hashlib import sha256
 from typing import Any, ClassVar
 
 from .jev import JevError, Receipt
-from .protocol import DEFAULT_INSTRUCTIONS, SCHEMA, Block, envelope
+from .projection import Omission, Projection, Provider, Resources, Tools, projection
+from .protocol import DEFAULT_INSTRUCTIONS, SCHEMA, Block, dumps
 from .tokens import MODE, count_tokens
 from .views import _WIDTHS, EvidenceError, Group, Ranges, gaps, pages, snapshot, view
 
@@ -42,6 +43,45 @@ class Decision:
     group_score: float | None
 
 
+def _audit_hash(
+    policy: str,
+    coverage: Coverage,
+    rows: Iterable[Decision],
+    receipts: tuple[Receipt, ...],
+) -> str:
+    data = [
+        policy,
+        [coverage.eligible, coverage.requested, coverage.attempted, coverage.scored],
+        [
+            [
+                d.id,
+                d.group,
+                d.reason,
+                d.source_bytes,
+                d.retained,
+                d.gaps,
+                d.unexamined,
+                d.score,
+                d.group_score,
+            ]
+            for d in rows
+        ],
+        [
+            [
+                r.digest,
+                r.origin,
+                r.scores,
+                r.confidence,
+                r.probabilities,
+                r.input_tokens,
+                r.output_tokens,
+            ]
+            for r in receipts
+        ],
+    ]
+    return sha256(dumps(data).encode()).hexdigest()
+
+
 @dataclass(frozen=True, slots=True)
 class Selection:
     """Send stdin and schema only. All other fields are local audit information."""
@@ -64,6 +104,11 @@ class Selection:
     excerpts: str = "pages"
     protection_sha256: str = ""
     receipts: tuple[Receipt, ...] = ()
+    provider: Provider = "jsonl"
+    manifest: tuple[Omission, ...] = ()
+    recoverable: bool = False
+    binding_sha256: str = ""
+    audit_sha256: str = ""
 
     def _alternatives(self, group: Group, task: str) -> Iterator[Group]:
         for width in _WIDTHS:
@@ -72,7 +117,12 @@ class Selection:
     @property
     def blocks(self) -> tuple[dict[str, Any], ...]:
         """Decode a fresh copy, so caller edits cannot mutate the selected payload."""
-        return tuple(map(json.loads, self.stdin.splitlines()[1:-1]))
+        if self.provider != "jsonl":
+            payload = json.loads(self.stdin)
+            return tuple(payload["input" if self.provider == "responses" else "messages"])
+        return tuple(
+            r for r in map(json.loads, self.stdin.splitlines()[1:-1]) if "omitted" not in r
+        )
 
     @property
     def ids(self) -> tuple[str, ...]:
@@ -90,6 +140,15 @@ class Selection:
             or type(self.schema) is not bytes
             or type(self.audit) is not tuple
             or type(self.receipts) is not tuple
+            or not all(type(r) is Receipt for r in self.receipts)
+            or type(self.manifest) is not tuple
+            or type(self.recoverable) is not bool
+            or any(
+                type(o) is not Omission
+                or type(o.source_bytes) is not int
+                or (o.generation is not None and type(o.generation) is not int)
+                for o in self.manifest
+            )
             or type(self.coverage) is not Coverage
         ):
             return False
@@ -129,7 +188,10 @@ class Selection:
         task: str,
         *,
         instructions: str = DEFAULT_INSTRUCTIONS,
-        tools: Mapping[str, object] | None = None,
+        tools: Tools | None = None,
+        provider: Provider = "jsonl",
+        manifest: bool = False,
+        resources: Resources | None = None,
         measure: Measure = count_tokens,
         required_ranges: Iterable[tuple[str, int, int]] = (),
     ) -> None:
@@ -138,8 +200,18 @@ class Selection:
             raise ValueError("invalid payload or audit type")
         if self.excerpts not in self._layouts:
             raise ValueError("unknown excerpt policy")
-        head, tail = envelope(instructions, tools, task)
-        full = snapshot(history)
+        ctx = _prepare(
+            history,
+            task,
+            self.budget,
+            measure,
+            instructions,
+            tools,
+            provider=provider,
+            manifest=manifest,
+            resources=resources,
+        )
+        full = ctx.groups
         if tuple(d.id for d in self.audit) != tuple(v.block.id for g in full for v in g.views):
             raise ValueError("history or audit order changed")
         decisions = {d.id: d for d in self.audit}
@@ -178,20 +250,26 @@ class Selection:
                         break
                 else:
                     raise ValueError("invalid excerpt or partial tool exchange")
-        source_hash, source_count = _source(head, tail, full, measure)
-        schema_cost = _count(measure, SCHEMA.decode())
+        if self.excerpts == "tiles" and self.audit_sha256 != _audit_hash(
+            self.policy, self.coverage, self.audit, self.receipts
+        ):
+            raise ValueError("changed audit or receipts")
         if (
             (self.before <= self.budget and len(selected) != len(full))
             or _protection(full) != self.protection_sha256
+            or self.provider != provider
+            or self.recoverable != manifest
+            or self.binding_sha256 != ctx.binding
+            or self.manifest != ctx.layout.omissions(selected)
             or self.schema != SCHEMA
-            or self.stdin != _wire(head, tail, selected).encode()
+            or self.stdin != ctx.render(selected).encode()
             or self.stdin_bytes != len(self.stdin)
             or self.schema_bytes != len(SCHEMA)
             or sha256(self.stdin).hexdigest() != self.stdin_sha256
             or sha256(SCHEMA).hexdigest() != self.schema_sha256
-            or source_hash != self.source_sha256
-            or self.before != source_count + schema_cost
-            or self.after != _count(measure, self.stdin.decode()) + schema_cost
+            or ctx.source_hash != self.source_sha256
+            or self.before != ctx.before
+            or self.after != _count(measure, self.stdin.decode()) + ctx.schema_cost
             or self.counting_mode != (MODE if measure is count_tokens else "custom")
             or self.after > self.budget
         ):
@@ -285,21 +363,25 @@ class _Context:
     budget: int
     source_hash: str
     protected: list[Group]
+    layout: Projection
+    binding: str
 
     @property
     def plain(self) -> bool:
-        return True
+        return self.layout.plain
+
+    def render(self, chosen: Iterable[Group]) -> str:
+        if self.plain:
+            return _wire(self.head, self.tail, chosen)
+        return self.layout.render(chosen)
 
     def cost(self, chosen: Iterable[Group]) -> int:
-        return _count(self.measure, _wire(self.head, self.tail, chosen)) + self.schema_cost
+        return _count(self.measure, self.render(chosen)) + self.schema_cost
 
     def adding(self, current: int, g: Group) -> int:
-        if self.measure is count_tokens:
+        if self.plain and self.measure is count_tokens:
             return current + g.tokens
-        return (
-            _count(self.measure, _wire(self.head, self.tail, [*self.protected, g]))
-            + self.schema_cost
-        )
+        return self.cost([*self.protected, g])
 
 
 def _prepare(
@@ -308,26 +390,56 @@ def _prepare(
     input_budget: int,
     measure: Measure,
     instructions: str,
-    tools: Mapping[str, object] | None,
+    tools: Tools | None,
+    *,
+    provider: Provider = "jsonl",
+    manifest: bool = False,
+    resources: Resources | None = None,
 ) -> _Context:
     if type(input_budget) is not int or input_budget < 0:
         raise ValueError("input_budget must be a nonnegative integer")
-    head, tail = envelope(instructions, tools, task)
     groups = snapshot(history)
+    layout = projection(groups, task, instructions, tools, provider, manifest, resources)
+    head, tail = layout.head, layout.tail
     schema_cost = _count(measure, SCHEMA.decode())
     chosen = [g for g in groups if g.protection]
-    source_hash, source_count = _source(head, tail, groups, measure)
-    before = source_count + schema_cost
-    minimum = (
-        _count(measure, _wire(head, tail, chosen)) + schema_cost
-        if measure is not count_tokens
-        else before - sum(g.tokens for g in groups if not g.protection)
-    )
-    if minimum > input_budget:
+    if layout.plain:
+        source_hash, source_count = _source(head, tail, groups, measure)
+        before = source_count + schema_cost
+        minimum = (
+            _count(measure, _wire(head, tail, chosen)) + schema_cost
+            if measure is not count_tokens
+            else before - sum(g.tokens for g in groups if not g.protection)
+        )
+    else:
+        payload = layout.render(groups)
+        source_hash = sha256(payload.encode()).hexdigest()
+        before = _count(measure, payload) + schema_cost
+        minimum = _count(measure, layout.render(chosen)) + schema_cost
+    binding = ""
+    if not layout.plain or resources:
+        controls = dumps(
+            [provider, manifest, [row.row() for batch in layout.records for row in batch]]
+        )
+        binding = sha256(
+            controls.encode() + head.encode() + b"".join(g.parent_digest for g in groups)
+        ).hexdigest()
+    if minimum > input_budget and before > input_budget:
         raise BudgetError(minimum, input_budget)
 
     return _Context(
-        head, tail, groups, measure, schema_cost, minimum, before, input_budget, source_hash, chosen
+        head,
+        tail,
+        groups,
+        measure,
+        schema_cost,
+        minimum,
+        before,
+        input_budget,
+        source_hash,
+        chosen,
+        layout,
+        binding,
     )
 
 
@@ -408,7 +520,7 @@ def _finish(
                 )
             )
 
-    stdin = _wire(head, tail, chosen).encode()
+    stdin = ctx.render(chosen).encode()
     after = _count(measure, stdin.decode()) + _count(measure, SCHEMA.decode())
     if after != used or after > input_budget:
         raise ValueError("final input count changed")
@@ -430,4 +542,9 @@ def _finish(
         excerpts,
         _protection(groups),
         receipts,
+        ctx.layout.provider,
+        ctx.layout.omissions(chosen),
+        ctx.layout.manifest,
+        ctx.binding,
+        _audit_hash(policy, coverage, audit, receipts) if excerpts == "tiles" else "",
     )
