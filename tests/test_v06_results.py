@@ -210,3 +210,39 @@ def test_structured_veto_uses_only_declared_single_assignment_semantics():
             ([*clauses, "a later statement may supersede prior ones"], "unknown"),
         ):
             assert consistency("\n".join(values), ids[-1]) == label
+
+
+def test_stable_layout_preserves_all_former_failures_and_actual_reader_charges():
+    from research.v06.evaluation import verify as replay
+
+    report = replay(DATA, "stable")
+    assert report["arms"]["intact"]["accepted"] == 231
+    assert report["arms"]["intact"]["missing"] == 21
+    assert report["availability"]["no_yes"]["new"] == 12
+    assert report["availability"]["yes_no"]["old"] == 6
+    assert not report["numerical_gate"]
+    usage = json.loads((DATA / "v06-stable.json").read_bytes())["physical"]
+    assert len(usage) == 1 and usage[0]["settled_nano"] == 8071308
+
+
+def test_prospective_ruler_control_reproduces_all_130_and_higher_104_only():
+    from research.v06.ruler import analyze
+    from research.v06.tables import read
+
+    data, report = read("ruler")
+    assert report == analyze(data)
+    assert data["profile"]["checks"]["unique"] == 31
+    assert sum(data["reuse"].values()) == 130
+    x = report["arms"]["intact"]
+    assert (x["assigned"], x["accepted"], x["missing"]) == (130, 79, 5)
+    assert x["retained"]["total"] == 250
+    assert report["arms"]["v05"]["accepted"] == 78
+    assert report["arms"]["v05"]["quality"] > x["quality"]
+    assert report["unstarted"]["arms"]["intact"]["accepted"] == 61
+    assert report["unstarted"]["arms"]["v05"]["accepted"] == 62
+    assert report["pairs"]["bm25"]["cluster"]["ci"][0] > 0
+    assert report["unstarted"]["pairs"]["bm25"]["cluster"]["ci"][0] < 0
+    assert not report["numerical_gate"]
+    data["assignments"][0]["intact"]["score_nano"] += 1
+    with pytest.raises(ValueError):
+        analyze(data, n=10)

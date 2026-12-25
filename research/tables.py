@@ -831,6 +831,10 @@ def generated():
     files[path] = replace(path, "ruler-calibration", ruler_card("ruler-cal"))
     main = ruler_card("ruler-main") + "\n\n" + scaling_costs(get("ruler-main"))
     files[path] = replace(path, "ruler-main", main, text=files[path])
+    from .v06.tables import ruler as intact_ruler
+
+    path = ROOT / "research/V06-RULER.md"
+    files[path] = replace(path, "intact-ruler", intact_ruler())
     return files
 
 

@@ -50,6 +50,21 @@ The [independent range audit](v06/geometry.py) reads only sealed inputs and nume
 
 At 2K, stable 4K scoring delivered 18 questions that v0.5 had refused but lost eight previously available questions. It kept 464 feasible and left 13 unavailable in both versions. The 18 newly available cases cost $0.678027273 in standalone scores. The eight lost cases still consumed $0.198271815. All 22,469 scoring requests for the stable 2K view could be reused after 4K scoring. Reuse improved but the top unit no longer fit in 125 cases, including the eight failures. A stable layout alone does not guarantee a good smaller packet.
 
+### Smaller delivery window with the same scoring layout
+
+**Reject this default at 2K.** Intact answered 231 of 503 correctly. v0.5 answered 248 and v0.4 answered 260. Of the 18 newly available items Intact got 12 right. Among the eight newly unavailable items the original had six correct. On the 464 shared feasible items, Intact fell from 242 to 219. The net loss is 17 answers. The candidate won 51 and lost 68 in direct comparison with v0.5. The adjusted domain interval was −15.12 to +5.10 percentage points. Keep all missing decisions in the denominator.
+
+| Method | Correct | Unavailable | Errors at high confidence / high-confidence answers | Cold USD / correct | Warm score cache USD / correct |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Intact | 231 | 21 | 53 / 134 | 0.011535 | 0.00009945 |
+| v0.5 | 248 | 31 | 41 / 146 | 0.010459 | 0.00010545 |
+| v0.4 | 260 | 16 | 53 / 153 | 0.010662 | 0.00009451 |
+| BM25 | 214 | 1 | 43 / 94 | 0.000110 | 0.00010969 |
+
+The warm sensitivity prices only the downstream reads, assuming every required score has a usable receipt. For Intact the sealed 4K cache covered the 2K requests. v0.5 would need its own 2K cache to realize the figure shown. Cold Intact cost 105.16× BM25 per correct and required a reader price of at least $23.446589 per million for parity at fixed behavior. It also took more active time per correct, so there was no nonnegative host-hour crossing against BM25. The active-time crossing versus v0.5 was $0.533997 per hour, at lower accuracy.
+
+Actual incremental work comprised 162 requests, 384,348 billed inputs and 7,452 free outputs for $0.008071308. Another 320 reader decisions matched earlier exact packets. The [assignments](../evidence/v06-stable.json) and [paired numerical audit](../evidence/v06-stable-analysis.json) include all controls and all individual adverse bounds. The following [controlled interventions](V06-CONTROLS.md) evaluate a different question about adding a sufficiency check.
+
 ### First regression, LongBench ordinal 466
 
 All ranges use zero-based read IDs and half-open UTF-8 byte intervals. The [prior audit](V05-LOSSES.md) separated the key event in read 2, its condition in read 12 and an independent explanation in read 51. The selector did not receive these coordinates.
