@@ -99,6 +99,48 @@ def partition(groups: list[Group], task: str, cap: int, bound: int) -> tuple[Gro
     return tuple(result)
 
 
+def _bridge(middle: Group, left: int, right: int) -> tuple[Group, Group] | None:
+    """Try one UTF-8 seam for a single tool result. Never split a parallel exchange."""
+    if len(middle.views) != 2 or middle.views[0].block.role != "call":
+        return None
+    call, result = middle.views
+    raw = result.block.text.encode()
+    if len(raw) < 2048 or min(left, right) <= 0 or middle.escaped_bytes >= left + right:
+        return None
+    # Aim for equal utilization. Escaping can be uneven. Actual serialized sizes
+    # decide admission, never an estimate. Keep at least 1 KiB on each side.
+    cut = _left(raw, len(raw) * left // (left + right))
+    if min(cut, len(raw) - cut) < 1024:
+        return None
+    first = Group(middle.index, (call, view(result.block, ranges=((0, cut),), raw=raw)))
+    last = Group(
+        middle.index,
+        (view(call.block, ranges=()), view(result.block, ranges=((cut, len(raw)),), raw=raw)),
+    )
+    if first.escaped_bytes <= left and last.escaped_bytes <= right:
+        return first, last
+    return None
+
+
+def _dense(window: list[list[Group]], room: list[int], width: int) -> Iterator[list[Group]]:
+    """Combine consecutive physical singletons only inside one absolute window."""
+    i = 0
+    while i < len(window):
+        triple = window[i : i + 3]
+        if len(triple) == 3 and all(
+            len(slot) == 1 and _whole(slot[0], width, room[1]) for slot in triple
+        ):
+            a, b, c = (s[0] for s in triple)
+            pair = _bridge(b, room[2] - a.escaped_bytes, room[2] - c.escaped_bytes)
+            if pair is not None:
+                yield [a, pair[0]]
+                yield [pair[1], c]
+                i += 3
+                continue
+        yield window[i]
+        i += 1
+
+
 def tiled_batches(
     groups: list[Group],
     options: tuple[Group, ...],
@@ -107,33 +149,41 @@ def tiled_batches(
     size: int,
     limit: int,
     cap: int,
-) -> tuple[JevRequest, ...]:
-    """Never fill across an absolute source tile or split a later tile on pin change."""
-
-    # Identify *physical* sub-batches before deleting protected slots. Consulting
-    # lengths locally never puts a protected byte in a question or a request.
+    view_limit: int,
+) -> tuple[tuple[Group, ...], tuple[JevRequest, ...]]:
+    """Set physical boundaries before removing protected slots, then bind every view."""
     room = [0] + [
         MAX_BYTES - len(build(task, [("", b"")] * n, b"").body) for n in range(1, size + 1)
     ]
-    slots = []
     width = _width(cap)
-    used = count = 0
-    for g in groups:
-        if g.index % size == 0 or not _whole(g, width, room[1]):
-            count = used = 0
-        if count and used + g.escaped_bytes > room[count + 1]:
-            count = used = 0
-        slots.append(g.index - count)
-        if _whole(g, width, room[1]):
+    pieces = {i: list(rows) for i, rows in groupby(options, key=lambda g: g.index)}
+    out: list[JevRequest] = []
+    ordered: list[Group] = []
+    for start in range(0, len(groups), size):
+        window: list[list[Group]] = []
+        used = count = 0
+        for g in groups[start : start + size]:
+            if not _whole(g, width, room[1]):
+                # Empty for protected, oversized groups. The slot remains a barrier.
+                window.append(pieces.get(g.index, []))
+                count = used = 0
+                continue
+            if not count or used + g.escaped_bytes > room[count + 1]:
+                window.append([])
+                count = used = 0
+            window[-1].append(g)
             count += 1
             used += g.escaped_bytes
-        else:
-            count = used = 0
-    out: list[JevRequest] = []
-    for _, rows in groupby(options, key=lambda g: slots[g.index]):
-        items = [(p.lines, groups[p.index].parent_digest) for p in rows]
-        out.extend(batches(task, items, scope, size, limit - len(out)))
-    return tuple(out)
+        for slot in _dense(window, room, width):
+            live = [p for p in slot if not groups[p.index].protection]
+            if not live:
+                continue
+            ordered.extend(live)
+            if len(ordered) > view_limit:
+                raise JevLimitError("too many Jev questions for one decision")
+            items = [(p.lines, groups[p.index].parent_digest) for p in live]
+            out.extend(batches(task, items, scope, size, limit - len(out)))
+    return tuple(ordered), tuple(out)
 
 
 def _edges(ranges: Ranges, limit: int, raw: bytes) -> Ranges:
