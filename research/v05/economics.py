@@ -15,6 +15,8 @@ TITLES = {
     "lb4096": "LongBench v2 · 4,096",
     "lb2048": "LongBench v2 · 2,048",
     "lookup": "LongBench v2 · one fetch",
+    "qwen-16k": "Qwen · 16K window",
+    "qwen-32k": "Qwen · 32K extension",
     "ruler-main": "RULER · main",
     "ruler-extra": "RULER · 256K extension",
 }
@@ -40,12 +42,51 @@ def point(label, arms, order):
     return dict(label=label, rows=rows)
 
 
+def qwen_views(arms):
+    scenarios = (
+        (
+            "Native inputs",
+            None,
+            "Use measured Qwen input tokens. All methods get one output token.",
+        ),
+        ("Reader only", "reader", "Use reader decision time on a loaded model."),
+        (
+            "Include selection",
+            "ready",
+            "Also count the recorded selector span and packet preparation.",
+        ),
+        (
+            "Include startup",
+            "metered",
+            "Include selection and allocate an equal share of setup, failed loads, checks and shutdown.",
+        ),
+        (
+            "Continuous allocation",
+            "block",
+            "Include all measured overhead and the unoccupied gaps between local sessions.",
+        ),
+    )
+    groups = []
+    for title, mode, note in scenarios:
+        item = point(title, arms, ("v05", "full", "bm25"))
+        item.update(note=note, scenario=mode)
+        for r in item["rows"]:
+            if mode:
+                r["seconds"] = arms[r["key"]]["scenarios"][mode] / 1e9
+            ensure(r["measured"] == r["fixed"])
+        groups.append(item)
+    return groups
+
+
 def payload(folder=DATA):
     tables = []
     for tag, title in TITLES.items():
         if not (folder / f"v05-{tag}-analysis.json").is_file():
             continue
         d = get(tag, folder)
+        if tag.startswith("qwen-"):
+            tables.append(dict(key=tag, title=title, price=0, groups=qwen_views(d["arms"])))
+            continue
         groups = [point("All items", d["arms"], ARMS)]
         local = tag.startswith("ruler")
         labels = (

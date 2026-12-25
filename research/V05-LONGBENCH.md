@@ -4,6 +4,8 @@
 
 [Interactive price calculator](v05/economics.html) · [Evaluation design](V05-PUBLIC.md) · [Primary assignments](../evidence/v05-lb4096.json) · [Paired reductions](../evidence/v05-lb4096-analysis.json) · [Official parser](https://github.com/THUDM/LongBench/blob/2e00731f8d0bff23dc4325161044d0ed8af94c1e/pred.py)
 
+[Review of all 47 BM25-only wins](V05-LOSSES.md)
+
 **The smaller budget and one fetch did not close the gap.** At 2,048 tokens v0.5 lost 12 answers to v0.4 overall. On the 89 code and dialogue questions, a bounded lookup recovered two net correct answers for v0.5. It still finished 13 answers behind its original 4,096-token packet.
 
 <picture>

@@ -42,6 +42,12 @@ The [SWE-bench-Live protocol](https://github.com/microsoft/SWE-bench-Live/blob/8
 6. Blinded calibration settled 2,686 attempts for $0.346982685. A 1.5× allowance on attempts projected from the observed mean gives 167,025 including calibration, clipped to 150,000. For the remaining LongBench work 92,785 new scoring bodies hold 370,837,122 local tokens. The observed Score ratio projects $8.6324 before readers. Including the planned reading and recovery allowance gives approximately $9.08. This prompted a $10.35 Wave 2 ceiling with 100,000 attempts. RULER has $2.85 and 30,000 attempts. Final eligible work has $0.953017315 and 17,314 attempts plus unused earlier capacity. No traffic is authorized to hit a spending target without a fresh measurement.
 
 
+## Changes in scope after the primary panel
+
+The owner subsequently confirmed one posted $5 prepaid credit and a cumulative ceiling of $19.50 for this same campaign. **Ordinary work remains capped at $14.50.** Only additional matched savings and accuracy comparisons may use the increment. No existing charge or reservation was reset and no second canary was allowed. The 150,000 lifetime limit and December 31, 2026 23:00 UTC deadline apply cumulatively. The [Wave 2 usage record](../evidence/v05-wave2-usage.json) includes the amendment once, after 97,865 settlements. The reported account balance at the owner check exceeded the conservative usage-derived figure. That difference did not increase the budget.
+
+The [diagnostic review](V05-LOSSES.md) uses the original public question ordinals and paired outcomes, including five planning refusals among the 47 BM25-only wins. The [matched local reader study](V05-QWEN.md) uses previously selected evidence and the uncompressed original where all arms fit. Both follow the primary result. Neither replaces a panel, changes a grade or represents an independent replication.
+
 ## Calibration observations
 
 The [sanitized calibration summary](../evidence/v05-calibration.json) was checked against both synchronized ledger files and the independent checkpoint. Input tokens below come from validated usage. Inflation divides total billed inputs by local token counts of the entire request bodies. Latency measures individual attempts including admission. Concurrent attempts overlap.

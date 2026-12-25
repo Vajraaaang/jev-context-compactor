@@ -1,0 +1,1300 @@
+{
+  "cohorts": [
+    {
+      "assigned": 24,
+      "cells": [
+        {
+          "family": "niah_single_1",
+          "length": 32,
+          "lengths": {
+            "p50": 32751,
+            "p95": 32751,
+            "peak": 32751,
+            "total": 32751
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 50920,
+          "sha256": "38058aaa16d7e5456a0a00dae94321983ee188c322fd9c0d97c8973ef78a432d"
+        },
+        {
+          "family": "niah_single_2",
+          "length": 32,
+          "lengths": {
+            "p50": 32768,
+            "p95": 32768,
+            "peak": 32768,
+            "total": 32768
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 50921,
+          "sha256": "58eca588e9ae2b264675b3e70cb0054e2c07f43789d09f57c64ea5ea2778e49b"
+        },
+        {
+          "family": "niah_multikey_1",
+          "length": 32,
+          "lengths": {
+            "p50": 32181,
+            "p95": 32181,
+            "peak": 32181,
+            "total": 32181
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 50923,
+          "sha256": "84242dcc50054abc175ef956122ca913e84b95b2ada539867592d167fbeb03e0"
+        },
+        {
+          "family": "niah_multikey_2",
+          "length": 32,
+          "lengths": {
+            "p50": 32673,
+            "p95": 32673,
+            "peak": 32673,
+            "total": 32673
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 50924,
+          "sha256": "44b76fbdf9fe21a90fffa00c85e09bf121c3a79209a3603832ac421480a52710"
+        },
+        {
+          "family": "niah_multikey_3",
+          "length": 32,
+          "lengths": {
+            "p50": 31270,
+            "p95": 31270,
+            "peak": 31270,
+            "total": 31270
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 50925,
+          "sha256": "b6d82ac767a204d9d4359937cdc9f72f9ea7333137ffcb8866b67a8530625904"
+        },
+        {
+          "family": "niah_multivalue",
+          "length": 32,
+          "lengths": {
+            "p50": 32765,
+            "p95": 32765,
+            "peak": 32765,
+            "total": 32765
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 50926,
+          "sha256": "96b7a752058051e0f34656c16998a701a2782bb2236599125bf8e9106d8e240e"
+        },
+        {
+          "family": "niah_multiquery",
+          "length": 32,
+          "lengths": {
+            "p50": 32186,
+            "p95": 32186,
+            "peak": 32186,
+            "total": 32186
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 50927,
+          "sha256": "37b5ca38d488234b7d3e18e3da996066958f51fe814c34da5155089da8ff4d71"
+        },
+        {
+          "family": "vt",
+          "length": 32,
+          "lengths": {
+            "p50": 32755,
+            "p95": 32755,
+            "peak": 32755,
+            "total": 32755
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 50928,
+          "sha256": "298a05d9299433c1e2a0a76cd06600b7a48f5bfbb6d1c020be1087829980a3f3"
+        },
+        {
+          "family": "cwe",
+          "length": 32,
+          "lengths": {
+            "p50": 32667,
+            "p95": 32667,
+            "peak": 32667,
+            "total": 32667
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 50929,
+          "sha256": "bd224b2edf0f873b62792869e05291054e1bf1acbaca553a08d1399e96b04c0b"
+        },
+        {
+          "family": "fwe",
+          "length": 32,
+          "lengths": {
+            "p50": 30757,
+            "p95": 30757,
+            "peak": 30757,
+            "total": 30757
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 50930,
+          "sha256": "eb76a4e8bd77b22f69eb861e40cfcd71e5bedb5eb5b1387c4124cf322b0a4df3"
+        },
+        {
+          "family": "qa_1",
+          "length": 32,
+          "lengths": {
+            "p50": 31267,
+            "p95": 31267,
+            "peak": 31267,
+            "total": 31267
+          },
+          "n": 1,
+          "qa_offset": 1,
+          "seed": 50931,
+          "sha256": "cb5504a05266964f699038d5aee6a74099f9018bc21810aacf1575f9f0b758f8"
+        },
+        {
+          "family": "qa_2",
+          "length": 32,
+          "lengths": {
+            "p50": 32142,
+            "p95": 32142,
+            "peak": 32142,
+            "total": 32142
+          },
+          "n": 1,
+          "qa_offset": 1,
+          "seed": 50932,
+          "sha256": "c509a6dab2458743abe4e0d602d217a4e3af5806af48c590e9fb68779f8895bf"
+        },
+        {
+          "family": "niah_single_1",
+          "length": 64,
+          "lengths": {
+            "p50": 65532,
+            "p95": 65532,
+            "peak": 65532,
+            "total": 65532
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 51240,
+          "sha256": "9e0e7bf0d82380b860b4a661eeb326f182acd2112ba9cd8d82942dc237b95d1a"
+        },
+        {
+          "family": "niah_single_3",
+          "length": 64,
+          "lengths": {
+            "p50": 64954,
+            "p95": 64954,
+            "peak": 64954,
+            "total": 64954
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 51242,
+          "sha256": "6c0ad0d2c0884163202af6e520053734970e5a4bb3583f1615fdc9656333d2d1"
+        },
+        {
+          "family": "niah_multikey_1",
+          "length": 64,
+          "lengths": {
+            "p50": 64949,
+            "p95": 64949,
+            "peak": 64949,
+            "total": 64949
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 51243,
+          "sha256": "3b3a81836a85d84d1fbf08f26c940b7da5b06f80a351093efde623d7402464f3"
+        },
+        {
+          "family": "niah_multikey_2",
+          "length": 64,
+          "lengths": {
+            "p50": 65533,
+            "p95": 65533,
+            "peak": 65533,
+            "total": 65533
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 51244,
+          "sha256": "4d76e7eb0b305f6148c5325e3cdfa98bf781cf101f5426b3718090b5f64584ea"
+        },
+        {
+          "family": "niah_multikey_3",
+          "length": 64,
+          "lengths": {
+            "p50": 64078,
+            "p95": 64078,
+            "peak": 64078,
+            "total": 64078
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 51245,
+          "sha256": "0de7f864c7543fdd4541e047ee5cfcb75217d6381070ac5fba42182da4312919"
+        },
+        {
+          "family": "niah_multivalue",
+          "length": 64,
+          "lengths": {
+            "p50": 64959,
+            "p95": 64959,
+            "peak": 64959,
+            "total": 64959
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 51246,
+          "sha256": "4503221f8263bc75b0286745701c5f55ba0b03591a35780311b6b993b994a97e"
+        },
+        {
+          "family": "niah_multiquery",
+          "length": 64,
+          "lengths": {
+            "p50": 65528,
+            "p95": 65528,
+            "peak": 65528,
+            "total": 65528
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 51247,
+          "sha256": "5ee7dc28cf4af3e28386d860e5fc987cb35b992468c0e93f0d9dbfdc85e5a36d"
+        },
+        {
+          "family": "vt",
+          "length": 64,
+          "lengths": {
+            "p50": 65516,
+            "p95": 65516,
+            "peak": 65516,
+            "total": 65516
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 51248,
+          "sha256": "6cb147f2a6091c18018c7429c80c529ab0f34aad2643004ac19aa39ad53e1851"
+        },
+        {
+          "family": "cwe",
+          "length": 64,
+          "lengths": {
+            "p50": 65435,
+            "p95": 65435,
+            "peak": 65435,
+            "total": 65435
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 51249,
+          "sha256": "a26e85042d86859894bfa3a40d398dcc037887b93b758dfadd9966aa261fa502"
+        },
+        {
+          "family": "fwe",
+          "length": 64,
+          "lengths": {
+            "p50": 65466,
+            "p95": 65466,
+            "peak": 65466,
+            "total": 65466
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 51250,
+          "sha256": "f36a72316a246e2c55065c3796ecc83a6c606be4557153c54a6f057f8f063e99"
+        },
+        {
+          "family": "qa_1",
+          "length": 64,
+          "lengths": {
+            "p50": 63242,
+            "p95": 63242,
+            "peak": 63242,
+            "total": 63242
+          },
+          "n": 1,
+          "qa_offset": 2,
+          "seed": 51251,
+          "sha256": "ff5d96d47ea275c88304e18923cf69d5057bd7321a7fd358d2be5375ce3e15d0"
+        },
+        {
+          "family": "qa_2",
+          "length": 64,
+          "lengths": {
+            "p50": 64591,
+            "p95": 64591,
+            "peak": 64591,
+            "total": 64591
+          },
+          "n": 1,
+          "qa_offset": 2,
+          "seed": 51252,
+          "sha256": "b49c510feaa7120ada40929b84f2818f63eeee1f42a85a8e49d6d52897dde300"
+        }
+      ],
+      "n": 1,
+      "series": "cal"
+    },
+    {
+      "assigned": 260,
+      "cells": [
+        {
+          "family": "niah_single_1",
+          "length": 16,
+          "lengths": {
+            "p50": 16380.0,
+            "p95": 16380,
+            "peak": 16380,
+            "total": 65517
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 60160,
+          "sha256": "ed62573fe07f1e6910ecd85299c3bd7060af04f4951dd26bce2417ad0b0e3e36"
+        },
+        {
+          "family": "niah_single_2",
+          "length": 16,
+          "lengths": {
+            "p50": 16382.5,
+            "p95": 16384,
+            "peak": 16384,
+            "total": 64931
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 60161,
+          "sha256": "a097e16b4178b8bda97310cdefd18e636d011f8f5a80336ee7227db9625a8c78"
+        },
+        {
+          "family": "niah_single_3",
+          "length": 16,
+          "lengths": {
+            "p50": 16380.5,
+            "p95": 16382,
+            "peak": 16382,
+            "total": 65521
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 60162,
+          "sha256": "363ab26f522f97c20488111cdda0036897cd77cd402909c13e172959ce8aed97"
+        },
+        {
+          "family": "niah_multikey_1",
+          "length": 16,
+          "lengths": {
+            "p50": 16081.5,
+            "p95": 16384,
+            "peak": 16384,
+            "total": 64321
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 60163,
+          "sha256": "9d0d4b483d50e4b2b1bdf1d3ff3bbafbdaffe04b966dd5deddc19e8bc71254c6"
+        },
+        {
+          "family": "niah_multikey_2",
+          "length": 16,
+          "lengths": {
+            "p50": 15980.5,
+            "p95": 16382,
+            "peak": 16382,
+            "total": 64243
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 60164,
+          "sha256": "5e017ab4f1b77e24ddb41d837f7eb79aa9e6a270f5b85a15581f360f7f241564"
+        },
+        {
+          "family": "niah_multikey_3",
+          "length": 16,
+          "lengths": {
+            "p50": 16318.0,
+            "p95": 16359,
+            "peak": 16359,
+            "total": 65268
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 60165,
+          "sha256": "31fa365a89e366f03fdd72318009bc71d87ee429ef0c8a96697584ee54b415e6"
+        },
+        {
+          "family": "niah_multivalue",
+          "length": 16,
+          "lengths": {
+            "p50": 16380.0,
+            "p95": 16380,
+            "peak": 16380,
+            "total": 64912
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 60166,
+          "sha256": "5bbff9fbcc647da19cacabd60c7ccdc5686a5d30383668f0489d538061d21c63"
+        },
+        {
+          "family": "niah_multiquery",
+          "length": 16,
+          "lengths": {
+            "p50": 15784.0,
+            "p95": 15787,
+            "peak": 15787,
+            "total": 63133
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 60167,
+          "sha256": "30905b01c620649d6f2b75e83d6ec8027b33426bb226b984393dba948caf1551"
+        },
+        {
+          "family": "vt",
+          "length": 16,
+          "lengths": {
+            "p50": 16367.0,
+            "p95": 16369,
+            "peak": 16369,
+            "total": 65468
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 60168,
+          "sha256": "09bf2ae338268469db873c8344fbe8e002ddf6df51cf92e2bda58eeeb2ebc51d"
+        },
+        {
+          "family": "cwe",
+          "length": 16,
+          "lengths": {
+            "p50": 16239.0,
+            "p95": 16354,
+            "peak": 16354,
+            "total": 64982
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 60169,
+          "sha256": "fb0c0e2ce59dc97dcd40a7c0320e23f648f94beb9ae9508f412dbb6b2b925840"
+        },
+        {
+          "family": "fwe",
+          "length": 16,
+          "lengths": {
+            "p50": 15951.0,
+            "p95": 16022,
+            "peak": 16022,
+            "total": 63796
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 60170,
+          "sha256": "ad6c7d18baa39bd0f4bb42d02df7aea8f3d3ee82413c4160ff209a9c79c9de11"
+        },
+        {
+          "family": "qa_1",
+          "length": 16,
+          "lengths": {
+            "p50": 15495.0,
+            "p95": 16246,
+            "peak": 16246,
+            "total": 61869
+          },
+          "n": 4,
+          "qa_offset": 10,
+          "seed": 60171,
+          "sha256": "6f5c74844b8aa3f477de66df8be500a3b5dbb05bb01c56a7aa530931b0d190b6"
+        },
+        {
+          "family": "qa_2",
+          "length": 16,
+          "lengths": {
+            "p50": 15918.0,
+            "p95": 16052,
+            "peak": 16052,
+            "total": 63175
+          },
+          "n": 4,
+          "qa_offset": 10,
+          "seed": 60172,
+          "sha256": "4d62e7bbf466dac67cc73eae1ea3ec3069a87939e048e729f9277be8baddf077"
+        },
+        {
+          "family": "niah_single_1",
+          "length": 32,
+          "lengths": {
+            "p50": 32746.5,
+            "p95": 32748,
+            "peak": 32748,
+            "total": 130986
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 60320,
+          "sha256": "9ff25ad172f14c9dc38ffeaa44779bb99354d855730ead326e8073a2b75a3d96"
+        },
+        {
+          "family": "niah_single_2",
+          "length": 32,
+          "lengths": {
+            "p50": 32185.5,
+            "p95": 32768,
+            "peak": 32768,
+            "total": 129320
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 60321,
+          "sha256": "fb8725b88ee8e519f88aca20396509d91a3d342aa4b447358e0036b2a23eb716"
+        },
+        {
+          "family": "niah_single_3",
+          "length": 32,
+          "lengths": {
+            "p50": 32185.5,
+            "p95": 32189,
+            "peak": 32189,
+            "total": 128744
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 60322,
+          "sha256": "14191c57ddfc1efb1d68870a0b8e6f7e6e88221c6b38903da9094f213c738cf6"
+        },
+        {
+          "family": "niah_multikey_1",
+          "length": 32,
+          "lengths": {
+            "p50": 32474.5,
+            "p95": 32768,
+            "peak": 32768,
+            "total": 129897
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 60323,
+          "sha256": "0fd6bcfc979fb7518d84c22d06cfd9cc10113cd8527e1108a1aa09b9378b86ed"
+        },
+        {
+          "family": "niah_multikey_2",
+          "length": 32,
+          "lengths": {
+            "p50": 32334.5,
+            "p95": 32361,
+            "peak": 32361,
+            "total": 129334
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 60324,
+          "sha256": "df1897d5426fe1aac0da888f2e950a2f36a5d631afd1c9e839ec065271433cac"
+        },
+        {
+          "family": "niah_multikey_3",
+          "length": 32,
+          "lengths": {
+            "p50": 32695.5,
+            "p95": 32755,
+            "peak": 32755,
+            "total": 130728
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 60325,
+          "sha256": "e0cdd9f89f69240543a2727ddc6e27c690819b10b7f99c1ba21b633422fb6574"
+        },
+        {
+          "family": "niah_multivalue",
+          "length": 32,
+          "lengths": {
+            "p50": 32762.0,
+            "p95": 32768,
+            "peak": 32768,
+            "total": 131054
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 60326,
+          "sha256": "1b8bab88ee6c228f05d586b161f21648bb5167764b5326bc789690ab558ba4ce"
+        },
+        {
+          "family": "niah_multiquery",
+          "length": 32,
+          "lengths": {
+            "p50": 32756.5,
+            "p95": 32761,
+            "peak": 32761,
+            "total": 130449
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 60327,
+          "sha256": "1c5775880447e3606098caff003ec689d71998904f50a0a5ef4c3bb7fa93185d"
+        },
+        {
+          "family": "vt",
+          "length": 32,
+          "lengths": {
+            "p50": 32760.0,
+            "p95": 32764,
+            "peak": 32764,
+            "total": 131041
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 60328,
+          "sha256": "1db80e52ab73be81d2b918481aa4dcbc8468da0d7f9d69e403a55783503e012b"
+        },
+        {
+          "family": "cwe",
+          "length": 32,
+          "lengths": {
+            "p50": 32687.0,
+            "p95": 32717,
+            "peak": 32717,
+            "total": 130747
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 60329,
+          "sha256": "6047f554d855b915f069d2d164d3343cabae9b135fd85c1b1d01cb12c8c2b5af"
+        },
+        {
+          "family": "fwe",
+          "length": 32,
+          "lengths": {
+            "p50": 28371.5,
+            "p95": 28994,
+            "peak": 28994,
+            "total": 112827
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 60330,
+          "sha256": "736e33757a7d7026bde84baa8f634fd76841e7ed87bbc53ffc47094dd8baceed"
+        },
+        {
+          "family": "qa_1",
+          "length": 32,
+          "lengths": {
+            "p50": 30173.0,
+            "p95": 32544,
+            "peak": 32544,
+            "total": 121521
+          },
+          "n": 4,
+          "qa_offset": 310,
+          "seed": 60331,
+          "sha256": "da7a818c8d2433896094587b16e51356641483b9f0596c498dafa3a8e57b0c63"
+        },
+        {
+          "family": "qa_2",
+          "length": 32,
+          "lengths": {
+            "p50": 30951.5,
+            "p95": 31189,
+            "peak": 31189,
+            "total": 123063
+          },
+          "n": 4,
+          "qa_offset": 310,
+          "seed": 60332,
+          "sha256": "58004b5a654c4f240ce0daf6d7dbfcb857cf0c00c19de6dda0b9ac8d24b4fde9"
+        },
+        {
+          "family": "niah_single_1",
+          "length": 64,
+          "lengths": {
+            "p50": 65530.5,
+            "p95": 65535,
+            "peak": 65535,
+            "total": 262125
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 60640,
+          "sha256": "2a4e84382b66a85eb4a3e1fa04e1597705ef36ebcbaea28e76c94a3893007993"
+        },
+        {
+          "family": "niah_single_2",
+          "length": 64,
+          "lengths": {
+            "p50": 65531.0,
+            "p95": 65534,
+            "peak": 65534,
+            "total": 261555
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 60641,
+          "sha256": "485a0bd68c6ba4c277c984430ae209a04c55771d447a01c88bee9cd9e4c7ff20"
+        },
+        {
+          "family": "niah_single_3",
+          "length": 64,
+          "lengths": {
+            "p50": 65241.0,
+            "p95": 65535,
+            "peak": 65535,
+            "total": 260961
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 60642,
+          "sha256": "a25e48fae71dfd81c309b744ca90288d756a9fbf0cd8f2b6ec24df8ccea17e0d"
+        },
+        {
+          "family": "niah_multikey_1",
+          "length": 64,
+          "lengths": {
+            "p50": 64953.0,
+            "p95": 64957,
+            "peak": 64957,
+            "total": 259812
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 60643,
+          "sha256": "875dd2194982ff269f16b4cc90357871f258306696977e569e12ae7631277615"
+        },
+        {
+          "family": "niah_multikey_2",
+          "length": 64,
+          "lengths": {
+            "p50": 65470.0,
+            "p95": 65520,
+            "peak": 65520,
+            "total": 261439
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 60644,
+          "sha256": "1b2d4cd4c8703ada1d453e3aa856c8545f161ac83448839bc4fbf4049866a2ea"
+        },
+        {
+          "family": "niah_multikey_3",
+          "length": 64,
+          "lengths": {
+            "p50": 64775.0,
+            "p95": 65444,
+            "peak": 65444,
+            "total": 258968
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 60645,
+          "sha256": "6c0c8398c829fa16d6589c46d6b1d7add7071dfb0ee01735623f65fa3fb54d7b"
+        },
+        {
+          "family": "niah_multivalue",
+          "length": 64,
+          "lengths": {
+            "p50": 64955.0,
+            "p95": 65526,
+            "peak": 65526,
+            "total": 260388
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 60646,
+          "sha256": "7bc6d6212732e5fd4060568d940263bcc8766240f4a7f4f6c1c001aa3c0ef4ac"
+        },
+        {
+          "family": "niah_multiquery",
+          "length": 64,
+          "lengths": {
+            "p50": 65250.0,
+            "p95": 65536,
+            "peak": 65536,
+            "total": 260988
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 60647,
+          "sha256": "8b40bd6d2791e74fcc287eaaf0490deba6d3a1bfca8e0dff9c6b7627bbb7cc50"
+        },
+        {
+          "family": "vt",
+          "length": 64,
+          "lengths": {
+            "p50": 65514.5,
+            "p95": 65520,
+            "peak": 65520,
+            "total": 262063
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 60648,
+          "sha256": "e5de5b581120cd8153c52750f2eb68433547dc84d8d4b6aaeef45e1056858baf"
+        },
+        {
+          "family": "cwe",
+          "length": 64,
+          "lengths": {
+            "p50": 65383.0,
+            "p95": 65466,
+            "peak": 65466,
+            "total": 261502
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 60649,
+          "sha256": "ec957a06e98b06199c2fa51caf0af5c1a31ba708da21fa955a82e3334f6e6b5b"
+        },
+        {
+          "family": "fwe",
+          "length": 64,
+          "lengths": {
+            "p50": 63365.0,
+            "p95": 64403,
+            "peak": 64403,
+            "total": 252454
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 60650,
+          "sha256": "4b59241e9259357f278523c1ff1513092c87640ced6800c1f522832d80385239"
+        },
+        {
+          "family": "qa_1",
+          "length": 64,
+          "lengths": {
+            "p50": 65140.0,
+            "p95": 65477,
+            "peak": 65477,
+            "total": 259881
+          },
+          "n": 4,
+          "qa_offset": 610,
+          "seed": 60651,
+          "sha256": "81182a1cf63cee9c03039b0cdd04b213b72c441cffe9735898ffdd667c499dc3"
+        },
+        {
+          "family": "qa_2",
+          "length": 64,
+          "lengths": {
+            "p50": 64727.0,
+            "p95": 65518,
+            "peak": 65518,
+            "total": 258889
+          },
+          "n": 4,
+          "qa_offset": 610,
+          "seed": 60652,
+          "sha256": "3ccc321ffbb1c7d0785dd7d9d2d1db46957ca02fc5616c064baa4f4c3c11fe8d"
+        },
+        {
+          "family": "niah_single_1",
+          "length": 128,
+          "lengths": {
+            "p50": 131050.5,
+            "p95": 131052,
+            "peak": 131052,
+            "total": 524202
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 61280,
+          "sha256": "359f3c8a3d30586663a060dc4533f5eb510a815e359a21f407e78e5455a6dd4a"
+        },
+        {
+          "family": "niah_single_2",
+          "length": 128,
+          "lengths": {
+            "p50": 131066.5,
+            "p95": 131068,
+            "peak": 131068,
+            "total": 524263
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 61281,
+          "sha256": "8ba916dbf6ebab4504ab27eb0d126393f2eabc4679360a8724407aadb26346eb"
+        },
+        {
+          "family": "niah_single_3",
+          "length": 128,
+          "lengths": {
+            "p50": 131070.0,
+            "p95": 131070,
+            "peak": 131070,
+            "total": 523694
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 61282,
+          "sha256": "b1cf41b3af480200abb6f12c54abd88819e2fa94e04a30139dc664bb9d24b7cf"
+        },
+        {
+          "family": "niah_multikey_1",
+          "length": 128,
+          "lengths": {
+            "p50": 130485.0,
+            "p95": 130490,
+            "peak": 130490,
+            "total": 521943
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 61283,
+          "sha256": "c7c8bd46f2601428884f31eb80adc9a79862d52b0dd6f955b43630b03550840b"
+        },
+        {
+          "family": "niah_multikey_2",
+          "length": 128,
+          "lengths": {
+            "p50": 130853.0,
+            "p95": 131057,
+            "peak": 131057,
+            "total": 523367
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 61284,
+          "sha256": "7f728ee2f952834052f426fdf19d69ff5546c17b7771c025d8fbb7a72f93dbc8"
+        },
+        {
+          "family": "niah_multikey_3",
+          "length": 128,
+          "lengths": {
+            "p50": 130982.5,
+            "p95": 131053,
+            "peak": 131053,
+            "total": 523959
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 61285,
+          "sha256": "3736aa83c84caa44d879dd744c7a362356c0bf9e701d69608037a5f57a9a92e1"
+        },
+        {
+          "family": "niah_multivalue",
+          "length": 128,
+          "lengths": {
+            "p50": 130779.5,
+            "p95": 131072,
+            "peak": 131072,
+            "total": 523118
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 61286,
+          "sha256": "b0286c0e5f223aaf364224c7e9ca9507a8e1d5b088eb426a4d28a18233f6e5b9"
+        },
+        {
+          "family": "niah_multiquery",
+          "length": 128,
+          "lengths": {
+            "p50": 130484.0,
+            "p95": 131072,
+            "peak": 131072,
+            "total": 522509
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 61287,
+          "sha256": "b67a03a63d5543c20acf12cc585bb59107b987c6b3c12c163ed7e35c3362ca47"
+        },
+        {
+          "family": "vt",
+          "length": 128,
+          "lengths": {
+            "p50": 131064.0,
+            "p95": 131070,
+            "peak": 131070,
+            "total": 524260
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 61288,
+          "sha256": "7e9340fd75a3981539bbbce985b2aa7ec8ff6f07dc61aeda7eed703a7f2dc750"
+        },
+        {
+          "family": "cwe",
+          "length": 128,
+          "lengths": {
+            "p50": 131053.0,
+            "p95": 131070,
+            "peak": 131070,
+            "total": 524115
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 61289,
+          "sha256": "733a3b2c4c361e9154b15767dff8d96f7ab954a8648b3e07ee6b4851089961de"
+        },
+        {
+          "family": "fwe",
+          "length": 128,
+          "lengths": {
+            "p50": 127253.0,
+            "p95": 130688,
+            "peak": 130688,
+            "total": 509902
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 61290,
+          "sha256": "453b39ca4f44dcc164855a4bda72905920da4fe5c2ddded4a964d789f6334bce"
+        },
+        {
+          "family": "qa_1",
+          "length": 128,
+          "lengths": {
+            "p50": 129270.5,
+            "p95": 129820,
+            "peak": 129820,
+            "total": 515232
+          },
+          "n": 4,
+          "qa_offset": 910,
+          "seed": 61291,
+          "sha256": "2aeb14b68f07bb3919073422bf9d419ba9188d1d6c092f31102425cf927bfbe6"
+        },
+        {
+          "family": "qa_2",
+          "length": 128,
+          "lengths": {
+            "p50": 126819.5,
+            "p95": 129475,
+            "peak": 129475,
+            "total": 507111
+          },
+          "n": 4,
+          "qa_offset": 910,
+          "seed": 61292,
+          "sha256": "8932c5fa52fd1de4ad1629de3c60a49e59e7623bbaffb3f10caa43570a86a3ed"
+        },
+        {
+          "family": "niah_single_1",
+          "length": 256,
+          "lengths": {
+            "p50": 262137.0,
+            "p95": 262140,
+            "peak": 262140,
+            "total": 1048551
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 62560,
+          "sha256": "b8e768bfddb35d83a8a9b8cc3eec690c2176603a0d2f7c89904fb6c8a14f1e15"
+        },
+        {
+          "family": "niah_single_2",
+          "length": 256,
+          "lengths": {
+            "p50": 262142.0,
+            "p95": 262142,
+            "peak": 262142,
+            "total": 1047984
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 62561,
+          "sha256": "47b7e2236f45f71ad965fa73ffbb8743a1bb478071dbc0e362369f314b67a921"
+        },
+        {
+          "family": "niah_single_3",
+          "length": 256,
+          "lengths": {
+            "p50": 262139.0,
+            "p95": 262143,
+            "peak": 262143,
+            "total": 1047975
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 62562,
+          "sha256": "8863926176844fea19e1e85959f0453f44058ca473ec105dbf5d7182fc3e13ee"
+        },
+        {
+          "family": "niah_multikey_1",
+          "length": 256,
+          "lengths": {
+            "p50": 262138.0,
+            "p95": 262140,
+            "peak": 262140,
+            "total": 1048553
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 62563,
+          "sha256": "32e4a8cf16306e2b13fa7de65a778e31cfae918674b7dccc7461d750ebaa1357"
+        },
+        {
+          "family": "niah_multikey_2",
+          "length": 256,
+          "lengths": {
+            "p50": 261953.5,
+            "p95": 261996,
+            "peak": 261996,
+            "total": 1047435
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 62564,
+          "sha256": "7891ee51b10ffe87b3eb43d1c560a21f7e54ff5baaaac1c255a562bbfc67bb8b"
+        },
+        {
+          "family": "niah_multikey_3",
+          "length": 256,
+          "lengths": {
+            "p50": 261214.0,
+            "p95": 262010,
+            "peak": 262010,
+            "total": 1044928
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 62565,
+          "sha256": "313bbbfea4f843e3779a5c6a485925a15a08e20938816d858b112fed4def6ea1"
+        },
+        {
+          "family": "niah_multivalue",
+          "length": 256,
+          "lengths": {
+            "p50": 262134.0,
+            "p95": 262140,
+            "peak": 262140,
+            "total": 1047958
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 62566,
+          "sha256": "d2e782bf6fb139601994c2883c577729000a22b886e1010835733c8213bd7007"
+        },
+        {
+          "family": "niah_multiquery",
+          "length": 256,
+          "lengths": {
+            "p50": 261848.0,
+            "p95": 262144,
+            "peak": 262144,
+            "total": 1047395
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 62567,
+          "sha256": "ee6ffaa4739edf59672b5726cb202d3af0c8585b244a64dc70acee6ffe40efb1"
+        },
+        {
+          "family": "vt",
+          "length": 256,
+          "lengths": {
+            "p50": 262127.5,
+            "p95": 262130,
+            "peak": 262130,
+            "total": 1048510
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 62568,
+          "sha256": "4d441bf291e460ee5ae66b27d6a8e2d591678d0fe2f49f6178a71904c1f5c906"
+        },
+        {
+          "family": "cwe",
+          "length": 256,
+          "lengths": {
+            "p50": 261525.5,
+            "p95": 261792,
+            "peak": 261792,
+            "total": 1045911
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 62569,
+          "sha256": "e0bd301d69dd0be010f32083d98ca8b4676e94aa62cb65d8b2d665ebe47a9055"
+        },
+        {
+          "family": "fwe",
+          "length": 256,
+          "lengths": {
+            "p50": 256961.5,
+            "p95": 261063,
+            "peak": 261063,
+            "total": 1018597
+          },
+          "n": 4,
+          "qa_offset": null,
+          "seed": 62570,
+          "sha256": "aa8ac29d0a01f9683009e7c914d9143f93efe6af7881689dad42b4182348950f"
+        },
+        {
+          "family": "qa_1",
+          "length": 256,
+          "lengths": {
+            "p50": 261896.5,
+            "p95": 261900,
+            "peak": 261900,
+            "total": 1047587
+          },
+          "n": 4,
+          "qa_offset": 1210,
+          "seed": 62571,
+          "sha256": "eb1cc86869825ad4d63ceff92ba6b953382a4b24e7b3b482866cdfbb7904d11e"
+        },
+        {
+          "family": "qa_2",
+          "length": 256,
+          "lengths": {
+            "p50": 260324.5,
+            "p95": 261006,
+            "peak": 261006,
+            "total": 1039662
+          },
+          "n": 4,
+          "qa_offset": 1210,
+          "seed": 62572,
+          "sha256": "bed70e5d01891b15ddeffa01d19237fd5ed8d933c2e83a3ab57f580ae987a5e3"
+        }
+      ],
+      "n": 4,
+      "series": "main"
+    }
+  ],
+  "source": {
+    "archive": "c0a1d18054f55fde1cd23cbc405feb65d70e9d6a6f398bd25cd72a4446208456",
+    "background": {
+      "PaulGrahamEssays.json": "58e352531a80cef2d22c205dbebfbfd64a8afe55a32434de845f200718756c65",
+      "english_words.json": "affcd6d45fdf3cc843d585c99c97ad615094e760e6c4756b654bab6c73bc2eca",
+      "hotpotqa.json": "e3da074df24e8369009918aa5cdbdd254dadcde4c63f7569d36afd6f2268caa8",
+      "squad.json": "80a5225e94905956a6446d296ca1093975c4d3b3260f1d6c8f68bc2ab77182d8"
+    },
+    "files": {
+      "docker/requirements.txt": "6c366d2f47a50683e66e3d0b1e17aa9901dc313d5374f17e70909d2b5766d8b5",
+      "scripts/data/manifest_utils.py": "ecac79322f28ce9a12388b12e35d560ecb7cdad6b9888467a5a13b0eff2db91e",
+      "scripts/data/prepare.py": "f2d210860fbf5c640cb41ed104c7a923c9f4043f6e6c354277daacc73afc643d",
+      "scripts/data/synthetic/common_words_extraction.py": "2671d4a84a383acef2d9e8f691a0bea4da03f1632ca3f4ad3c1de6d27ccbc6b9",
+      "scripts/data/synthetic/constants.py": "6296e901d495ec6200dc3f68993ea13d8282e3c0dbe1a8c47967f111105d1fde",
+      "scripts/data/synthetic/freq_words_extraction.py": "29b7af97ffdd2122fde348df20cd02add390a21cd6d64b6fd66c8663dc487f67",
+      "scripts/data/synthetic/json/PaulGrahamEssays_URLs.txt": "9862c06b4303b7bb6fe4c4a88671c51d2d36ec65757db54730c703d9cf474099",
+      "scripts/data/synthetic/json/download_paulgraham_essay.py": "d89622edfe08d4011718bb2634da742d69a56728139fa5e236e00cca703cc84c",
+      "scripts/data/synthetic/niah.py": "53f2e2e0c61607d3814303c7f22b2f419fd004eb3bfe92a00ecf811e31aa8451",
+      "scripts/data/synthetic/qa.py": "f00c0b59cf8698e90831bbf461c2c4f40f2a30f2469534c27455808c717281d0",
+      "scripts/data/synthetic/variable_tracking.py": "9aac483420e158d116ab63fc43b9606bdb284ac0c053288c30776d5c365530e5",
+      "scripts/data/template.py": "2e82d85152212136fffcd5624b158a2c75fd5036ec1c537f4b21eeb78fd18069",
+      "scripts/data/tokenizer.py": "c2e4bfab607eef87a86334558303c1811bc8e93f22a5c4b129f302726d2357a4",
+      "scripts/eval/evaluate.py": "b9a5fcbded7209663d97670496c74dbcd6358ddbe3d9887a0c5f0c4f974bfe1c",
+      "scripts/eval/synthetic/constants.py": "6740467c17b8dc06b6b30f4f97e54ce8de81db0dd879f1538d0b6b5727f4bd5f",
+      "scripts/pred/call_api.py": "949d06ae8a19266c637064c2dd18c7b3d21a0a7064bfc2ac52fe274b84d19e48",
+      "scripts/pred/client_wrappers.py": "4530a6b53f451d1af8f29f6ee794fca789feffa92b2e838af2c67a4568244b2c",
+      "scripts/pred/model_wrappers.py": "78def2b2b619e2095dee3ff8fc52e038c531c6c3bb11735e9ac4ce38cf2e0cd7",
+      "scripts/pred/serve_trt.py": "4d785ace0cfa9ea320ea351db96dcfc422ed0ad21107ec49086d0131668d529a",
+      "scripts/pred/serve_vllm.py": "57ded4db3e84b5c0f9d5394b45a965ae470282fcbbc4b13674763f4340f9e81a",
+      "scripts/synthetic.yaml": "34bc71dcacdc41a829a170f04b528fbf48d62c616338005ab4991680fbf8cb0b"
+    },
+    "revision": "db43f92ff634bbce1c33d1fb15858aec4bba509a",
+    "template": "base",
+    "tokenizer": "o200k_base",
+    "wrapper": "c13052709e210d3a8738cfbaf99ca083d9e9f03f5a2b78273accf168d3359986"
+  }
+}

@@ -430,6 +430,188 @@ def ruler_card(tag):
     )
 
 
+def qwen_card(window):
+    from research.v05.fit import ARMS as available
+
+    label = f"qwen-{window}k"
+    s = get(label)
+    data = json.loads((DATA / f"v05-{label}.json").read_bytes())
+    t = data["resources"]
+    runs = t["runs"]
+    method = {"bm25": "BM25", "full": "Full", "v05": "v0.5 Jev"}
+    names = {
+        "reader": "Reader",
+        "ready": "Ready",
+        "metered": "Metered",
+        "block": "Continuous allocation",
+    }
+    a = s["arms"]
+    rows = []
+    work = []
+    for key in available:
+        arm = a[key]
+        rows.append(
+            [
+                method[key],
+                f"{arm['accepted']}/{arm['assigned']}",
+                pc(arm["quality"]),
+                f"{total(arm, 'reader_input'):,}",
+                total(arm, "reader_local_out"),
+                total(arm, "score_requests"),
+                f"{total(arm, 'score_input'):,}",
+                price(arm["total_nano"] / 1e9),
+                price(arm["per_accepted_usd"]),
+            ]
+        )
+        work.append(
+            [
+                method[key],
+                f"{total(arm, 'reader_wall_ns') / 1e9:,.2f}",
+                f"{total(arm, 'pack_ns') / 1e9:.3f}",
+                f"{total(arm, 'active_ns') / 1e9:.3f}",
+                f"{total(arm, 'network_span_ns') / 1e9:.3f}",
+                f"{total(arm, 'cpu_ns') / 1e9:.2f}",
+                f"{arm['wall_ns']['p50'] / 1e9:.2f}",
+                f"{arm['wall_ns']['p95'] / 1e9:.2f}",
+                f"{arm['rss']['peak'] / 2**30:.2f}",
+                f"{arm['mlx_peak']['peak'] / 2**30:.2f}",
+            ]
+        )
+    intervals = []
+    scenarios = []
+    for key in ("v05_full", "bm25_full", "v05_bm25"):
+        r = s["comparisons"][key]
+        u, v = key.split("_")
+        title = f"{method[u]} vs {method[v]}"
+        intervals.append(
+            [
+                title,
+                r["win"],
+                r["loss"],
+                r["both"],
+                r["neither"],
+                f"{r['quality']['delta'] * 100:+.2f}",
+                interval(r["domain"]["ci"]),
+                interval(r["item"]["ci"]),
+                f"{r['saved_fraction'] * 100:+.2f}%",
+                crossing(r["per_million"]),
+            ]
+        )
+        for k, mode in names.items():
+            b = r["hourly"][k]
+            scenarios.append(
+                [
+                    title,
+                    mode,
+                    f"{a[u]['scenarios'][k] / 1e9:,.2f}",
+                    f"{a[v]['scenarios'][k] / 1e9:,.2f}",
+                    pc(b["saved_fraction"]),
+                    pc(b["per_success_saved"]),
+                    crossing(b),
+                ]
+            )
+    grid = [
+        f"## {window}K window · {len(data['items'])} questions",
+        f"[Numeric observations](../evidence/v05-{label}.json) · [Paired analysis](../evidence/v05-{label}-analysis.json)",
+        table(
+            [
+                "Arm",
+                "Correct",
+                "Accuracy",
+                "Native inputs",
+                "Outputs",
+                "Scorer calls",
+                "Billed inputs",
+                "Standalone USD",
+                "USD / correct",
+            ],
+            rows,
+        ),
+        table(
+            [
+                "First vs second",
+                "Wins",
+                "Losses",
+                "Both",
+                "Neither",
+                "Δ pp",
+                "Domain CI",
+                "Item CI",
+                "Inputs saved",
+                "Break-even / M",
+            ],
+            intervals,
+        ),
+        "Each interval is in percentage points. Savings use the second arm as denominator. Price boundaries indicate where the first arm costs no more per correct answer. Rates apply to either reader inputs or time, never both.",
+        table(
+            [
+                "Arm",
+                "Reader s",
+                "Pack s",
+                "Scoring active s",
+                "Scoring span s",
+                "CPU s",
+                "Ready p50 s",
+                "Ready p95 s",
+                "RSS GiB",
+                "MLX GiB",
+            ],
+            work,
+        ),
+        table(
+            [
+                "First vs second",
+                "Basis",
+                "First s",
+                "Second s",
+                "Time saved",
+                "Time saved / correct",
+                "Break-even / h",
+            ],
+            scenarios,
+        ),
+        f"The reader produced {3 * len(data['items'])} decisions. The model calls took {t['engine_ns'] / 1e9:,.2f} s. "
+        f"Measured decision intervals totaled {t['host_ns'] / 1e9:,.2f} s. "
+        f"The monitors covered {t['monitor_ns'] / 1e9:,.2f} s. This includes {t['setup_ready_ns'] / 1e9:,.2f} s for loads that reached readiness "
+        f"and {t['remaining_ns'] / 1e9:,.2f} s for other overhead including any failed starts. "
+        f"An additional {t['gap_ns'] / 1e9:,.2f} s elapsed outside active sessions.",
+        table(
+            [
+                "Run",
+                "Checks",
+                "Seconds",
+                "Peak pressure",
+                "Warning checks",
+                "Critical checks",
+                "Peak wired GiB",
+                "Docker MiB",
+                "VM MiB",
+                "Peak swap growth MiB",
+                "New swap-out MiB",
+                "Min disk GiB",
+            ],
+            [
+                [
+                    i + 1,
+                    f"{r['checks']:,}",
+                    f"{r['duration_ns'] / 1e9:,.2f}",
+                    r["peak_pressure"],
+                    r["warned"],
+                    r["critical"],
+                    f"{r['max_wired'] / 2**30:.2f}",
+                    f"{r['max_docker_rss'] / 2**20:.1f}",
+                    f"{r['max_vm_rss'] / 2**20:.1f}",
+                    f"{r['max_swap_growth'] / 2**20:.2f}",
+                    f"{r['new_swapout'] / 2**20:.2f}",
+                    f"{r['min_disk'] / 2**30:.2f}",
+                ]
+                for i, r in enumerate(runs)
+            ],
+        ),
+    ]
+    return "\n\n".join(grid)
+
+
 def replace(path, tag, region):
     begin = "<!-- begin " + tag + " -->"
     end = "<!-- end " + tag + " -->"

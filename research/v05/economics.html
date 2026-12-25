@@ -93,7 +93,7 @@ footer{margin-top:17px;padding:18px 0 32px;border-top:1px solid var(--line);gap:
 <body>
 <header>
   <div class="brand"><span aria-hidden="true" class="mark"><i></i><i></i><i></i></span>Jev <span class="hide">context compactor</span> <span class="small">v0.5</span></div>
-  <div class="tools"><span class="small">25 DEC 2026 &nbsp; · &nbsp; OFFLINE</span><button id="theme">Dark mode</button><button id="reset">Reset</button></div>
+  <div class="tools"><span class="small">DEC 2026 &nbsp; · &nbsp; OFFLINE</span><button id="theme">Dark mode</button><button id="reset">Reset</button></div>
 </header>
 <main>
   <section class="intro">
@@ -103,9 +103,9 @@ footer{margin-top:17px;padding:18px 0 32px;border-top:1px solid var(--line);gap:
   </section>
   <section class="controls" aria-label="Comparison settings">
     <label><span class="label">Benchmark and cap</span><select id="suite"></select></label>
-    <label><span class="label">Group</span><select id="group"></select></label>
+    <label><span class="label" id="groupLabel">Group</span><select id="group"></select></label>
     <label><span class="label">Compare with</span><select id="rival"></select></label>
-    <label><span class="label">Reader USD / M tokens</span><input id="price" type="number" min="0" max="1000" step="any" inputmode="decimal" required></label>
+    <label><span class="label" id="priceLabel">Reader USD / M tokens</span><input id="price" type="number" min="0" max="1000" step="any" inputmode="decimal" required></label>
   </section>
   <div class="work">
     <section class="verdict" aria-live="polite" aria-atomic="true">
@@ -120,7 +120,7 @@ footer{margin-top:17px;padding:18px 0 32px;border-top:1px solid var(--line);gap:
       <figcaption class="plothead"><strong>Cost ratio as reader price changes</strong><span>1× means equal cost</span></figcaption>
       <svg id="plot" role="img" aria-labelledby="chartTitle chartDesc"></svg>
       <div class="slider"><input type="range" id="move" min="-3" max="3" step=".001" aria-label="Reader price on a logarithmic scale"></div>
-      <div class="legend"><span>USD per million input tokens · log scales</span><button id="resetPrice">Observed rate</button></div>
+      <div class="legend"><span id="xUnit">USD per million input tokens · log scales</span><button id="resetPrice">Observed rate</button></div>
     </figure>
   </div>
   <section>
@@ -128,7 +128,7 @@ footer{margin-top:17px;padding:18px 0 32px;border-top:1px solid var(--line);gap:
     <p class="caption" id="compareNote"></p>
     <div class="scroll">
       <table aria-label="Measured accuracy and modeled costs for each selector">
-        <thead><tr><th>Method</th><th>Full credit</th><th>Score</th><th>Missing</th><th>Selection USD</th><th>Reader inputs</th><th>Total USD</th><th>USD / correct</th></tr></thead>
+        <thead><tr><th>Method</th><th>Full credit</th><th>Score</th><th>Missing</th><th>Selection USD</th><th id="quantity">Reader inputs</th><th>Total USD</th><th>USD / correct</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
     </div>
@@ -154,12 +154,13 @@ const integer=n=>n.toLocaleString("en-US");
 function setOptions(k,choices){id(k).replaceChildren(...choices.map(([value,label])=>new Option(label,value)))}
 const report=()=>reports[+id("suite").value];
 const group=()=>report().groups[+id("group").value];
-const cost=(d,p)=>d.fixed/1e9+d.inputs*p/1e6;
+const volume=d=>d.seconds==null?d.inputs:d.seconds*1e6/3600;
+const cost=(d,p)=>d.fixed/1e9+volume(d)*p/1e6;
 const single=(d,p)=>d.accepted?cost(d,p)/d.accepted:null;
 function cross(a,b){
  if(!a.accepted||!b.accepted)return {text:"No accepted answer",price:null};
  const fixed=b.accepted*a.fixed-a.accepted*b.fixed;
- const delta=a.accepted*b.inputs-b.accepted*a.inputs;
+ const delta=a.accepted*volume(b)-b.accepted*volume(a);
  if(!delta||fixed/delta<0)return {text:fixed<=0?"All prices":"None",price:null};
  return {text:delta>0?"v0.5 costs less above":"v0.5 costs less below",price:fixed/(1000*delta)};
 }
@@ -198,9 +199,14 @@ function draw(a,b,p){
 function render(){
  if(!id("price").validity.valid)return;
  const p=+id("price").value,a=group().rows[0],b=group().rows.find(x=>x.key===id("rival").value);
+ const local=report().key.startsWith("qwen-"), hourly=a.seconds!=null;
+ id("priceLabel").textContent=hourly?"USD / host hour":"Reader USD / M tokens";
+ id("groupLabel").textContent=local?"Cost basis":"Group";
+ id("xUnit").textContent=hourly?"USD per host hour · log scales":"USD per million input tokens · log scales";
+ id("quantity").textContent=hourly?"Seconds":"Reader inputs";
  const u=single(a,p),v=single(b,p),delta=a.accepted-b.accepted;
  id("move").value=Math.log10(Math.max(.001,p));
- id("move").setAttribute("aria-valuetext",usd(p,6)+" per million");
+ id("move").setAttribute("aria-valuetext",usd(p,6)+(hourly?" per hour":" per million"));
  id("ratio").textContent=u===null||v===null?"Undefined":v===0?(u===0?"Equal":"No ratio"):(u/v).toFixed(2)+"×";
  id("ratio").classList.toggle("good",u!==null&&v!==null&&u<=v);
  id("metric").textContent="Cost per correct answer vs "+b.arm;
@@ -212,29 +218,31 @@ function render(){
  const active=crossing.price!=null&&crossing.price>=0&&crossing.price<=1000;
  id("crossing").disabled=!active;
  id("direction").textContent=(crossing.price===null?"Break-even reader price":crossing.text);
- id("threshold").textContent=crossing.price===null?crossing.text:usd(crossing.price)+" / M";
- id("explain").textContent=active?"Select this price to see equal cost per correct answer.":crossing.text==="None"?"No nonnegative reader price closes the gap at these token volumes.":"The selected methods have no crossing in the plotted range.";
+ id("threshold").textContent=crossing.price===null?crossing.text:usd(crossing.price)+(hourly?" / h":" / M");
+ id("explain").textContent=active?"Select this price to see equal cost per correct answer.":crossing.text==="None"?"No nonnegative price closes the gap under these assumptions.":"The selected methods have no crossing in the plotted range.";
  id("crossing").onclick=()=>{if(active)changePrice(crossing.price)};
- id("resetPrice").textContent="Observed rate "+usd(report().price,3);
+ id("resetPrice").textContent=(local?"External rate ":"Observed rate ")+usd(report().price,3);
  id("heading").textContent="All methods · "+integer(a.n)+" items";
  id("compareNote").textContent=report().key.startsWith("ruler")?"Partial reference matches count toward the official score. Only full credit counts in the cost denominator. The observed local reader has zero external cost.":"Scores use forced choice. Green marks v0.5. The left rule marks the selected comparison. The uncapped input exceeded the limit on all 503 items.";
+ if(local)id("compareNote").textContent=group().note+" The full prompts fit this window. Selection includes the standalone Jev cost. Local inference incurred no external fee. Positive rates are hypothetical.";
+ if(report().key==="lookup")id("compareNote").textContent="The reader could request one omitted range before answering. This panel covers code and dialogue questions only.";
  id("rows").replaceChildren();
  const headings=[...document.querySelectorAll("th")].map(e=>e.textContent);
  for(const d of group().rows){
    const tr=document.createElement("tr");
    if(d===a)tr.className="active";
    if(d===b)tr.className="selected";
-   [d.arm,d.accepted+"/"+d.n,pct(d.score),d.missing,usd(d.fixed/1e9,5),integer(d.inputs),usd(cost(d,p),5),usd(single(d,p))].forEach((text,i)=>{const cell=tr.insertCell();cell.textContent=text;if(i)cell.dataset.label=headings[i]});
+   [d.arm,d.accepted+"/"+d.n,pct(d.score),d.missing,usd(d.fixed/1e9,5),hourly?d.seconds.toFixed(2):integer(d.inputs),usd(cost(d,p),5),usd(single(d,p))].forEach((text,i)=>{const cell=tr.insertCell();cell.textContent=text;if(i)cell.dataset.label=headings[i]});
    id("rows").append(tr);
  }
- id("formula").textContent=[a,b].map(d=>d.arm+" = ("+usd(d.fixed/1e9,9)+" + "+d.inputs+" × "+usd(p,6)+" / 1,000,000) / "+d.accepted).join("  ·  ");
+ id("formula").textContent=[a,b].map(d=>d.arm+" = ("+usd(d.fixed/1e9,9)+" + "+(hourly?d.seconds.toFixed(4):d.inputs)+" × "+usd(p,6)+(hourly?" / 3,600":" / 1,000,000")+") / "+d.accepted).join("  ·  ");
  draw(a,b,p);
 }
 function changePrice(n){id("price").value=String(Math.max(0,Math.min(1000,+n.toFixed(9))));render()}
 function choose(){
  setOptions("group",report().groups.map((s,i)=>[i,s.label]));
  setOptions("rival",group().rows.slice(1).map(r=>[r.key,r.arm]));
- id("rival").value="bm25";
+ id("rival").value=report().key.startsWith("qwen-")?"full":"bm25";
  changePrice(report().price);
 }
 function theme(dark){document.documentElement.dataset.scheme=dark?"dark":"light";id("theme").textContent=dark?"Light mode":"Dark mode"}
@@ -246,7 +254,8 @@ id("resetPrice").onclick=()=>changePrice(report().price);
 id("price").oninput=render;
 id("price").onchange=()=>{if(!id("price").validity.valid)changePrice(report().price)};
 id("move").oninput=e=>changePrice(10**(+e.target.value));
-id("group").onchange=id("rival").onchange=render;
+id("group").onchange=()=>{if(report().key.startsWith("qwen-"))changePrice(report().price);else render()};
+id("rival").onchange=render;
 id("plot").onclick=e=>{const box=id("plot").getBoundingClientRect();changePrice(10**(6*Math.min(1,Math.max(0,(e.clientX-box.left-43)/(box.width-65)))-3))};
 setOptions("suite",reports.map((s,i)=>[i,s.title]));
 choose();
