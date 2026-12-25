@@ -1,5 +1,24 @@
 # Autonomous coding calibration
 
+**Autonomous completion is unverified.** The [partial numerical record](../evidence/v05-agent-observations.json) covers the first eight assigned SWE-bench-Live slots. Seven actor runs produced no changed files. Six had completed verification and one verifier timed out. The eighth image required 34.25 GiB of free space under the pull guard when 26.63 GiB were available. The last two SWE and all five Terminal-Bench assignments have no observations. The branch decision requires the full calibration, so no paired autonomous result or localization score follows from these data.
+
+<!-- begin partial-calibration -->
+
+| SWE release index | Commands executed | Blocked | Compactions | Held-out outcome |
+| --- | ---: | ---: | ---: | --- |
+| 0 | 0 | 18 | 0 | Verifier timed out |
+| 1 | 8 | 10 | 13 | 0 of 2 required failures fixed |
+| 2 | 18 | 0 | 14 | 0 of 4 required failures fixed |
+| 3 | 0 | 18 | 0 | 0 of 1 required failures fixed |
+| 4 | 0 | 18 | 0 | 0 of 1 required failures fixed |
+| 6 | 0 | 18 | 0 | 0 of 1 required failures fixed |
+| 13 | 0 | 18 | 0 | 0 of 2 required failures fixed |
+| 14 | — | — | — | Image unavailable under the disk guard |
+
+<!-- end partial-calibration -->
+
+Five actors repeatedly requested disallowed Git history. The guard also blocked ten attempts to exclude the test directory from a search on release index 1. Only two runs reached compaction. These observations primarily expose limits of the interaction between this reader and the command guard. They cannot isolate the effect of context selection.
+
 This stage asks whether the single local reader can solve enough tasks to support a paired coding study. The [public protocol](V05-PUBLIC.md) requires at least **two of ten SWE-bench-Live issues and one of five Terminal-Bench 2.0 tasks**. Each suite has its own floor. A successful build, a boot check, correct localization or a high score in a different suite earns no completion credit.
 
 ## Frozen design

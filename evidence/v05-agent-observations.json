@@ -1,0 +1,699 @@
+{
+  "assigned": {
+    "swe": 10,
+    "tb": 5
+  },
+  "cap": 4096,
+  "context": 8192,
+  "external_nano": 0,
+  "images": "e6515595893fc5754180710a9dd5ebc2abdfb8fb196d3e7a3dfb9a8878ebb536",
+  "items": [
+    {
+      "accepted": 0,
+      "actions": {
+        "run": 18
+      },
+      "agent_ns": 223861979125,
+      "changed": 0,
+      "command_repetitions": 17,
+      "commands": 0,
+      "denied_or_invalid": 18,
+      "elapsed_ns": 1182420323625,
+      "failed_commands": 0,
+      "failed_phase": "grade",
+      "fetches": 0,
+      "filtered_git_history": 18,
+      "filtered_test_exclusion": 0,
+      "format_errors": 18,
+      "generations": 18,
+      "i": 0,
+      "memory": [
+        {
+          "checks": 529,
+          "critical": 0,
+          "duration_ns": 277539912000,
+          "end_swap": 1903165440,
+          "max_compressed": 6265847808,
+          "max_docker_rss": 559611904,
+          "max_interval": 914276000,
+          "max_swap_growth": 0,
+          "max_vm_rss": 3864494080,
+          "max_wired": 19653099520,
+          "min_disk": 18003677184,
+          "min_unused": 14909440,
+          "new_swapout": 0,
+          "peak_pressure": 1,
+          "start_swap": 1903165440,
+          "warned": 0
+        }
+      ],
+      "missing": 1,
+      "model_cpu_ns": 21366109000,
+      "model_ns": 222609695457,
+      "observed_bytes": 2826,
+      "ordinal": 0,
+      "output": 504,
+      "peak": 16175831666,
+      "process_cpu_ns": 57180869000,
+      "prompt": 30392,
+      "responses": 18,
+      "rss": 15359033344,
+      "seconds_limit": 1200,
+      "starts": 18,
+      "status": "timeout",
+      "stop": "step_limit",
+      "submission_bytes": 0,
+      "suite": "swe",
+      "timing": {
+        "acquire": {
+          "attempts": 1,
+          "cpu_ns": 75827000,
+          "elapsed_ns": 28699750,
+          "peak_rss": 41828352
+        },
+        "grade": {
+          "attempts": 1,
+          "cpu_ns": 1772616000,
+          "elapsed_ns": 903579911750,
+          "peak_rss": 1364754432
+        },
+        "solve": {
+          "attempts": 1,
+          "cpu_ns": 55332426000,
+          "elapsed_ns": 278811712125,
+          "peak_rss": 15359033344
+        }
+      },
+      "tool_ns": 485540,
+      "trigger": 0,
+      "turns": 18
+    },
+    {
+      "accepted": 0,
+      "actions": {
+        "run": 18
+      },
+      "agent_ns": 489374590208,
+      "changed": 0,
+      "command_repetitions": 8,
+      "commands": 8,
+      "denied_or_invalid": 10,
+      "elapsed_ns": 642417983041,
+      "failed_commands": 0,
+      "fetches": 0,
+      "filtered_git_history": 0,
+      "filtered_test_exclusion": 10,
+      "format_errors": 10,
+      "generations": 18,
+      "grading": {
+        "accepted_f2p": 0,
+        "accepted_p2p": 1935,
+        "expected_failures": 2,
+        "fail_observed": 2,
+        "pass_observed": 1939,
+        "patch_applied": false
+      },
+      "i": 1,
+      "memory": [
+        {
+          "checks": 937,
+          "critical": 0,
+          "duration_ns": 543173189000,
+          "end_swap": 1877999616,
+          "max_compressed": 6145638400,
+          "max_docker_rss": 594558976,
+          "max_interval": 665084000,
+          "max_swap_growth": 0,
+          "max_vm_rss": 5601820672,
+          "max_wired": 20300185600,
+          "min_disk": 21106790400,
+          "min_unused": 14909440,
+          "new_swapout": 0,
+          "peak_pressure": 1,
+          "start_swap": 1877999616,
+          "warned": 0
+        }
+      ],
+      "missing": 0,
+      "model_cpu_ns": 42744003000,
+      "model_ns": 486490542123,
+      "observed_bytes": 21857,
+      "official": 0,
+      "ordinal": 1,
+      "output": 696,
+      "peak": 16334897724,
+      "process_cpu_ns": 95962900999,
+      "prompt": 63523,
+      "responses": 18,
+      "rss": 15293005824,
+      "seconds_limit": 1200,
+      "starts": 18,
+      "status": "step_limit",
+      "stop": "step_limit",
+      "submission_bytes": 0,
+      "suite": "swe",
+      "timing": {
+        "acquire": {
+          "attempts": 1,
+          "cpu_ns": 79840000,
+          "elapsed_ns": 34172500,
+          "peak_rss": 40992768
+        },
+        "grade": {
+          "attempts": 1,
+          "cpu_ns": 1134905999,
+          "elapsed_ns": 98223730916,
+          "peak_rss": 1365999616
+        },
+        "solve": {
+          "attempts": 1,
+          "cpu_ns": 94748155000,
+          "elapsed_ns": 544160079625,
+          "peak_rss": 15293022208
+        }
+      },
+      "tool_ns": 1382174915,
+      "trigger": 13,
+      "turns": 18,
+      "verifier_ns": 97656651125
+    },
+    {
+      "accepted": 0,
+      "actions": {
+        "run": 18
+      },
+      "agent_ns": 409411309292,
+      "changed": 0,
+      "command_repetitions": 1,
+      "commands": 18,
+      "denied_or_invalid": 0,
+      "elapsed_ns": 474205614959,
+      "failed_commands": 1,
+      "fetches": 0,
+      "filtered_git_history": 0,
+      "filtered_test_exclusion": 0,
+      "format_errors": 0,
+      "generations": 18,
+      "grading": {
+        "accepted_f2p": 0,
+        "accepted_p2p": 376,
+        "expected_failures": 4,
+        "fail_observed": 4,
+        "pass_observed": 376,
+        "patch_applied": false
+      },
+      "i": 2,
+      "memory": [
+        {
+          "checks": 810,
+          "critical": 0,
+          "duration_ns": 461496524000,
+          "end_swap": 1877999616,
+          "max_compressed": 5968445440,
+          "max_docker_rss": 589168640,
+          "max_interval": 670592000,
+          "max_swap_growth": 0,
+          "max_vm_rss": 3853221888,
+          "max_wired": 20061749248,
+          "min_disk": 22560903168,
+          "min_unused": 14925824,
+          "new_swapout": 0,
+          "peak_pressure": 1,
+          "start_swap": 1877999616,
+          "warned": 0
+        }
+      ],
+      "missing": 0,
+      "model_cpu_ns": 33594858000,
+      "model_ns": 404908360918,
+      "observed_bytes": 76541,
+      "official": 0,
+      "ordinal": 2,
+      "output": 711,
+      "peak": 16327213682,
+      "process_cpu_ns": 78969728000,
+      "prompt": 58141,
+      "responses": 18,
+      "rss": 15392292864,
+      "seconds_limit": 1200,
+      "starts": 18,
+      "status": "step_limit",
+      "stop": "step_limit",
+      "submission_bytes": 0,
+      "suite": "swe",
+      "timing": {
+        "acquire": {
+          "attempts": 1,
+          "cpu_ns": 98247000,
+          "elapsed_ns": 41564750,
+          "peak_rss": 41254912
+        },
+        "grade": {
+          "attempts": 1,
+          "cpu_ns": 1024026000,
+          "elapsed_ns": 11736516917,
+          "peak_rss": 1320992768
+        },
+        "solve": {
+          "attempts": 1,
+          "cpu_ns": 77847455000,
+          "elapsed_ns": 462427533292,
+          "peak_rss": 15392407552
+        }
+      },
+      "tool_ns": 3130727541,
+      "trigger": 14,
+      "turns": 18,
+      "verifier_ns": 11224078250
+    },
+    {
+      "accepted": 0,
+      "actions": {
+        "run": 18
+      },
+      "agent_ns": 206297345125,
+      "changed": 0,
+      "command_repetitions": 17,
+      "commands": 0,
+      "denied_or_invalid": 18,
+      "elapsed_ns": 877190917167,
+      "failed_commands": 0,
+      "fetches": 0,
+      "filtered_git_history": 18,
+      "filtered_test_exclusion": 0,
+      "format_errors": 18,
+      "generations": 18,
+      "grading": {
+        "accepted_f2p": 0,
+        "accepted_p2p": 1559,
+        "expected_failures": 1,
+        "fail_observed": 1,
+        "pass_observed": 1562,
+        "patch_applied": false
+      },
+      "i": 3,
+      "memory": [
+        {
+          "checks": 491,
+          "critical": 0,
+          "duration_ns": 257936024000,
+          "end_swap": 1877999616,
+          "max_compressed": 5836095488,
+          "max_docker_rss": 574521344,
+          "max_interval": 654584000,
+          "max_swap_growth": 0,
+          "max_vm_rss": 2761211904,
+          "max_wired": 19616940032,
+          "min_disk": 24353566720,
+          "min_unused": 14909440,
+          "new_swapout": 0,
+          "peak_pressure": 1,
+          "start_swap": 1877999616,
+          "warned": 0
+        }
+      ],
+      "missing": 0,
+      "model_cpu_ns": 14956046000,
+      "model_ns": 204668065999,
+      "observed_bytes": 2826,
+      "official": 0,
+      "ordinal": 3,
+      "output": 504,
+      "peak": 16142143090,
+      "process_cpu_ns": 50546513999,
+      "prompt": 28845,
+      "responses": 18,
+      "rss": 15353118720,
+      "seconds_limit": 1200,
+      "starts": 18,
+      "status": "step_limit",
+      "stop": "step_limit",
+      "submission_bytes": 0,
+      "suite": "swe",
+      "timing": {
+        "acquire": {
+          "attempts": 1,
+          "cpu_ns": 85014000,
+          "elapsed_ns": 37351959,
+          "peak_rss": 40812544
+        },
+        "grade": {
+          "attempts": 1,
+          "cpu_ns": 1889266999,
+          "elapsed_ns": 618094144333,
+          "peak_rss": 1315962880
+        },
+        "solve": {
+          "attempts": 1,
+          "cpu_ns": 48572233000,
+          "elapsed_ns": 259059420875,
+          "peak_rss": 15353167872
+        }
+      },
+      "tool_ns": 470166,
+      "trigger": 0,
+      "turns": 18,
+      "verifier_ns": 617556244417
+    },
+    {
+      "accepted": 0,
+      "actions": {
+        "run": 18
+      },
+      "agent_ns": 257065101833,
+      "changed": 0,
+      "command_repetitions": 16,
+      "commands": 0,
+      "denied_or_invalid": 18,
+      "elapsed_ns": 1186756976085,
+      "failed_commands": 0,
+      "fetches": 0,
+      "filtered_git_history": 18,
+      "filtered_test_exclusion": 0,
+      "format_errors": 18,
+      "generations": 18,
+      "grading": {
+        "accepted_f2p": 0,
+        "accepted_p2p": 7796,
+        "expected_failures": 1,
+        "fail_observed": 1,
+        "pass_observed": 7797,
+        "patch_applied": false
+      },
+      "i": 4,
+      "memory": [
+        {
+          "checks": 568,
+          "critical": 0,
+          "duration_ns": 309049840000,
+          "end_swap": 1877999616,
+          "max_compressed": 5986975744,
+          "max_docker_rss": 604733440,
+          "max_interval": 1016354000,
+          "max_swap_growth": 0,
+          "max_vm_rss": 5106548736,
+          "max_wired": 19539771392,
+          "min_disk": 25146216448,
+          "min_unused": 14909440,
+          "new_swapout": 0,
+          "peak_pressure": 1,
+          "start_swap": 1877999616,
+          "warned": 0
+        }
+      ],
+      "missing": 0,
+      "model_cpu_ns": 18877019000,
+      "model_ns": 254846002665,
+      "observed_bytes": 2826,
+      "official": 0,
+      "ordinal": 4,
+      "output": 504,
+      "peak": 16175831666,
+      "process_cpu_ns": 58370029998,
+      "prompt": 36781,
+      "responses": 18,
+      "rss": 15320973312,
+      "seconds_limit": 1200,
+      "starts": 18,
+      "status": "step_limit",
+      "stop": "step_limit",
+      "submission_bytes": 0,
+      "suite": "swe",
+      "timing": {
+        "acquire": {
+          "attempts": 1,
+          "cpu_ns": 85262999,
+          "elapsed_ns": 37491959,
+          "peak_rss": 40501248
+        },
+        "grade": {
+          "attempts": 1,
+          "cpu_ns": 2534968999,
+          "elapsed_ns": 876718702542,
+          "peak_rss": 1340588032
+        },
+        "solve": {
+          "attempts": 1,
+          "cpu_ns": 55749798000,
+          "elapsed_ns": 310000781584,
+          "peak_rss": 15320973312
+        }
+      },
+      "tool_ns": 395665,
+      "trigger": 0,
+      "turns": 18,
+      "verifier_ns": 876155507750
+    },
+    {
+      "accepted": 0,
+      "actions": {
+        "run": 18
+      },
+      "agent_ns": 283585087125,
+      "changed": 0,
+      "command_repetitions": 16,
+      "commands": 0,
+      "denied_or_invalid": 18,
+      "elapsed_ns": 523884759249,
+      "failed_commands": 0,
+      "fetches": 0,
+      "filtered_git_history": 18,
+      "filtered_test_exclusion": 0,
+      "format_errors": 18,
+      "generations": 18,
+      "grading": {
+        "accepted_f2p": 0,
+        "accepted_p2p": 1996,
+        "expected_failures": 1,
+        "fail_observed": 1,
+        "pass_observed": 1997,
+        "patch_applied": false
+      },
+      "i": 5,
+      "memory": [
+        {
+          "checks": 612,
+          "critical": 0,
+          "duration_ns": 335379457000,
+          "end_swap": 1877999616,
+          "max_compressed": 9390112768,
+          "max_docker_rss": 605683712,
+          "max_interval": 668205000,
+          "max_swap_growth": 0,
+          "max_vm_rss": 8893906944,
+          "max_wired": 19678298112,
+          "min_disk": 26461323264,
+          "min_unused": 14909440,
+          "new_swapout": 0,
+          "peak_pressure": 2,
+          "start_swap": 1877999616,
+          "warned": 439
+        }
+      ],
+      "missing": 0,
+      "model_cpu_ns": 20842778000,
+      "model_ns": 282092241165,
+      "observed_bytes": 2826,
+      "official": 0,
+      "ordinal": 6,
+      "output": 504,
+      "peak": 16183941158,
+      "process_cpu_ns": 59866745999,
+      "prompt": 41099,
+      "responses": 18,
+      "rss": 15275130880,
+      "seconds_limit": 1200,
+      "starts": 18,
+      "status": "step_limit",
+      "stop": "step_limit",
+      "submission_bytes": 0,
+      "suite": "swe",
+      "timing": {
+        "acquire": {
+          "attempts": 1,
+          "cpu_ns": 270779999,
+          "elapsed_ns": 50373650000,
+          "peak_rss": 41222144
+        },
+        "grade": {
+          "attempts": 1,
+          "cpu_ns": 1294577000,
+          "elapsed_ns": 135880975833,
+          "peak_rss": 1364033536
+        },
+        "solve": {
+          "attempts": 1,
+          "cpu_ns": 58301389000,
+          "elapsed_ns": 337630133416,
+          "peak_rss": 15275212800
+        }
+      },
+      "tool_ns": 452960,
+      "trigger": 0,
+      "turns": 18,
+      "verifier_ns": 135222448291
+    },
+    {
+      "accepted": 0,
+      "actions": {
+        "run": 18
+      },
+      "agent_ns": 341757919916,
+      "changed": 0,
+      "command_repetitions": 17,
+      "commands": 0,
+      "denied_or_invalid": 18,
+      "elapsed_ns": 563861711542,
+      "failed_commands": 0,
+      "fetches": 0,
+      "filtered_git_history": 18,
+      "filtered_test_exclusion": 0,
+      "format_errors": 18,
+      "generations": 18,
+      "grading": {
+        "accepted_f2p": 0,
+        "accepted_p2p": 243,
+        "expected_failures": 2,
+        "fail_observed": 2,
+        "pass_observed": 243,
+        "patch_applied": false
+      },
+      "i": 6,
+      "memory": [
+        {
+          "checks": 183,
+          "critical": 0,
+          "duration_ns": 53898383000,
+          "end_swap": 1877999616,
+          "max_compressed": 9526427648,
+          "max_docker_rss": 580812800,
+          "max_interval": 416000000,
+          "max_swap_growth": 0,
+          "max_vm_rss": 7323713536,
+          "max_wired": 18629820416,
+          "min_disk": 26791510016,
+          "min_unused": 14909440,
+          "new_swapout": 0,
+          "peak_pressure": 2,
+          "start_swap": 1877999616,
+          "warned": 1
+        },
+        {
+          "checks": 705,
+          "critical": 0,
+          "duration_ns": 392037269000,
+          "end_swap": 1957041274,
+          "max_compressed": 9795108864,
+          "max_docker_rss": 495960064,
+          "max_interval": 693225000,
+          "max_swap_growth": 79041658,
+          "max_vm_rss": 3828826112,
+          "max_wired": 21870559232,
+          "min_disk": 26308005888,
+          "min_unused": 17727488,
+          "new_swapout": 87425024,
+          "peak_pressure": 2,
+          "start_swap": 1877999616,
+          "warned": 538
+        }
+      ],
+      "missing": 0,
+      "model_cpu_ns": 31821356000,
+      "model_ns": 340195877458,
+      "observed_bytes": 2826,
+      "official": 0,
+      "ordinal": 13,
+      "output": 504,
+      "peak": 16218662310,
+      "process_cpu_ns": 95741055000,
+      "prompt": 47434,
+      "responses": 18,
+      "rss": 15349219328,
+      "seconds_limit": 1200,
+      "starts": 18,
+      "status": "step_limit",
+      "stop": "step_limit",
+      "submission_bytes": 0,
+      "suite": "swe",
+      "timing": {
+        "acquire": {
+          "attempts": 1,
+          "cpu_ns": 239267000,
+          "elapsed_ns": 39331242292,
+          "peak_rss": 40894464
+        },
+        "grade": {
+          "attempts": 1,
+          "cpu_ns": 1220754000,
+          "elapsed_ns": 75462834625,
+          "peak_rss": 1364623360
+        },
+        "solve": {
+          "attempts": 2,
+          "cpu_ns": 94281034000,
+          "elapsed_ns": 449067634625,
+          "peak_rss": 15349219328
+        }
+      },
+      "tool_ns": 653501,
+      "trigger": 0,
+      "turns": 18,
+      "verifier_ns": 74788201292
+    },
+    {
+      "accepted": 0,
+      "actions": {},
+      "command_repetitions": 0,
+      "denied_or_invalid": 0,
+      "elapsed_ns": 28416625,
+      "failed_phase": "acquire",
+      "fetches": 0,
+      "filtered_git_history": 0,
+      "filtered_test_exclusion": 0,
+      "generations": 0,
+      "i": 7,
+      "memory": [],
+      "missing": 1,
+      "model_cpu_ns": 0,
+      "model_ns": 0,
+      "observed_bytes": 0,
+      "ordinal": 14,
+      "output": 0,
+      "peak": 0,
+      "process_cpu_ns": 101995000,
+      "prompt": 0,
+      "responses": 0,
+      "rss": 0,
+      "seconds_limit": 1200,
+      "starts": 0,
+      "status": "disk",
+      "suite": "swe",
+      "timing": {
+        "acquire": {
+          "attempts": 1,
+          "cpu_ns": 101995000,
+          "elapsed_ns": 28416625,
+          "peak_rss": 41762816
+        }
+      },
+      "tool_ns": 0,
+      "trigger": 0,
+      "turns": 0
+    }
+  ],
+  "model": "b935172e4bb5dcd0543774a34748fb92422e3027",
+  "operator": "eba3d93de8e811ac2dc17ca7a557824ff5a8f751e1edb000cbb6ceba80faefc1",
+  "order": "fefacbb913474d796b19d8c7edf0de13f1f0637178160e6d4914ea05cae86966",
+  "policy": "suffix",
+  "scope": "partial",
+  "temperature": 0,
+  "unstarted": [
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+  ]
+}

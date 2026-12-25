@@ -758,6 +758,93 @@ def measured():
     )
 
 
+def report_cards():
+    """Keep the overview on the same denominators as the detailed reports."""
+    labels = {
+        "full": "Full context",
+        "bm25": "BM25",
+        "edges": "Head + tail",
+        "suffix": "Strict suffix",
+        "v04": "Jev v0.4",
+        "v05": "Jev v0.5",
+        "intact": "Intact v0.6",
+    }
+    primary = read("v05-lb4096-analysis")["arms"]
+    tested = read("v06-longbench-analysis")["arms"]
+    prices = []
+    for name in ("v05", "v04", "intact", "bm25", "edges", "suffix"):
+        a = tested[name]
+        if name != "intact":
+            for field in ("assigned", "accepted", "missing", "total_nano"):
+                if a[field] != primary[name][field]:
+                    raise ValueError("primary outcome changed")
+        prices.append(
+            row(
+                labels[name],
+                f"{a['accepted']}/{a['assigned']}",
+                f"{a['accuracy']:.2%}",
+                a["missing"],
+                f"${a['total_nano'] / 1e9:.6f}",
+                f"${a['per_accepted_usd']:.9f}",
+            )
+        )
+    fitted = read("v06-qwen-16k-analysis")["arms"]
+    time = []
+    for name in ("full", "bm25", "v05", "intact"):
+        a = fitted[name]
+        time.append(
+            row(
+                labels[name],
+                f"{a['accepted']}/{a['assigned']}",
+                f"{a['reader_input']['total']:,}",
+                f"${a['score_nano']['total'] / 1e9:.9f}",
+                f"{a['time']['metered'] / 1e9 / a['accepted']:.2f}",
+            )
+        )
+    sweep = read("v05-ruler-main-analysis")["arms"]
+    ruler = []
+    for name in ("v05", "v04", "bm25"):
+        a = sweep[name]
+        ruler.append(
+            row(
+                labels[name],
+                f"{a['quality']:.2%}",
+                f"{a['accepted']}/{a['assigned']}",
+                f"{a['wall_ns']['total'] / 1e9 / a['accepted']:.2f}",
+            )
+        )
+    return {"report-cost": prices, "report-fit": time, "report-ruler": ruler}
+
+
+def observed_swe():
+    """Keep the released partial run separate from the all-task branch decision."""
+    from .v05.agent_calibration import EXPECTED, ORDER
+
+    sample = read("v05-agent-observations")
+    records = sample["items"]
+    if (
+        sample["scope"] != "partial"
+        or sample["order"] != ORDER
+        or sample["unstarted"] != list(range(8, len(EXPECTED)))
+        or [(r["suite"], r["ordinal"]) for r in records] != EXPECTED[:8]
+    ):
+        raise ValueError("invalid calibration subset")
+    for i, r in enumerate(records):
+        if r["i"] != i or r["accepted"] or r.get("changed", 0):
+            raise ValueError("unexpected calibration outcome")
+        if r["status"] == "disk":
+            yield row(r["ordinal"], "—", "—", "—", "Image unavailable under the disk guard")
+            continue
+        if r["status"] == "timeout":
+            result = "Verifier timed out"
+        else:
+            score = r["grading"]
+            result = (
+                f"{score['accepted_f2p']} of {score['expected_failures']} required failures fixed"
+            )
+        yield row(r["ordinal"], r["commands"], r["denied_or_invalid"], r["trigger"], result)
+
+
 def generated():
     files = {}
     for key, rows in [*historical(), *diagnostics()]:
@@ -769,6 +856,13 @@ def generated():
             else "BENCHMARKS.md"
         )
         files[path] = section(files.get(path, path.read_text(encoding="utf-8")), key, rows)
+    path = ROOT / "README.md"
+    for key, lines in report_cards().items():
+        files[path] = section(files[path], key, lines)
+    path = ROOT / "research/V05-AGENTS.md"
+    files[path] = section(
+        path.read_text(encoding="utf-8"), "partial-calibration", list(observed_swe())
+    )
     path = ROOT / "examples/README.md"
     rows = []
     for name, record in read("workflows-v3").items():
