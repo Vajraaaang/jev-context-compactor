@@ -74,6 +74,21 @@ def usage(work, metrics):
         row["cpu_ns"] += b["cpu_ns"]
         row["peak_rss"] = max(row["peak_rss"], b["peak"])
     logs = metrics / "memory.jsonl"
+    actions = events(work / "history.jsonl")
+    steps = [r for r in turns if r["action"] != "finish"]
+    ensure(len(actions) <= len(steps))
+    run_text = [
+        x["tool"]
+        for x, t in zip(actions, steps[: len(actions)], strict=True)
+        if t["action"] == "run"
+    ]
+    blocked = [x for x in actions if x["result"].startswith("Exit status 1\nCommand unavailable.")]
+    # A literal exclusion can match the frozen path guard. Count this separately from access.
+    commands = [json.loads(x["tool"])["input"] for x in blocked]
+    excluded = sum(
+        any(pattern in cmd for pattern in ('grep -v "/tests/"', "grep -v '/tests/'"))
+        for cmd in commands
+    )
     return dict(
         starts=len(starts),
         responses=len(observed),
@@ -82,6 +97,10 @@ def usage(work, metrics):
         trigger=sum(x["before"] > 4096 for x in turns),
         fetches=sum(t["action"] == "fetch" for t in turns),
         actions=dict(sorted(Counter(t["action"] for t in turns).items())),
+        command_repetitions=len(run_text) - len(set(run_text)),
+        denied_or_invalid=len(blocked),
+        filtered_git_history=sum("git log" in x["tool"] for x in blocked),
+        filtered_test_exclusion=excluded,
         prompt=sum(r["prompt"] for r in valid),
         output=sum(r["output"] for r in valid),
         model_ns=sum(r["ns"] for r in valid),
@@ -89,6 +108,8 @@ def usage(work, metrics):
         peak=max((r["peak"] for r in valid), default=0),
         rss=max((r["rss"] for r in valid), default=0),
         timing=timing,
+        elapsed_ns=sum(m["elapsed_ns"] for m in timing.values()),
+        process_cpu_ns=sum(m["cpu_ns"] for m in timing.values()),
         memory=monitor(logs) if logs.exists() else [],
         tool_ns=sum(t.get("tool_ns", 0) for t in turns),
         observed_bytes=sum(t.get("bytes", 0) for t in turns),
@@ -114,12 +135,14 @@ def record(root, index, assignment):
     score = work / "score.json"
     ensure(missed.is_file() != score.is_file())
     if missed.is_file():
-        label = json.loads(missed.read_bytes())["reason"]
+        fault = json.loads(missed.read_bytes())
+        label = fault["reason"]
         ensure(label in MISSING)
-        return dict(row, missing=1, status=label, accepted=0)
+        row.update(missing=1, status=label, accepted=0, failed_phase=fault["phase"])
+        if not (work / "closed.json").is_file():
+            return row
     closed = json.loads((work / "closed.json").read_bytes())
-    result = json.loads(score.read_bytes())
-    ensure(all((s["suite"], s["ordinal"]) == (suite, ordinal) for s in (closed, result)))
+    ensure((closed["suite"], closed["ordinal"]) == (suite, ordinal))
     ensure(
         start
         and closed["sha256"] == file_digest(work / "submission")
@@ -136,6 +159,19 @@ def record(root, index, assignment):
         ("model_cpu_ns", "cpu_ns"),
     ):
         ensure(used[dest] == closed[origin])
+    row.update(
+        stop=closed["status"],
+        commands=closed["commands"],
+        failed_commands=closed["failed_commands"],
+        format_errors=closed["format_errors"],
+        changed=closed["changed_files"],
+        submission_bytes=closed["bytes"],
+        agent_ns=round(closed["wall_seconds"] * 1e9),
+    )
+    if missed.is_file():
+        return row
+    result = json.loads(score.read_bytes())
+    ensure((result["suite"], result["ordinal"]) == (suite, ordinal))
     ensure(type(result["accepted"]) is bool and type(result["official"]) is bool)
     if suite == "swe":
         detail = {
@@ -164,12 +200,6 @@ def record(root, index, assignment):
         row,
         missing=0,
         status=closed["status"],
-        commands=closed["commands"],
-        failed_commands=closed["failed_commands"],
-        format_errors=closed["format_errors"],
-        changed=closed["changed_files"],
-        submission_bytes=closed["bytes"],
-        agent_ns=round(closed["wall_seconds"] * 1e9),
         verifier_ns=round(result["seconds"] * 1e9),
         grading=detail,
         official=int(result["official"]),
@@ -210,6 +240,12 @@ def decision(rows):
             metrics={
                 k: distribution([r[k] for r in group if k in r])
                 for k in (
+                    "elapsed_ns",
+                    "process_cpu_ns",
+                    "command_repetitions",
+                    "denied_or_invalid",
+                    "filtered_git_history",
+                    "filtered_test_exclusion",
                     "turns",
                     "trigger",
                     "fetches",

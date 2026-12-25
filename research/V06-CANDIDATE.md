@@ -85,7 +85,16 @@ Intact lost both surviving ends of read 2 and added read 71 [0, 1904). It fixed 
 
 ## Reproducibility
 
-Run `.venv/bin/python -m pytest -q tests/test_v06.py` to exercise the host with synthetic offline replies. No fixture score is evidence of semantic understanding. The full private reconstruction in [replay.py](v06/replay.py) requires the pinned public sources and already settled receipts. It has no method for recreating an absent observation. The candidate protocols, reducers and numeric comparisons are separate from the archive.
+From the project root with the locked development dependencies installed, run the offline tests and the [numerical audit](v06/audit.py).
+
+```sh
+.venv/bin/python -m pytest -q tests/test_v06.py tests/test_v06_results.py
+PYTHONPATH="$PWD/tests/guard" .venv/bin/python -m research.v06.audit
+```
+
+The tests use synthetic offline replies. No fixture score is evidence of semantic understanding. The audit checks file identities, denominators, recorded cost, paired intervals, outcomes and the decision rules. Each printed count triple is correct, assigned, missing. A false numerical gate is a measured failure to clear the product standard. An audit failure exits with an error. The development checkpoint covers the first 115,858 calls. Historical source verification remains in `research.provenance`.
+
+Full private reconstruction in [replay.py](v06/replay.py) requires the pinned public sources and already settled receipts. It has no method for recreating an absent observation. The candidate protocols, reducers and numeric comparisons are separate from the archive.
 
 ### Matched semantic probes
 
