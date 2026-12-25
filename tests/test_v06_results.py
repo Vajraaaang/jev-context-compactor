@@ -246,3 +246,49 @@ def test_prospective_ruler_control_reproduces_all_130_and_higher_104_only():
     data["assignments"][0]["intact"]["score_nano"] += 1
     with pytest.raises(ValueError):
         analyze(data, n=10)
+
+
+def test_six_way_development_reducer_preserves_negative_findings():
+    from research.v05.usage import check
+    from research.v06.evaluation import verify as replay
+    from research.v06.longbench import ARMS
+    from research.v06.tables import read
+
+    raw, _ = read("longbench")
+    report = replay(DATA, "longbench")
+    assert [report["arms"][k]["accepted"] for k in ARMS] == [272, 268, 269, 140, 146, 149]
+    assert report["ablation"]["economic_choice"] == "intact"
+    assert report["ablation"]["regressions"]["win"]["successes"]["intact"] == 62
+    assert report["ablation"]["regressions"]["loss"]["successes"]["intact"] == 11
+    assert report["checks"]["recover"]["fetched"] == 61
+    assert report["checks"]["recover"]["changed"] == {"0": 20, "1": 5, "2": 8, "3": 28}
+    assert report["checks"]["check"]["still_wrong"] == 100
+    assert report["arms"]["check"]["unnecessarily_withheld"] == 132
+    assert report["arms"]["intact"]["confidence"]["errors"] == 41
+    assert not report["numerical_gate"]
+    assert all(raw["items"][466]["arms"][k]["earned"] == 0 for k in ARMS)
+    assert raw["items"][466]["arms"]["recover"]["gate"] == "estimated_supported"
+    assert not raw["items"][466]["arms"]["recover"]["recovered"]
+    assert sum(x["settled_nano"] for x in raw["physical"]) == 313232136
+    prior = json.loads((DATA / "v05-wave3-usage.json").read_bytes())
+    current = json.loads((DATA / "v06-development-usage.json").read_bytes())
+    z = check(current)
+    assert z["calls"] == 115858 and z["settled_nano"] == 10816264746
+    assert prior["physical"] == current["physical"][: len(prior["physical"])]
+    jobs = current["physical"][len(prior["physical"]) :]
+    assert len(jobs) == 7 and all(r["comparison"] for r in jobs)
+
+
+def test_matched_reader_preserves_same_paid_scores_and_unique_execution_count():
+    from research.v06.local import verify as replay
+    from research.v06.tables import read
+
+    s = replay(DATA, 16)
+    raw, _ = read("qwen-16k")
+    assert raw["reuse"] == {"bm25": 1, "new": 14}
+    assert not s["numerical_gate"]
+    assert [s["arms"][k]["accepted"] for k in ("full", "bm25", "v05", "intact")] == [7, 6, 9, 9]
+    assert s["arms"]["intact"]["reader_input"]["total"] == 61690
+    assert s["pairs"]["v05"]["win"] == s["pairs"]["v05"]["loss"] == 2
+    assert s["pairs"]["v05"]["time"]["metered"]["saved_per_correct"] == pytest.approx(0.0501320117)
+    assert s["pairs"]["full"]["item"]["ci"][0] < 0

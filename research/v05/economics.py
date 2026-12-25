@@ -17,6 +17,8 @@ TITLES = {
     "lookup": "LongBench v2 · one fetch",
     "qwen-16k": "Qwen · 16K window",
     "qwen-32k": "Qwen · 32K extension",
+    "qwen-intact-16k": "Intact · Qwen 16K",
+    "qwen-intact-32k": "Intact · Qwen 32K",
     "ruler-main": "RULER · main",
     "ruler-extra": "RULER · 256K extension",
 }
@@ -29,7 +31,7 @@ def point(label, arms, order):
         rows.append(
             dict(
                 key=k,
-                arm=LABELS[k],
+                arm="Intact" if k == "intact" else LABELS[k],
                 n=r["assigned"],
                 accepted=r["accepted"],
                 missing=r["missing"],
@@ -43,6 +45,8 @@ def point(label, arms, order):
 
 
 def qwen_views(arms):
+    candidate = "intact" in arms
+    order = ("intact", "full", "bm25", "v05") if candidate else ("v05", "full", "bm25")
     scenarios = (
         (
             "Native inputs",
@@ -62,17 +66,17 @@ def qwen_views(arms):
         ),
         (
             "Continuous allocation",
-            "block",
+            "continuous" if candidate else "block",
             "Include all measured overhead and the unoccupied gaps between local sessions.",
         ),
     )
     groups = []
     for title, mode, note in scenarios:
-        item = point(title, arms, ("v05", "full", "bm25"))
+        item = point(title, arms, order)
         item.update(note=note, scenario=mode)
         for r in item["rows"]:
             if mode:
-                r["seconds"] = arms[r["key"]]["scenarios"][mode] / 1e9
+                r["seconds"] = arms[r["key"]]["time" if candidate else "scenarios"][mode] / 1e9
             ensure(r["measured"] == r["fixed"])
         groups.append(item)
     return groups
@@ -81,6 +85,16 @@ def qwen_views(arms):
 def payload(folder=DATA):
     tables = []
     for tag, title in TITLES.items():
+        if tag.startswith("qwen-intact-"):
+            stem = "v06-qwen-" + tag.split("-")[-1]
+            path = folder / (stem + "-analysis.json")
+            if path.is_file():
+                from research.v05.public import file_digest
+
+                d = json.loads(path.read_bytes())
+                ensure(d["source"] == file_digest(folder / (stem + ".json")))
+                tables.append(dict(key=tag, title=title, price=0, groups=qwen_views(d["arms"])))
+            continue
         if not (folder / f"v05-{tag}-analysis.json").is_file():
             continue
         d = get(tag, folder)

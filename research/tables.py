@@ -831,10 +831,15 @@ def generated():
     files[path] = replace(path, "ruler-calibration", ruler_card("ruler-cal"))
     main = ruler_card("ruler-main") + "\n\n" + scaling_costs(get("ruler-main"))
     files[path] = replace(path, "ruler-main", main, text=files[path])
+    from .v06.tables import longbench as intact_longbench
+    from .v06.tables import qwen as intact_qwen
     from .v06.tables import ruler as intact_ruler
 
     path = ROOT / "research/V06-RULER.md"
     files[path] = replace(path, "intact-ruler", intact_ruler())
+    path = ROOT / "research/V06-RESULTS.md"
+    files[path] = replace(path, "intact-development", intact_longbench())
+    files[path] = replace(path, "matched-local", intact_qwen(16), text=files[path])
     return files
 
 
