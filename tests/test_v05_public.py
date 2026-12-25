@@ -433,6 +433,69 @@ def test_public_primary_reduces_from_all_503_numeric_assignments_offline():
     assert s["strata"]["d"]["4"]["arms"]["v05"]["accepted"] == 28
 
 
+def test_pressure_and_lookup_replay_all_paired_outcomes():
+    from research.provenance import DATA
+    from research.v05.reduce import verify
+    from research.v05.tiers import analyze
+
+    small = verify(DATA, "lb2048")
+    lookup = verify(DATA, "lookup")
+    assert [small["arms"][k]["accepted"] for k in p.ARMS] == [248, 260, 214, 184, 195]
+    assert [small["arms"][k]["missing"] for k in p.ARMS] == [31, 16, 1, 1, 1]
+    assert small["arms"]["full"]["observed"] == 0
+    assert [lookup["arms"][k]["accepted"] for k in p.ARMS] == [39, 49, 41, 37, 42]
+    assert lookup["strongest"] == "edges" and not lookup["passed"] and not small["passed"]
+    data = json.loads((DATA / "v05-tiers.json").read_bytes())
+    assert data == analyze()
+    q = data["contrasts"]["lookup_lb2048"]["v05"]
+    assert (q["fetches"], q["win"], q["loss"], q["missing_both"]) == (14, 3, 1, 20)
+    assert q["item"]["ci"][0] < 0 < q["item"]["ci"][1]
+    assert q["direct_then_lookup_nano"] == 412414716
+    assert sum(r["settled_nano"] for r in data["physical"].values()) == 9199012536
+    assert sum(r["calls"] for r in data["physical"].values()) == 99899
+    assert data["physical"]["lb2048"]["prior_calls"] == 7066
+
+
+def test_lookup_cannot_change_scoring_or_a_declined_answer():
+    from research.provenance import DATA
+    from research.v05.tiers import TAGS, panel
+
+    data = {k: json.loads((DATA / f"v05-{k}.json").read_bytes()) for k in TAGS}
+    row = next(
+        x["arms"]["bm25"] for x in data["lookup"]["items"] if not x["arms"]["bm25"]["recovered"]
+    )
+    row["earned"] = 1 - row["earned"]
+    with pytest.raises(ValueError):
+        panel(data)
+    row["earned"] = 1 - row["earned"]
+    row["score_input"] += 1
+    with pytest.raises(ValueError):
+        panel(data)
+
+
+def test_posted_credit_once_requires_the_exact_precredit_prefix_and_restricted_headroom():
+    from copy import deepcopy
+
+    from research.provenance import DATA
+    from research.v05.usage import TOPUP, check
+
+    frozen = json.loads((DATA / "v05-wave2-usage.json").read_bytes())
+    z = check(frozen)
+    assert z["calls"] == z["settled"] == 100373
+    assert z["free_nano"] - z["ordinary_free_nano"] == TOPUP
+    assert z["settled_nano"] == 9251960634 and z["unsettled_nano"] == 0
+    for key in ("posted_increment_nano", "ordinary_free_nano", "campaign_cap_nano", "free_nano"):
+        bad = deepcopy(frozen)
+        bad["totals"][key] += TOPUP
+        with pytest.raises(ValueError):
+            check(bad)
+    for change in ({"name": "other"}, {"comparison": True}):
+        bad = deepcopy(frozen)
+        next(j for j in bad["physical"] if j["name"] == "lb2main").update(change)
+        with pytest.raises(ValueError):
+            check(bad)
+
+
 def test_offline_reader_calculator_contains_only_aggregate_costs_and_counts():
     from research.v05.economics import PAGE, payload, rendered
 

@@ -13,6 +13,7 @@ RESERVE = 2752512
 MARGIN = 97247488
 BALANCE = 14600000000
 LIMIT = 150000
+TOPUP = 5_000_000_000
 
 
 def completed_job(name, period, rows):
@@ -79,16 +80,23 @@ def reduce(folder, ending):
         results.append(completed_job(path.stem, period, records))
     ensure(set(receipts) <= seen)
     ensure(sorted(r["n"] for r in receipts.values()) == list(range(2, ending["calls"] + 1)))
+    added = ending.get("posted_increment_nano", 0)
+    ensure(type(added) is int and added in (0, TOPUP))
     report = dict(
         start_nano=BALANCE,
-        cap_nano=BUDGET,
+        posted_increment_nano=added,
+        cap_nano=BUDGET + added,
         reserve_nano=RESERVE,
         buffer_nano=MARGIN,
         historical_hold_nano=RESERVE,
         other_external_nano=0,
         rate_nano=RATE,
-        usage_balance_nano=BALANCE - ending["settled_nano"],
-        balance_lower_nano=BALANCE - ending["settled_nano"] - ending["unsettled_nano"] - RESERVE,
+        usage_balance_nano=BALANCE + added - ending["settled_nano"],
+        balance_lower_nano=BALANCE
+        + added
+        - ending["settled_nano"]
+        - ending["unsettled_nano"]
+        - RESERVE,
         totals=ending,
         physical=results,
     )
@@ -98,18 +106,32 @@ def reduce(folder, ending):
 
 def check(data):
     z = data["totals"]
-    ensure(data["start_nano"] == BALANCE and data["cap_nano"] == BUDGET)
+    added = data.get("posted_increment_nano", 0)
+    ensure(
+        type(added) is int and added in (0, TOPUP) and added == z.get("posted_increment_nano", 0)
+    )
+    ensure(data["start_nano"] == BALANCE and data["cap_nano"] == BUDGET + added)
+    if added:
+        ensure(z["campaign_cap_nano"] == BUDGET + TOPUP and z["calls"] >= 97865)
+        ensure(z["ordinary_free_nano"] == max(0, z["free_nano"] - TOPUP))
+        ensure(z["stage"] >= 2)
     ensure(data["reserve_nano"] == data["historical_hold_nano"] == z["v8_hold_nano"] == RESERVE)
     ensure(data["rate_nano"] == RATE and data["other_external_nano"] == 0)
     ensure(data["buffer_nano"] == z["buffer_nano"] == MARGIN)
     ensure(z["closed"] and z["calls"] <= LIMIT)
     calls = settled = inputs = outputs = held = bad = rate = prior = 0
     identities = set()
+    prefix = False
+    ordinary = 0
     for job in data["physical"]:
         ensure(job["job"] not in identities and prior <= job["stage"] <= min(4, prior + 1))
         prior = job["stage"]
         identities.add(job["job"])
         states = job["states"]
+        if job.get("comparison", False):
+            ensure(added == TOPUP and job["stage"] == 4 and job["comparison"] is True)
+        else:
+            ordinary += job["settled_nano"] + states.get("hold", 0) * RESERVE
         ensure(
             states.keys() <= {"ok", "reject", "rate", "hold"}
             and sum(states.values()) == job["calls"]
@@ -138,6 +160,17 @@ def check(data):
         inputs += job["input"]
         outputs += job["output"]
         held += states.get("hold", 0) * RESERVE
+        if added and calls == 97865:
+            ensure(
+                settled == calls
+                and inputs == 434739839
+                and outputs == 5053796
+                and not held
+                and job["name"] == "lb2main"
+                and job["stage"] == 2
+            )
+            prefix = True
+    ensure(ordinary <= BUDGET and (not added or prefix))
     ensure(
         (calls, settled, inputs, outputs, bad, rate, held)
         == tuple(
@@ -154,9 +187,9 @@ def check(data):
         )
     )
     charge = inputs * RATE
-    ensure(z["settled_nano"] == charge and z["free_nano"] == BUDGET - charge - held >= 0)
-    ensure(data["usage_balance_nano"] == BALANCE - charge)
-    ensure(data["balance_lower_nano"] == BALANCE - charge - held - RESERVE)
+    ensure(z["settled_nano"] == charge and z["free_nano"] == BUDGET + added - charge - held >= 0)
+    ensure(data["usage_balance_nano"] == BALANCE + added - charge)
+    ensure(data["balance_lower_nano"] == BALANCE + added - charge - held - RESERVE)
     ensure(z["free_nano"] + MARGIN == data["balance_lower_nano"])
     ensure(prior == z["stage"] and math.isfinite(charge))
     return z

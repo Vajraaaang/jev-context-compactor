@@ -820,9 +820,11 @@ def generated():
         text = section(text, key, [row(*entry) for entry in entries])
     files[path] = text
     from .v05.tables_public import long_card, replace, ruler_card
+    from .v05.tiers import report as recovery_contrasts
 
     path = ROOT / "research/V05-LONGBENCH.md"
-    files[path] = replace(path, "public-longbench", long_card("lb4096"))
+    cards = [long_card(k) for k in ("lb4096", "lb2048", "lookup")]
+    files[path] = replace(path, "public-longbench", "\n\n".join([recovery_contrasts(), *cards]))
     path = ROOT / "research/V05-RULER.md"
     files[path] = replace(path, "ruler-calibration", ruler_card("ruler-cal"))
     return files
