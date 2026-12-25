@@ -54,6 +54,11 @@ At 2K, stable 4K scoring delivered 18 questions that v0.5 had refused but lost e
 
 All ranges use zero-based read IDs and half-open UTF-8 byte intervals. The [prior audit](V05-LOSSES.md) separated the key event in read 2, its condition in read 12 and an independent explanation in read 51. The selector did not receive these coordinates.
 
+<picture>
+  <source media="(max-width: 700px)" srcset="../evidence/v06-coverage-mobile.svg">
+  <img src="../evidence/v06-coverage.svg" width="100%" alt="All three packets kept the rule. All lost the event in read 2. Only Fine retained the independent explanation in read 51.">
+</picture>
+
 | Layout | Event | Rule | Independent explanation | Reader units | Choice bytes | Score calls | Billed score inputs |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | Existing 4K | Lost in middle | Kept | Missing | 4,096 | 18,360 | 27 | 127,198 |
