@@ -258,7 +258,9 @@ def plan(
             raise JevLimitError("joint judgment exceeds the Jev request byte ceiling")
         requests: tuple[JevRequest, ...] = (shared,)
     else:
-        requests = tiled_batches(ctx.groups, options, task, scope, batch_size, max_requests)
+        requests = tiled_batches(
+            ctx.groups, options, task, scope, batch_size, max_requests, input_budget
+        )
     if max_plan_bytes is not None and sum(len(req.body) for req in requests) > max_plan_bytes:
         raise JevLimitError("Jev plan exceeds the aggregate request byte budget")
     return JevPlan(requests, ctx, tuple(options), required)

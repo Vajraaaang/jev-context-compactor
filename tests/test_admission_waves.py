@@ -2,7 +2,7 @@
 
 import asyncio
 import json
-from dataclasses import asdict
+from dataclasses import asdict, replace
 
 import pytest
 from test_jev_product import notes, reply
@@ -65,11 +65,15 @@ def test_no_starvation_or_loss_of_cache_hits_between_waves():
             gate.set()
             result = await t
             assert len(set(sent)) == 257
+            with pytest.raises(JevLimitError, match="consumed"):
+                await compact(h, "a", 260, jev=live, **LIMITS)
+            h[0] = replace(h[0], text="sensor 9 healthy")
             hit = await compact(h, "a", 260, jev=live, **LIMITS)
             assert (
                 result.stdin == hit.stdin
                 and live.usage.requests == 258
                 and live.usage.cache_hits == 256
+                and len(set(sent)) == 258
             )
             assert live.usage.unsettled == 0 and not live._pending and not live._exclusive
 

@@ -99,3 +99,26 @@ def test_two_waves_rebind_all_cached_decisions():
         assert {r.origin for r in out.receipts} == {"cache"}
 
     asyncio.run(run())
+
+
+def test_evicted_or_parent_invalidated_body_cannot_be_rebilled():
+    async def run():
+        calls = []
+
+        async def send(req):
+            calls.append(req.body)
+            return reply(req)
+
+        session = JevSession(send, cache_size=1)
+        a = build("task", [("body", b"a" * 32)], b"1")
+        b = build("task", [("body", b"b" * 32)], b"2")
+        await session._resolve((a,), None)
+        with pytest.raises(JevError):
+            await session._resolve((b,), None)
+        c = build("new", [("body", b"a" * 32)], b"1")
+        await session._resolve((c,), None)
+        with pytest.raises(JevError):
+            await session._resolve((a,), None)
+        assert len(set(calls)) == len(calls) == 2
+
+    asyncio.run(run())

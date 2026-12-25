@@ -91,3 +91,27 @@ def test_manual_index_is_explicit_and_requirements_can_only_veto():
     assert wide.resolve().policy == "full" and not wide.requests
     with pytest.raises(JevLimitError):
         plan(src, "audit", 7500, max_plan_bytes=5)
+
+
+def test_late_winner_carries_long_finished_sibling_without_repeating_it_to_scorer():
+    h = (
+        Block.call("a", "read", "{}"),
+        Block.call("b", "read", "{}"),
+        Block.result("x", "a", "ONE_COMPANION" + log(2300)),
+        Block.result("y", "b", log(60000) + "FINAL_WINNER"),
+    )
+    p = plan(h, "review", 4500, batch_size=1)
+    assert sum(q.body.count(b"ONE_COMPANION") for q in p.requests) == 1
+    out = p.resolve(reply(q, "FINAL_WINNER") for q in p.requests)
+    assert set(out.ids) == {"a", "b", "x", "y"} and b"FINAL_WINNER" in out.stdin
+    assert all(row.retained for row in out.audit)
+    p.verify(out)
+    out.verify(h, "review")
+
+
+def test_hole_in_an_overflow_tile_preserves_other_physical_request_boundaries():
+    h = tuple(Block(f"n{i}", log(7300)) for i in range(8))
+    a = plan(h, "review", 8000)
+    b = plan((replace(h[0], pinned=True), *h[1:]), "review", 8000)
+    assert len(a.requests) > 1
+    assert [q.body for q in a.requests[1:]] == [q.body for q in b.requests[1:]]

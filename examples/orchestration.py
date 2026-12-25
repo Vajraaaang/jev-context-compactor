@@ -20,6 +20,7 @@ class ArchivedHost(ReviewHost):
     """Bind the V48 handoff to the original questions, including page widths."""
 
     _compact = staticmethod(archived_compact)
+    _recoverable = False
 
 
 # The application, not a span or a model, identifies the actual records to protect.

@@ -73,10 +73,10 @@ async def exercise(window, replies):
 
 
 async def run(raw):
-    from research.legacy_window import Window
     from jev_compactor import Block
     from research.execution import agent, v52
     from research.execution.journal import check
+    from research.legacy_window import Window
 
     versions = {
         k: version(k) for k in ("openai-agents", "openai", "langgraph", "tiktoken", "puretiktoken")

@@ -309,6 +309,7 @@ class _Closed(JevError):
 @dataclass(slots=True)
 class _Flight:
     task: asyncio.Task[Receipt]
+    body_hash: bytes
     waiters: dict[asyncio.Task[object], float | None] = field(default_factory=dict)
 
 
@@ -343,6 +344,9 @@ class JevSession:
         self._slots = asyncio.Semaphore(concurrency)
         self._cache: OrderedDict[str, Receipt] = OrderedDict()
         self._pending: dict[str, _Flight] = {}
+        # Tombstones remain after LRU eviction. The lifetime request cap bounds
+        # these hashes. They authorize neither a retry nor reuse on different parents.
+        self._bodies: dict[bytes, str] = {}
         self._loop: asyncio.AbstractEventLoop | None = None
         self._reserved: set[str] = set()
         self._exclusive = False
@@ -371,6 +375,7 @@ class JevSession:
         self._closed = True
         self._discarded = True
         self._cache.clear()
+        self._bodies.clear()
 
     def _check(self) -> None:
         if self._closed:
@@ -447,16 +452,32 @@ class JevSession:
         self._check()
         if self._exclusive:
             raise JevLimitError("a wide decision owns this session")
+        if len(requests) > MAX_PENDING:
+            if self._active or self._pending or self._draining or len(requests) > 2 * MAX_PENDING:
+                raise JevLimitError("wide decision needs an idle session and at most two waves")
+            missing = [r for r in requests if r.transport_key not in self._cache]
+            if self._usage.requests + len(missing) > self._limit:
+                raise JevLimitError("decision would exceed the remaining request limit")
+        seen: set[bytes] = set()
+        keys: set[str] = set()
+        for req in requests:
+            body_hash = sha256(req.body).digest()
+            key = req.transport_key
+            if body_hash in seen or key in keys:
+                raise JevLimitError("duplicate physical request in plan")
+            seen.add(body_hash)
+            keys.add(key)
+            previous = self._bodies.get(body_hash)
+            if key in self._cache or key in self._pending:
+                if previous != key:
+                    raise JevError("transport key does not match the known physical body")
+            elif previous is not None:
+                raise JevLimitError("physical body consumed and matching receipt unavailable")
         if len(requests) <= MAX_PENDING:
             return await self._wave(requests, deadline)
         # Exclusive admission prevents two decisions spending their first half
         # and starving each other. Snapshot hits before an earlier wave can
         # evict them. No scores are visible to packing until every wave settles.
-        if self._active or self._pending or self._draining or len(requests) > 2 * MAX_PENDING:
-            raise JevLimitError("wide decision needs an idle session and at most two waves")
-        missing = [r for r in requests if r.transport_key not in self._cache]
-        if self._usage.requests + len(missing) > self._limit:
-            raise JevLimitError("decision would exceed the remaining request limit")
         resolved = {
             r.digest: replace(self._cache[r.transport_key], digest=r.digest, origin="cache")
             for r in requests
@@ -517,7 +538,8 @@ class JevSession:
                     except BaseException:
                         operation.close()
                         raise
-                    flight = _Flight(task)
+                    flight = _Flight(task, sha256(req.body).digest())
+                    self._bodies[flight.body_hash] = key
                     self._reserved.add(key)
                     self._pending[key] = flight
                 else:
@@ -554,7 +576,10 @@ class JevSession:
                         self._closed = True
                     cancelling += 1
                     flight.task.cancel()
-                self._reserved.discard(key)
+                if key in self._reserved:
+                    # Never left the local queue, hence no physical attempt.
+                    self._bodies.pop(flight.body_hash, None)
+                    self._reserved.remove(key)
                 drain.append(flight.task)
             if drain and failure is not None:
                 # We already cancelled every unowned send. A second disconnect

@@ -5,10 +5,10 @@ import time
 from dataclasses import replace
 from hashlib import sha256
 
-from examples.validation import bind
 from jev_compactor import BudgetError, EvidenceError, JevReply, JevSession, Transcript, count_tokens
 from jev_compactor.jev import LEVELS, MODEL, build
 from jev_compactor.protocol import dumps
+from research.legacy import last_launch as bind
 
 from . import comparison as c
 from .contract import LIMIT

@@ -293,12 +293,18 @@ def test_cache_eviction_and_cold_session_isolation():
             return reply(r)
 
         t = Transcript(notes(5))
-        for capacity, expected in ((1, 3), (2, 2), (0, 3)):
+        for capacity in (1, 2, 0):
             n = count
             session = jc.JevSession(send, cache_size=capacity)
-            for task in ("A", "B", "A"):
+            for task in ("A", "B"):
                 await compact(t, task, 240, jev=session)
-            assert count - n == expected
+            if capacity == 2:
+                await compact(t, "A", 240, jev=session)
+                assert session.usage.cache_hits == 1
+            else:
+                with pytest.raises(jc.JevLimitError, match="consumed"):
+                    await compact(t, "A", 240, jev=session)
+            assert count - n == 2
 
     asyncio.run(run())
 
@@ -514,8 +520,13 @@ def test_full_plan_pins_cache_hits_before_an_earlier_batch_evicts_them():
         session = jc.JevSession(send, cache_size=1, request_limit=9)
         history = notes(33)
         first = await compact(history, "q", 230, jev=session)
+        with pytest.raises(jc.JevLimitError, match="consumed"):
+            await compact(history, "q", 230, jev=session)
+        # Four genuinely new bodies compete with a cached tail. No rebilling.
+        for i in (0, 8, 16, 24):
+            history[i] = Block(history[i].id, "new observation")
         second = await compact(history, "q", 230, jev=session)
-        assert first.stdin == second.stdin and len(calls) == 9
+        assert first.stdin == second.stdin and len(set(calls)) == len(calls) == 9
         assert second.receipts[-1].origin == "cache"
 
     asyncio.run(run())

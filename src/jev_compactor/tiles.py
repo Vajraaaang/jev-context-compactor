@@ -36,9 +36,17 @@ def _right(raw: bytes, start: int) -> int:
     return start
 
 
+def _width(cap: int) -> int:
+    return 512 if cap < 1024 else 2048 if cap < 4096 else _WIDTHS[0]
+
+
+def _whole(g: Group, maximum: int, limit: int) -> bool:
+    return (maximum == _WIDTHS[0] or len(g.lines.encode()) <= maximum) and g.escaped_bytes <= limit
+
+
 def _pieces(g: Group, maximum: int, limit: int) -> Iterator[Group]:
     """Partition each source byte exactly once. Completed siblings carry only identity."""
-    if (maximum == _WIDTHS[0] or len(g.lines.encode()) <= maximum) and g.escaped_bytes <= limit:
+    if _whole(g, maximum, limit):
         yield g
         return
     buffers = [v.block.text.encode() for v in g.views]
@@ -80,7 +88,7 @@ def partition(groups: list[Group], task: str, cap: int, bound: int) -> tuple[Gro
     limit = MAX_BYTES - len(build(task, [("", b"")], b"").body)
     # Small reader windows need finer independent judgments. Never consult the
     # protected floor, remaining space, required ranges or relative position.
-    width = 512 if cap < 1024 else 2048 if cap < 4096 else _WIDTHS[0]
+    width = _width(cap)
     result: list[Group] = []
     for g in groups:
         if not g.protection:
@@ -92,16 +100,37 @@ def partition(groups: list[Group], task: str, cap: int, bound: int) -> tuple[Gro
 
 
 def tiled_batches(
-    groups: list[Group], options: tuple[Group, ...], task: str, scope: bytes, size: int, limit: int
+    groups: list[Group],
+    options: tuple[Group, ...],
+    task: str,
+    scope: bytes,
+    size: int,
+    limit: int,
+    cap: int,
 ) -> tuple[JevRequest, ...]:
     """Never fill across an absolute source tile or split a later tile on pin change."""
 
-    def tile(g: Group) -> tuple[int, int]:
-        # Keep large multi-body exchanges independent of neighboring turns.
-        return (g.index // size, g.index if g is not groups[g.index] else -1)
-
+    # Identify *physical* sub-batches before deleting protected slots. Consulting
+    # lengths locally never puts a protected byte in a question or a request.
+    room = [0] + [
+        MAX_BYTES - len(build(task, [("", b"")] * n, b"").body) for n in range(1, size + 1)
+    ]
+    slots = []
+    width = _width(cap)
+    used = count = 0
+    for g in groups:
+        if g.index % size == 0 or not _whole(g, width, room[1]):
+            count = used = 0
+        if count and used + g.escaped_bytes > room[count + 1]:
+            count = used = 0
+        slots.append(g.index - count)
+        if _whole(g, width, room[1]):
+            count += 1
+            used += g.escaped_bytes
+        else:
+            count = used = 0
     out: list[JevRequest] = []
-    for _, rows in groupby(options, tile):
+    for _, rows in groupby(options, key=lambda g: slots[g.index]):
         items = [(p.lines, groups[p.index].parent_digest) for p in rows]
         out.extend(batches(task, items, scope, size, limit - len(out)))
     return tuple(out)
@@ -141,9 +170,9 @@ def _proposal(
         previous = prior.views[k].ranges if prior else ()
         if not ranges and not previous:
             # A short completed companion is structural context for a later result.
-            if len(raw) > 256:
-                return None
-            ranges = v.ranges
+            # Keep short siblings intact. Larger companions need only a small
+            # structural excerpt until their own scored ranges reach the front.
+            ranges = _edges(v.ranges, 8, raw) if len(raw) > 256 else v.ranges
         if len(raw) > 256:
             ranges = _edges(ranges, limit, raw)
         retained = merge((*previous, *ranges))

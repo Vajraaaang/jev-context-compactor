@@ -276,6 +276,8 @@ async def compact(
 
     if deadline is not None and asyncio.get_running_loop().time() >= deadline:
         raise TimeoutError("deadline expired")
+    if options.pop("manifest", False) or options.pop("resources", None):
+        raise ValueError("recovery metadata is outside the legacy contract")
     prepared = plan(history, task, input_budget, **options)
     if mandatory_only and prepared.requests:
         raise ValueError("archived obligation-only packet would require scoring")
@@ -301,3 +303,13 @@ def adapter_digest(path, original_digest):
     if sha256(prior).hexdigest() != original_digest:
         raise ValueError("archived driver changed beyond the planner import")
     return sha256(source).hexdigest()
+
+
+def last_launch(history, change, suite, runs):
+    """V64 scored only the last launch in one named suite. Never an action permission."""
+    from examples.validation import Audit, bind
+
+    selected = tuple(r for r in runs if r.revision != change.revision or r.suite == suite)
+    audit = bind(history, change, suite, selected)
+    latest = next(r for r in selected if r.revision == change.revision and r.number == audit.number)
+    return Audit((change.exchange[0].id, latest.exchange[0].id), latest.number, latest.passed)

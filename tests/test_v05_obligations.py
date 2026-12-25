@@ -159,3 +159,27 @@ def test_changed_objective_and_late_success_never_restore_permission():
             assert session.usage.cache_hits and len(sent) == len(set(sent))
 
     asyncio.run(run())
+
+
+def test_recovery_requires_delivered_listed_handle_and_current_revision():
+    async def run():
+        async def send(q):
+            return reply(q)
+
+        host = ReviewHost(JevSession(send))
+        h = (*pair("x", "hello"), *pair("l", log(35000)), Block("rule", "Keep", pinned=True))
+        rev = host.install(h, "inspect", "read only")
+        await host.stage(1, rev, 1700, asyncio.get_running_loop().time() + 5, ())
+        with pytest.raises(Rejected):
+            host.fetch_evidence(1, rev, "rx", 0, 5)
+        sent = host.take(1, rev)
+        assert b'"omitted"' in sent.stdin and b"hello" not in sent.stdin
+        assert host.fetch_evidence(1, rev, "rx", 0, 5) == "hello"
+        for args in ((1, rev, "rule"), (2, rev, "rx"), (1, rev + 1, "rx")):
+            with pytest.raises(Rejected):
+                host.fetch_evidence(*args, 0, 1)
+        host.install(h, "inspect again", "read only")
+        with pytest.raises(Rejected):
+            host.fetch_evidence(1, rev, "rx", 0, 5)
+
+    asyncio.run(run())
