@@ -129,7 +129,7 @@ def test_worker_refuses_all_local_policies_and_handles_roundtrip():
     assert call(replies=replies)["result"]["policy"] == "jev"
 
 
-def test_reuse_is_bound_to_full_source_batch_controls_task_and_cap():
+def test_reuse_is_bound_to_source_batch_and_task_with_local_scope_rebinding():
     async def run():
         sent = []
 
@@ -146,18 +146,20 @@ def test_reuse_is_bound_to_full_source_batch_controls_task_and_cap():
         assert len(sent) == 3 and [r.origin for r in b.receipts] == ["cache", "sent"]
         await compact(t, "check", 240, jev=j)
         assert len(sent) == 3
-        for task, cap, opts in [
-            ("other", 240, {}),
-            ("check", 241, {}),
-            ("check", 240, {"instructions": "different"}),
+        for task, cap, opts, misses in [
+            ("other", 240, {}, 2),
+            ("check", 241, {}, 0),
+            ("check", 240, {"instructions": "different"}, 0),
         ]:
             n = len(sent)
-            await compact(t, task, cap, **opts, jev=j)
-            assert len(sent) == n + 2
+            other = await compact(t, task, cap, **opts, jev=j)
+            jc.plan(t, task, cap, **opts).verify(other)
+            assert other.receipts[0].digest != b.receipts[0].digest
+            assert len(sent) == n + misses
         full = t.snapshot(required_ids=["b9"])
         prev = len(sent)
         await compact(full, "check", 240, jev=j)
-        assert len(sent) == prev + 2
+        assert len(sent) == prev + 1
         assert a.receipts[0].digest == b.receipts[0].digest
         j.close()
         with pytest.raises(jc.JevError):

@@ -42,6 +42,12 @@ class JevRequest:
     digest: str
     body: bytes = field(repr=False)
     count: int
+    transport_key: str = field(default="", repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        # Opaque research requests lack parent identities. Never widen their reuse.
+        if not self.transport_key:
+            object.__setattr__(self, "transport_key", self.digest)
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,6 +66,8 @@ class Receipt:
     input_tokens: int
     output_tokens: int
     origin: Literal["sent", "shared", "cache", "supplied"]
+    confidence: tuple[float, ...] = ()
+    probabilities: tuple[tuple[float, ...], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,6 +79,7 @@ class Usage:
     unsettled: int = 0
     cache_hits: int = 0
     shared: int = 0
+    refusals: int = 0
 
 
 def build(task: str, evidence: list[tuple[str, bytes]], scope: bytes) -> JevRequest:
@@ -87,7 +96,12 @@ def build(task: str, evidence: list[tuple[str, bytes]], scope: bytes) -> JevRequ
         {"model": MODEL, "state": {"task": task, "evidence": items}, "questions": questions}
     ).encode()
     sources = b"".join(source for _, source in evidence)
-    return JevRequest(sha256(scope + sources + body).hexdigest(), body, len(items))
+    return JevRequest(
+        sha256(scope + sources + body).hexdigest(),
+        body,
+        len(items),
+        sha256(sources + body).hexdigest(),
+    )
 
 
 def batches(
@@ -231,6 +245,8 @@ def validate(req: JevRequest, reply: JevReply) -> Receipt:
         raise JevError("missing or extra Jev answers")
     legend = {str(i): level for i, level in enumerate(LEVELS)}
     scores = []
+    confidence = []
+    probabilities = []
     for name in keys:
         a = answers[name]
         if (
@@ -253,8 +269,36 @@ def validate(req: JevRequest, reply: JevReply) -> Receipt:
         ):
             raise JevError("invalid Jev probability distribution")
         scores.append(float(a["score"]))
+        confidence.append(float(a["confidence"]))
+        probabilities.append(tuple(float(p[str(i)]) for i in range(4)))
     return Receipt(
-        req.digest, tuple(scores), usage["input_tokens"], usage["output_tokens"], "supplied"
+        req.digest,
+        tuple(scores),
+        usage["input_tokens"],
+        usage["output_tokens"],
+        "supplied",
+        tuple(confidence),
+        tuple(probabilities),
+    )
+
+
+def valid_scores(receipt: Receipt, count: int) -> bool:
+    """Recheck immutable validation data when a plan is verified out of band."""
+    if any(
+        type(seq) is not tuple or len(seq) != count
+        for seq in (receipt.scores, receipt.confidence, receipt.probabilities)
+    ):
+        return False
+    return all(
+        type(s) is float
+        and 0 <= s <= 3
+        and type(c) is float
+        and 0 <= c <= 1
+        and type(p) is tuple
+        and len(p) == 4
+        and all(type(x) is float and 0 <= x <= 1 for x in p)
+        and _score_matches(list(p), s, confidence=c)
+        for s, c, p in zip(receipt.scores, receipt.confidence, receipt.probabilities, strict=True)
     )
 
 
@@ -275,7 +319,7 @@ class JevSession:
         self,
         send: Callable[[JevRequest], Awaitable[JevReply]],
         *,
-        cache_size: int = 64,
+        cache_size: int = 1024,
         concurrency: int = 4,
         timeout: float = 30,
         request_limit: int = DEFAULT_REQUESTS,
@@ -283,7 +327,7 @@ class JevSession:
         if (
             not callable(send)
             or type(cache_size) is not int
-            or not 0 <= cache_size <= 256
+            or not 0 <= cache_size <= 4096
             or type(concurrency) is not int
             or not 1 <= concurrency <= 4
             or not _valid(timeout, 300)
@@ -305,6 +349,7 @@ class JevSession:
         self._active = 0
         self._draining = 0
         self._closed = False
+        self._discarded = False
         self._usage = Usage()
 
     @property
@@ -316,9 +361,15 @@ class JevSession:
     def closed(self) -> bool:
         return self._closed
 
+    @property
+    def settled(self) -> tuple[Receipt, ...]:
+        """Retained, validated physical receipts. This is not a billing ledger."""
+        return tuple(self._cache.values())
+
     def close(self) -> None:
         """Refuse new work and discard cached scores. Owners cancel in-progress decisions."""
         self._closed = True
+        self._discarded = True
         self._cache.clear()
 
     def _check(self) -> None:
@@ -335,13 +386,14 @@ class JevSession:
             # Even if the loop was blocked when a timer expired, never dispatch
             # a queued request solely for cancelled or expired decisions.
             now = asyncio.get_running_loop().time()
-            waiters = self._pending[req.digest].waiters
+            key = req.transport_key
+            waiters = self._pending[key].waiters
             if not any(
                 not task.cancelling() and (expiry is None or expiry > now)
                 for task, expiry in waiters.items()
             ):
                 raise TimeoutError("no active Jev decision before dispatch")
-            self._reserved.remove(req.digest)
+            self._reserved.remove(key)
             self._usage = replace(
                 self._usage,
                 requests=self._usage.requests + 1,
@@ -351,25 +403,42 @@ class JevSession:
             try:
                 deadline = asyncio.get_running_loop().time() + self._timeout
                 async with asyncio.timeout_at(deadline):
-                    result = validate(req, await self._send(req))
+                    reply = await self._send(req)
+                    # A bound empty refusal is the host's explicit no-usage signal.
+                    # No arbitrary server payload, wrong digest or disconnect can settle it.
+                    if (
+                        type(reply) is JevReply
+                        and reply.digest == req.digest
+                        and type(reply.status) is int
+                        and reply.status in (429, 503)
+                        and type(reply.body) is bytes
+                        and not reply.body
+                    ):
+                        self._usage = replace(
+                            self._usage,
+                            unsettled=self._usage.unsettled - 1,
+                            refusals=self._usage.refusals + 1,
+                        )
+                        raise JevError(f"Jev refused request ({reply.status})")
+                    result = validate(req, reply)
                 self._usage = replace(
                     self._usage,
                     unsettled=self._usage.unsettled - 1,
                     input_tokens=self._usage.input_tokens + result.input_tokens,
                     output_tokens=self._usage.output_tokens + result.output_tokens,
                 )
+                if self._capacity and not self._discarded:
+                    self._cache[key] = replace(result, origin="sent")
+                    if len(self._cache) > self._capacity:
+                        self._cache.popitem(last=False)
                 if asyncio.get_running_loop().time() >= deadline:
                     raise TimeoutError("Jev deadline expired")
                 self._check()
             except BaseException:
-                self.close()
+                self._closed = True
                 raise
             finally:
                 self._usage = replace(self._usage, in_flight=self._usage.in_flight - 1)
-            if self._capacity:
-                self._cache[req.digest] = result
-                if len(self._cache) > self._capacity:
-                    self._cache.popitem(last=False)
             return result
 
     async def _resolve(
@@ -385,16 +454,17 @@ class JevSession:
         # evict them. No scores are visible to packing until every wave settles.
         if self._active or self._pending or self._draining or len(requests) > 2 * MAX_PENDING:
             raise JevLimitError("wide decision needs an idle session and at most two waves")
-        missing = [r for r in requests if r.digest not in self._cache]
+        missing = [r for r in requests if r.transport_key not in self._cache]
         if self._usage.requests + len(missing) > self._limit:
             raise JevLimitError("decision would exceed the remaining request limit")
         resolved = {
-            r.digest: replace(self._cache[r.digest], origin="cache")
+            r.digest: replace(self._cache[r.transport_key], digest=r.digest, origin="cache")
             for r in requests
-            if r.digest in self._cache
+            if r.transport_key in self._cache
         }
-        for key in resolved:
-            self._cache.move_to_end(key)
+        for r in requests:
+            if r.digest in resolved:
+                self._cache.move_to_end(r.transport_key)
         self._usage = replace(self._usage, cache_hits=self._usage.cache_hits + len(resolved))
         self._exclusive = True
         try:
@@ -415,7 +485,8 @@ class JevSession:
         if self._active >= 4:
             raise JevLimitError("four Jev decisions already active")
         missing = sum(
-            r.digest not in self._cache and r.digest not in self._pending for r in requests
+            r.transport_key not in self._cache and r.transport_key not in self._pending
+            for r in requests
         )
         if self._usage.requests + len(self._reserved) + missing > self._limit:
             raise JevLimitError("decision would exceed the remaining request limit")
@@ -432,7 +503,7 @@ class JevSession:
         failure: BaseException | None = None
         try:
             for req in requests:
-                key = req.digest
+                key = req.transport_key
                 if key in self._cache:
                     self._cache.move_to_end(key)
                     self._usage = replace(self._usage, cache_hits=self._usage.cache_hits + 1)
@@ -463,7 +534,7 @@ class JevSession:
                 hits[key] = replace(
                     flight.task.result(), origin="shared" if key in shared else "sent"
                 )
-            return tuple(hits[r.digest] for r in requests)
+            return tuple(replace(hits[r.transport_key], digest=r.digest) for r in requests)
         except BaseException as exc:
             failure = exc
             raise
@@ -480,7 +551,7 @@ class JevSession:
                     # An unstarted tail is still reserved. Retiring just that
                     # task keeps callers of an overlapping prefix alive.
                     if key not in self._reserved:
-                        self.close()
+                        self._closed = True
                     cancelling += 1
                     flight.task.cancel()
                 self._reserved.discard(key)

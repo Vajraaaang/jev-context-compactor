@@ -21,6 +21,7 @@ from .jev import (
     Receipt,
     batches,
     build,
+    valid_scores,
     validate,
 )
 from .protocol import DEFAULT_INSTRUCTIONS, Block, dumps
@@ -99,9 +100,7 @@ class JevPlan:
                 or not 1 <= receipt.input_tokens <= 65_536
                 or type(receipt.output_tokens) is not int
                 or receipt.output_tokens < 0
-                or type(receipt.scores) is not tuple
-                or len(receipt.scores) != req.count
-                or any(type(s) is not float or not 0 <= s <= 3 for s in receipt.scores)
+                or not valid_scores(receipt, req.count)
             ):
                 raise JevError("invalid batch receipt")
         if selection != self._select(selection.receipts):
