@@ -86,3 +86,56 @@ def scaling(figure, small, report):
             f.text(f.right, pos + 5, pc(score), 15, color, "end", True)
     f.text(m, height - 19, "Official score, 0 to 100%. Missing = 0.", 15, GRAY)
     return f.finish()
+
+
+def local_panel(figure, small, report, window):
+    """Two independent scales. Neither elapsed time nor tokens claim a cash benefit."""
+    import math
+
+    arms = report["arms"]
+    order = ("full", "bm25", "v05")
+    n = arms["full"]["assigned"]
+    display = {"full": "Full context", "bm25": "BM25 + Qwen", "v05": "Jev + Qwen"}
+    times = {
+        k: v["scenarios"]["metered"] / 1e9 / v["accepted"] if v["accepted"] else None
+        for k, v in arms.items()
+    }
+    maximum = max(10, math.ceil(max((v or 0) for v in times.values()) / 10) * 10)
+    f = figure(
+        small,
+        504,
+        f"Qwen · {window}K matched inputs",
+        f"{n} items for each arm. Top bars show the number correct. Lower bars show attributed seconds per correct answer, including selection and a share of measured startup and idle time. No hourly charge was paid.",
+    )
+    f.svg.insert(-1, LIGHT)
+    m = f.m
+    f.text(m, 28, f"QWEN    /    {window}K WINDOW    /    {n} ITEMS", 15, GRAY, mono=True)
+    f.text(m, 65, "Accuracy and time", 26 if small else 30)
+    f.text(m, 92, "One output token per question", 15, GRAY)
+    for j, (label, unit, color) in enumerate(
+        (
+            ("Correct answers", f"0 to {n}", MINT),
+            ("Seconds per correct", f"0 to {maximum} s", APRICOT),
+        )
+    ):
+        y = 127 + j * 170
+        f.text(m, y, label, 17)
+        f.text(f.right, y, unit, 15, GRAY, "end")
+        f.line(m, y + 14, f.right, y + 14)
+        start = m + (118 if small else 177)
+        width = f.right - start - (73 if small else 127)
+        for i, k in enumerate(order):
+            mid = y + 39 + i * 35
+            r = arms[k]
+            ensure(r["assigned"] == n)
+            t = times[k]
+            fraction = r["quality"] if j == 0 else (t or 0) / maximum
+            value = f"{r['accepted']}/{n}" if j == 0 else ("—" if t is None else f"{t:.1f}")
+            f.text(m, mid + 5, display[k], 15)
+            f.rect(start, mid - 6, width, 12, TRACK)
+            f.rect(start, mid - 6, width * fraction, 12, color)
+            f.text(f.right, mid + 5, value, 15, color, "end", True)
+    f.line(m, 435, f.right, 435)
+    f.text(m, 460, "Time includes selection and setup.", 15, GRAY)
+    f.text(m, 483, "No hourly fee was paid.", 15, GRAY)
+    return f.finish()

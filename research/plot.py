@@ -1209,7 +1209,7 @@ def stage_zero(small):
 
 
 async def generate():
-    from research.v05.figures import compare_caps
+    from research.v05.figures import compare_caps, local_panel
     from research.v05.tables_public import get
 
     v1 = await report(recording())
@@ -1240,12 +1240,14 @@ async def generate():
     links = json.loads((DATA / "jev-v38-analysis.json").read_bytes())
     stream = json.loads((DATA / "jev-v44-analysis.json").read_bytes())
     base, pressure = get("lb4096"), get("lb2048")
+    qwen = get("qwen-16k")
     figures = {}
     for small in (False, True):
         version = "-mobile" if small else ""
         for name, figure in (
             ("v05-mechanics", stage_zero(small)),
             ("v05-longbench", compare_caps(Figure, small, base, pressure)),
+            ("v05-qwen-16k", local_panel(Figure, small, qwen, 16)),
             ("history", history(small, fixtures["middle"], original["middle"])),
             ("retention", matrix(small, rows)),
             ("log-gap", log_gap(small, log, original["log-gap"]["policies"]["jev"], enhanced)),

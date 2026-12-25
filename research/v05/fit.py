@@ -7,13 +7,23 @@ and local outputs. Only derived numbers and public study fingerprints may leave 
 import argparse
 import json
 import random
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from research.provenance import DATA
 from research.v05.grading import PARSER, functions, longbench_labels, union_ns
 from research.v05.packets import by_number
-from research.v05.public import SCHEMA, context, digest, ensure, file_digest, jc, split, transcript
+from research.v05.public import (
+    BOOTSTRAP,
+    SCHEMA,
+    context,
+    digest,
+    ensure,
+    file_digest,
+    jc,
+    split,
+    transcript,
+)
 from research.v05.resources import RAM, REV, SHARDS, sessions
 from research.v05.statistics import (
     RESAMPLES,
@@ -21,6 +31,7 @@ from research.v05.statistics import (
     clustered,
     counts,
     distribution,
+    interval,
     pairs,
 )
 
@@ -272,6 +283,38 @@ def crossover(a, b, ns_a, ns_b):
     return dict(direction="minimum" if saved > 0 else "maximum", price=threshold)
 
 
+def time_sensitivity(items, left, right, field, overhead, n):
+    """Paired host-time savings only. A draw without an acceptance is undefined."""
+    groups = defaultdict(list)
+    for item in items:
+        a, b = (item["arms"][k] for k in (left, right))
+        groups[item[field]].append(
+            (
+                a["wall_ns"] + overhead,
+                b["wall_ns"] + overhead,
+                a["earned"],
+                b["earned"],
+            )
+        )
+    buckets = [tuple(map(sum, zip(*groups[k], strict=True))) for k in sorted(groups)]
+    randomizer = random.Random(BOOTSTRAP)
+    elapsed = []
+    successful = []
+    for _ in range(n):
+        sample = randomizer.choices(buckets, k=len(buckets))
+        x, y, a, b = map(sum, zip(*sample, strict=True))
+        elapsed.append(1 - x / y)
+        if a and b:
+            successful.append(1 - x * b / (y * a))
+    return dict(
+        groups=len(buckets),
+        repetitions=n,
+        time_ci=interval(elapsed, 3),
+        no_ratio=n - len(successful),
+        conditional_per_success_ci=interval(successful, 3),
+    )
+
+
 def summary(data, *, n=RESAMPLES):
     window = data["window"]
     lo, size = PANELS[window]
@@ -332,6 +375,10 @@ def summary(data, *, n=RESAMPLES):
         p = pairs(items, left, right)
         p["domain"] = clustered(items, left, right, "d", 3, n)
         p["item"] = clustered(items, left, right, "i", 3, n)
+        p["metered_sensitivity"] = {
+            name: time_sensitivity(items, left, right, field, setup / size, n)
+            for name, field in (("domain", "d"), ("item", "i"))
+        }
         p["per_million"] = break_even(a, b)
         p["hourly"] = {}
         for k, x in a["scenarios"].items():

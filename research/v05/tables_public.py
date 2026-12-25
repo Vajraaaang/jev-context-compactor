@@ -378,6 +378,70 @@ def long_card(tag):
     return "\n\n".join(sections)
 
 
+def scaling_costs(report):
+    """Compare time, failure, multi-target coverage and billed selection on the same cases."""
+    bands = report["strata"]["l"]
+    rows = []
+    for length in sorted(bands, key=int):
+        for arm in ARMS:
+            z = bands[length]["arms"][arm]
+            rows.append(
+                [
+                    length + "K",
+                    LABELS[arm],
+                    z["assigned"],
+                    z["accepted"],
+                    pc(z["quality"]),
+                    total(z, "complete"),
+                    pc(z["target_recall"]),
+                    z["missing"],
+                    f"{total(z, 'score_input'):,}",
+                    price(z["total_nano"] / 1e9),
+                    f"{total(z, 'reader_wall_ns') / 1e9:,.2f}",
+                    price(z["per_accepted_usd"]),
+                ]
+            )
+    targeted = []
+    for k in ("niah_multivalue", "niah_multiquery", "vt"):
+        view = report["sweep"][str(FAMILIES.index(k))]
+        for length in sorted(view, key=int):
+            values = [view[length]["arms"][arm] for arm in ARMS]
+            targeted.append(
+                [
+                    k,
+                    length + "K",
+                    values[0]["assigned"],
+                    *[f"{total(z, 'complete')} / {z['accepted']}" for z in values],
+                ]
+            )
+    return "\n\n".join(
+        [
+            "### Availability, evidence and cost at each length",
+            "Complete means all target units appeared in the preserved source ranges. Presence counts individual target units. USD includes selection. Reader seconds use each arm's standalone workload, including cached outputs at their original measured duration.",
+            table(
+                [
+                    "Length",
+                    "Arm",
+                    "N",
+                    "Full credit",
+                    "Score",
+                    "Complete",
+                    "Presence",
+                    "Missing",
+                    "Scorer inputs",
+                    "USD",
+                    "Reader s",
+                    "USD / full credit",
+                ],
+                rows,
+            ),
+            "### Multi-span cases",
+            "Each cell shows two counts on the same assignments. The first counts complete evidence and the second counts fully correct answers. They need not refer to the same cases.",
+            table(["Task", "Length", "N", *[LABELS[a] for a in ARMS]], targeted),
+        ]
+    )
+
+
 def ruler_card(tag):
     x = get(tag)
     series = sorted((int(i), i + "K") for i in x["strata"]["l"])
@@ -479,10 +543,22 @@ def qwen_card(window):
         )
     intervals = []
     scenarios = []
+    bounds = []
     for key in ("v05_full", "bm25_full", "v05_bm25"):
         r = s["comparisons"][key]
         u, v = key.split("_")
         title = f"{method[u]} vs {method[v]}"
+        for tag in ("domain", "item"):
+            draw = r["metered_sensitivity"][tag]
+            bounds.append(
+                [
+                    title,
+                    tag,
+                    interval(draw["time_ci"]),
+                    interval(draw["conditional_per_success_ci"]),
+                    draw["no_ratio"],
+                ]
+            )
         intervals.append(
             [
                 title,
@@ -570,6 +646,17 @@ def qwen_card(window):
             ],
             scenarios,
         ),
+        table(
+            [
+                "Metered time",
+                "Unit",
+                "Time saved CI (%)",
+                "Time saved / correct CI (%)",
+                "Undefined draws",
+            ],
+            bounds,
+        ),
+        "Timing intervals keep the shared overhead per assignment fixed. A draw with zero correct answers in either arm has no per-success ratio. That interval is conditional on the remaining draws. Time savings exclude the dollar cost of selection.",
         f"The reader produced {3 * len(data['items'])} decisions. The model calls took {t['engine_ns'] / 1e9:,.2f} s. "
         f"Measured decision intervals totaled {t['host_ns'] / 1e9:,.2f} s. "
         f"The monitors covered {t['monitor_ns'] / 1e9:,.2f} s. This includes {t['setup_ready_ns'] / 1e9:,.2f} s for loads that reached readiness "

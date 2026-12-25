@@ -136,6 +136,16 @@ def test_hourly_crossing_requires_correct_task_normalization():
     assert fit.crossover(expensive, dict(accepted=0), hour, hour)["direction"] == "undefined"
 
 
+def test_no_success_resamples_remain_visible_in_the_timing_sensitivity():
+    items = [
+        dict(i=i, d=i, arms=dict(full=dict(wall_ns=30, earned=1), v05=dict(wall_ns=10, earned=i)))
+        for i in range(2)
+    ]
+    out = fit.time_sensitivity(items, "v05", "full", "d", 10, 1000)
+    assert out["time_ci"] == [0.5, 0.5]
+    assert 0 < out["no_ratio"] < 1000 and out["conditional_per_success_ci"] == [0.0, 0.5]
+
+
 def test_local_wall_time_keeps_failed_load_and_idle_time():
     from research.v05.local_usage import periods
 
@@ -252,3 +262,94 @@ def test_progressive_cost_and_quality_cannot_silently_drop_expensive_failures():
     assert result["optimistic"]["v05"]["possible"] == 311
     assert sum(x["arms"]["v05"]["common_calls"] for x in record["records"]) == 18
     assert sum(x["arms"]["v04"]["common_calls"] for x in record["records"]) == 6462
+
+
+@pytest.mark.parametrize(
+    "swe,tb,rollover", [(2, 1, False), (2, 0, True), (1, 5, True), (0, 0, True)]
+)
+def test_agent_gate_keeps_all_trials_and_requires_both_floors(swe, tb, rollover):
+    from research.v05.agent_calibration import EXPECTED, decision
+
+    rows = []
+    for i, (suite, ordinal) in enumerate(EXPECTED):
+        hit = int(i < swe if suite == "swe" else i - 10 < tb)
+        rows.append(
+            dict(
+                i=i,
+                suite=suite,
+                ordinal=ordinal,
+                accepted=hit,
+                missing=0,
+                status="submitted",
+                official=hit,
+                changed=1,
+                generations=4,
+            )
+        )
+    result = decision(rows)
+    assert result["rollover"] is rollover
+    assert result["suites"]["swe"]["assigned"] == 10
+    assert result["suites"]["tb"]["assigned"] == 5
+    rows[8].update(missing=1, status="environment", accepted=0)
+    assert decision(rows)["suites"]["swe"]["bounds"] == [swe / 10, (swe + 1) / 10]
+    with pytest.raises(ValueError):
+        decision(rows[:-1])
+    rows[8]["accepted"] = 1
+    with pytest.raises(ValueError):
+        decision(rows)
+
+
+@pytest.mark.parametrize("field", ["official", "changed", "generations"])
+def test_no_autonomous_credit_without_a_model_change_and_an_official_pass(field):
+    from research.v05.agent_calibration import EXPECTED, decision
+
+    rows = [
+        dict(
+            i=i,
+            suite=suite,
+            ordinal=ordinal,
+            accepted=1,
+            missing=0,
+            status="submitted",
+            official=1,
+            changed=1,
+            generations=1,
+        )
+        for i, (suite, ordinal) in enumerate(EXPECTED)
+    ]
+    rows[-1][field] = 0
+    with pytest.raises(ValueError):
+        decision(rows)
+
+
+def test_16k_qwen_has_45_matched_decisions_and_bears_all_selection_and_idle_cost():
+    from research.v05.economics import payload
+
+    result = fit.verify(DATA, 16384)
+    arms = result["arms"]
+    assert [arms[k]["accepted"] for k in fit.ARMS] == [7, 6, 9]
+    assert [arms[k]["reader_input"]["total"] for k in fit.ARMS] == [198268, 59514, 64537]
+    assert [arms[k]["reader_local_out"]["total"] for k in fit.ARMS] == [15] * 3
+    assert [arms[k]["total_nano"] for k in fit.ARMS] == [0, 0, 4999533]
+    pair = result["comparisons"]["v05_full"]
+    assert pair["domain"]["ci"][0] == 0 and pair["item"]["ci"][0] < 0
+    assert pair["metered_sensitivity"]["domain"]["no_ratio"] == 348
+    assert pair["hourly"]["metered"]["price"] == pytest.approx(0.01292004767)
+    assert pair["per_million"]["price"] == pytest.approx(0.02626094790)
+    view = next(x for x in payload() if x["key"] == "qwen-16k")
+    for group in view["groups"]:
+        for row in group["rows"]:
+            assert row["n"] == 15 and row["measured"] == row["fixed"]
+            if group["scenario"]:
+                a = arms[row["key"]]
+                assert row["seconds"] == pytest.approx(a["scenarios"][group["scenario"]] / 1e9)
+            else:
+                assert "seconds" not in row
+    data = json.loads((DATA / "v05-qwen-16k.json").read_bytes())
+    r = data["resources"]
+    assert len(r["runs"]) == 6 and r["starts"] == [0, 1]
+    assert r["runs"][-1]["peak_pressure"] == 1 and not r["runs"][-1]["new_swapout"]
+    assert r["gap_ns"] > 0 and r["remaining_ns"] > 0
+    data["items"][0]["arms"]["v05"]["score_nano"] = 0
+    with pytest.raises(ValueError):
+        fit.summary(data, n=5)
