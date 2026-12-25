@@ -2,7 +2,7 @@
 
 import asyncio
 
-from jev_compactor import plan
+from research.legacy import plan
 
 from ..controls import join, matched
 from . import agent, v38, v54, v57

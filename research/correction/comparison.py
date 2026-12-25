@@ -3,10 +3,11 @@
 import math
 from hashlib import sha256
 
-from jev_compactor import Coverage, EvidenceError, JevError, JevReply, Receipt, Transcript, plan
+from jev_compactor import Coverage, EvidenceError, JevError, JevReply, Receipt, Transcript
 from jev_compactor.jev import validate
 from jev_compactor.protocol import dumps, load_object
 from jev_compactor.selection import _finish, _protection, _wire
+from research.legacy import plan
 
 from .contract import BODIES, LIMIT, PLAN_BYTES, Case, Links, Packet
 from .rewrite import Independent

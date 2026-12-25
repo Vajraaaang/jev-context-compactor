@@ -5,8 +5,9 @@ from hashlib import sha256
 from random import Random
 
 from examples.validation import Change, Run, audit_only
-from jev_compactor import Block, Transcript, count_tokens, plan
+from jev_compactor import Block, Transcript, count_tokens
 from jev_compactor.protocol import dumps, load_object
+from research.legacy import plan
 
 from .workspace import require
 

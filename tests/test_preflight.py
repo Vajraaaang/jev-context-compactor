@@ -8,7 +8,7 @@ from research.preflight import CAPS, DATA, FAMILIES, PROTOCOL, TASKS, source, sp
 
 
 def test_recorded_preflight_cases_and_unchanged_manifests():
-    from jev_compactor import plan
+    from research.legacy import plan
 
     data = json.loads((DATA / "jev-preflight-v9.json").read_bytes())
     assert data["protocol"] == hashlib.sha256(PROTOCOL.read_bytes()).hexdigest()

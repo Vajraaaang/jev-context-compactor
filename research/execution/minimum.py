@@ -7,9 +7,10 @@ from collections import defaultdict
 from itertools import product
 from pathlib import Path
 
-from jev_compactor import count_tokens, plan
+from jev_compactor import count_tokens
 from jev_compactor.protocol import SCHEMA
 from jev_compactor.selection import _wire
+from research.legacy import plan
 
 from ..provenance import DATA
 from . import v18, v20, v29

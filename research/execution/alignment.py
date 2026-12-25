@@ -5,11 +5,12 @@ import time
 from itertools import product
 from pathlib import Path
 
-from jev_compactor import Block, count_tokens, plan
+from jev_compactor import Block, count_tokens
 from jev_compactor.jev import batches
 from jev_compactor.protocol import SCHEMA, dumps
 from jev_compactor.selection import _wire
 from jev_compactor.views import Group, pages
+from research.legacy import plan
 
 from .. import page_pairs
 from ..provenance import DATA

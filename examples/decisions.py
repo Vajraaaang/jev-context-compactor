@@ -3,7 +3,8 @@
 import asyncio
 import json
 
-from jev_compactor import BudgetError, EvidenceError, JevLimitError, JevRequired, compact, plan
+from jev_compactor import BudgetError, EvidenceError, JevLimitError, JevRequired
+from research.legacy import compact, plan
 
 
 def span(source, phrase):

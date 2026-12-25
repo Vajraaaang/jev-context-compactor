@@ -5,8 +5,9 @@ import random
 import time
 from dataclasses import dataclass
 
-from jev_compactor import Block, plan
+from jev_compactor import Block
 from jev_compactor.protocol import dumps
+from research.legacy import plan
 
 from ..provenance import DATA
 from .journal import Study, binding, check, sha

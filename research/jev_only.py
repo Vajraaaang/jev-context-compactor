@@ -8,11 +8,12 @@ from collections import OrderedDict, defaultdict
 from pathlib import Path
 from statistics import mean
 
-from jev_compactor import Block, JevLimitError, Transcript, count_tokens, plan
+from jev_compactor import Block, JevLimitError, Transcript, count_tokens
 from jev_compactor.protocol import dumps
 from jev_compactor.views import snapshot
 from pilot.fixture_plan import FREEZE, fingerprint, frozen, request_body
 from pilot.replay import _ranking, recording, report
+from research.legacy import plan
 
 from .ablation import PLAN as FAMILIES
 from .ablation import bm25

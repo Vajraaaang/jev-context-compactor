@@ -5,8 +5,8 @@ import json
 from dataclasses import asdict
 from time import perf_counter_ns
 
-from jev_compactor import plan
 from jev_compactor.protocol import dumps
+from research.legacy import plan
 
 from ..provenance import DATA
 from . import v20

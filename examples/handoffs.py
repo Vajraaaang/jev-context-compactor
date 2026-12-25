@@ -3,12 +3,13 @@
 import asyncio
 import json
 
-from jev_compactor import BudgetError, Transcript, plan
+from jev_compactor import BudgetError, Transcript
 from research.controls import matched
 from research.execution import v40
 from research.execution.analysis import responses
 from research.execution.audit import measurement
 from research.execution.journal import check
+from research.legacy import plan
 from research.provenance import DATA
 from research.workflow_probe import collect
 

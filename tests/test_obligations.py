@@ -61,8 +61,11 @@ def test_preflight_checks_joint_pages_including_parallel_siblings():
         end = (other, 5395, 5400)
         for item in [beginning, end]:
             assert plan(source, "find", 540, required_ranges=[item]).requests
-        with pytest.raises(EvidenceError, match="view"):
-            plan(source, "find", 540, required_ranges=[beginning, end])
+        # Separate endpoints can now coexist. Neither endpoint may affect the ranking.
+        p = plan(source, "find", 540, required_ranges=[beginning, end])
+        assert p.requests == plan(source, "find", 540).requests
+        out = p.resolve(reply(r) for r in p.requests)
+        out.verify(source, "find", required_ranges=[beginning, end])
     # Transport pages are only separate judgments when the full group fits.
     long = [Block.call("c", "log", "{}"), Block.result("z", "c", "status 1\n" * 3000)]
     cap = plan(long, "find", 100000).before

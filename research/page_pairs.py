@@ -6,10 +6,11 @@ from itertools import combinations
 from pathlib import Path
 from types import SimpleNamespace
 
-from jev_compactor import count_tokens, plan
+from jev_compactor import count_tokens
 from jev_compactor.jev import MAX_QUESTIONS, batches
 from jev_compactor.protocol import dumps
 from jev_compactor.views import Group, pages, snapshot, view
+from research.legacy import plan
 
 from .measure import fingerprint
 from .preflight import CAPS, FAMILIES, oracle, parse, sha, source

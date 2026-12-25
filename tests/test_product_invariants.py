@@ -102,21 +102,23 @@ def test_call_bound_never_constructs_impossible_pages_and_never_applies_to_custo
     (group,) = snapshot(history)
     floor = plan(history, "explain", 10000).minimum
     call_cost = count_tokens("".join(v.line for v in group.views[:2]))
-    original = engine.pages
+    original = engine.partition
     visits = []
 
     def counts(*args, **kwargs):
         visits.append(args[1])
         return original(*args, **kwargs)
 
-    monkeypatch.setattr(engine, "pages", counts)
+    monkeypatch.setattr(engine, "partition", counts)
     for extra in (0, 1, call_cost - 1, call_cost):
         cap = floor + extra
         visits.clear()
         early = plan(history, "explain", cap)
         assert not visits and not early.requests
         slow = plan(history, "explain", cap, measure=lambda s: count_tokens(s))
-        assert visits and slow.resolve().stdin == early.resolve().stdin
+        if extra:
+            assert visits and slow.requests
+        assert slow.resolve(reply(r) for r in slow.requests).stdin == early.resolve().stdin
     # A wider cap on the same object must be allowed to page and score.
     assert plan(history, "explain", floor + 230).requests
 

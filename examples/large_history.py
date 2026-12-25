@@ -3,7 +3,8 @@
 import asyncio
 import json
 
-from jev_compactor import JevLimitError, JevSession, compact, plan
+from jev_compactor import JevLimitError, JevSession
+from research.legacy import compact, plan
 
 
 async def handoff(history, task, required, send, *, max_requests):

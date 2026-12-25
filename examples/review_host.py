@@ -25,6 +25,8 @@ class Delivery:
 class ReviewHost:
     """The application owns revision changes and may take a verified result once."""
 
+    _compact = staticmethod(compact)
+
     def __init__(self, session: JevSession):
         self._loop = asyncio.get_running_loop()
         self._session = session
@@ -69,7 +71,7 @@ class ReviewHost:
             source, task, instructions = self._state
             prefix = source.snapshot(required_ids=known_ids)
             spans = tuple(required)
-            out = await compact(
+            out = await self._compact(
                 prefix,
                 task,
                 budget,

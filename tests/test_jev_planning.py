@@ -49,8 +49,9 @@ def test_missing_samples_and_nonpositive_times_invalidate_comparisons():
             p.summarize(runs, d["steps"])
 
 
-def test_current_planner_reconstructs_measured_manifests_on_both_objectives():
+def test_archived_planner_reconstructs_measured_manifests_on_both_objectives():
     import jev_compactor as jc
+    from research.legacy import plan
 
     records = {tuple(r["key"]): r for r in load()["runs"]}
     for n in p.SIZES:
@@ -60,4 +61,4 @@ def test_current_planner_reconstructs_measured_manifests_on_both_objectives():
         for cap in p.CAPS:
             expected = records[(n, cap, "prepared", "candidate", 0)]["decisions"]
             for task in p.TASKS:
-                assert p.manifest(jc.plan(prepared, task, cap)) == expected[task]
+                assert p.manifest(plan(prepared, task, cap)) == expected[task]

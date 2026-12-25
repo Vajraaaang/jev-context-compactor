@@ -83,7 +83,7 @@ asyncio.run(main())
 
 ```text
 full 674 674
-242 mandatory tokens, 3 unsent requests
+242 mandatory tokens, 4 unsent requests
 ```
 
 A plain iterable of `Block` also works. Append completed parallel exchanges with one `extend`. Keep the source when objectives change. A snapshot fixes the prefix, and `required_ids` makes whole exchanges mandatory for just that decision. Use `pinned=True` or `unresolved=True` for durable protections on a block.

@@ -6,9 +6,10 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from jev_compactor import Block, EvidenceError, JevSession, Transcript, compact, plan
+from jev_compactor import Block, EvidenceError, JevSession, Transcript
 from jev_compactor.protocol import dumps
 from jev_compactor.views import pages, snapshot
+from research.legacy import compact, plan
 
 from ..controls.matched import control, score
 from ..provenance import DATA

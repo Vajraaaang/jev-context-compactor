@@ -5,8 +5,8 @@ import math
 import re
 from collections import Counter
 
-from jev_compactor.engine import _packing_unit
 from jev_compactor.selection import Coverage, _finish
+from research.legacy import _packing_unit
 
 from ..ablation import bm25
 from .lexical import tfidf

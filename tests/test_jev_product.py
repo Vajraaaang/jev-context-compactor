@@ -274,7 +274,10 @@ def test_no_dispatch_until_limits_and_all_preconditions_pass():
         with pytest.raises(ValueError):
             await compact([Block.call("a", "read", "{}")], "q", 250, jev=j)
         assert (await compact(notes(2), "q", 999, jev=j)).policy == "full"
-        assert (await compact([Block("huge", "x " * 1000)], "q", 250, jev=j)).policy == "mandatory"
+        big = [Block("huge", "x " * 1000)]
+        with pytest.raises(jc.JevRequired):
+            await compact(big, "q", 250)
+        assert (await compact(big, "q", 250, jev=j, mandatory_only=True)).policy == "mandatory"
         assert not j.closed
 
     asyncio.run(run())
@@ -372,17 +375,20 @@ def test_repeated_preparation_avoids_known_impossible_page_counts(monkeypatch):
     assert jc.plan(t, "tag", 800).requests == jc.plan(tuple(t), "tag", 800).requests
 
 
-def test_if_all_admissible_groups_fit_no_relevance_choice_or_spend():
+def test_complete_host_index_skips_scoring_but_optional_prose_does_not():
     source = [Block("impossible", "big " * 3000), *notes(4)]
     floor = jc.plan(source[1:], "why", 999).before
 
     async def forbidden(req):
         pytest.fail("sent a request without a choice")
 
-    result = asyncio.run(compact(source, "why", floor, jev=jc.JevSession(forbidden)))
+    indexed = Transcript(source).snapshot(required_ids=[b.id for b in source[1:]])
+    result = asyncio.run(compact(indexed, "why", floor, jev=jc.JevSession(forbidden)))
     assert result.ids == ("b0", "b1", "b2", "b3") and not result.receipts
-    assert result.policy == "admissible" and result.coverage.scored == 0
-    result.verify(source, "why")
+    assert result.policy == "mandatory" and result.coverage.scored == 0
+    result.verify(indexed, "why")
+    with pytest.raises(jc.JevRequired):
+        asyncio.run(compact(source, "why", floor))
     with pytest.raises(jc.JevRequired):
         asyncio.run(compact(source, "why", floor - 1))
 
@@ -570,11 +576,14 @@ def test_wire_limit_preserves_greedy_boundaries_with_json_escapes():
         assert batches("雪", items, b"", size) == tuple(expected)
 
 
-def test_more_than_256_admissible_records_with_no_decision_bypass_scoring():
+def test_more_than_256_optional_records_need_explicit_wide_admission_or_host_index():
     source = notes(260)
     budget = jc.plan(source, "task", 100000).before
-    result = jc.plan([*source, Block("large", "log " * budget)], "task", budget).resolve()
-    assert result.after == budget and result.policy == "admissible"
+    h = Transcript([*source, Block("large", "log " * budget)])
+    with pytest.raises(jc.JevLimitError):
+        jc.plan(h, "task", budget)
+    result = jc.plan(h.snapshot(required_ids=[b.id for b in source]), "task", budget).resolve()
+    assert result.after == budget and result.policy == "mandatory"
 
 
 def test_late_reply_cannot_turn_a_timed_out_attempt_into_a_selection():
@@ -612,7 +621,8 @@ def test_page_token_reuse_is_bounded_and_matches_fresh_plans(monkeypatch):
 
     monkeypatch.setattr(views, "count_tokens", record)
     first = jc.plan(t, "task", 480)
-    assert counted and first.requests
+    # Only the fixed call floor, no speculative reader counts for scorer tiles.
+    assert counted == [len(views.snapshot(t)[0].views[0].line)] and first.requests
     counted.clear()
     assert jc.plan(t, "task", 480).requests == first.requests
     assert not counted

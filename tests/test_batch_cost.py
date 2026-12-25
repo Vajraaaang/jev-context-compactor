@@ -6,15 +6,17 @@ from pathlib import Path
 
 import pytest
 
-from jev_compactor import plan
 from research import batch_cost as cost
+from research.legacy import adapter_digest, plan
 
 
 def test_batch_limits_and_complete_prefix_totals():
     data = json.loads((cost.DATA / "jev-batches-v13.json").read_bytes())
     assert not data["advance"] and data["requests_sent"] == 0
     assert data["protocol"] == cost.sha(cost.PROTOCOL.read_bytes())
-    assert data["script"] == cost.sha(Path(cost.__file__).read_bytes())
+    assert adapter_digest(cost.__file__, data["script"]) == cost.sha(
+        Path(cost.__file__).read_bytes()
+    )
     for cap, n in cost.SERIES.items():
         rows = data["traces"][str(cap)]
         assert len(rows) == n

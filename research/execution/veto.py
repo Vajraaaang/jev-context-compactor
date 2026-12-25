@@ -5,7 +5,8 @@ import sys
 import time
 from collections import Counter, defaultdict
 
-from jev_compactor import EvidenceError, Transcript, plan
+from jev_compactor import EvidenceError, Transcript
+from research.legacy import plan
 
 from ..provenance import DATA
 from . import v29

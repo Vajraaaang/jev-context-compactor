@@ -3,6 +3,7 @@
 import json
 
 from research.execution import alignment, minimum
+from research.legacy import adapter_digest
 from research.provenance import DATA
 
 
@@ -12,7 +13,7 @@ def load(v):
 
 def test_minimum_is_conditional_on_declared_requirements():
     data = load(35)
-    assert minimum.main() == data
+    assert minimum.main() == {**data, "script": adapter_digest(minimum.__file__, data["script"])}
     assert data["requests_sent"] == 0
     assert sum(row["possible"] for cases in data["rows"].values() for row in cases) == 288768
     assert sum(cell["legal"] for cell in data["summary"].values()) == 31744
@@ -54,7 +55,10 @@ def test_no_partial_or_adjacent_span_counts_as_complete():
 
 def test_alternative_views_trade_off_different_dependencies():
     data = load(36)
-    assert alignment.main() == data
+    assert alignment.main() == {
+        **data,
+        "script": adapter_digest(alignment.__file__, data["script"]),
+    }
     assert data["requests_sent"] == 0
     for example in data["layouts"]:
         arms = example["arms"]

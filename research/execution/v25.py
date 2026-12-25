@@ -5,8 +5,8 @@ import json
 import time
 from dataclasses import asdict
 
-from jev_compactor import plan
 from jev_compactor.protocol import dumps
+from research.legacy import plan
 
 from ..provenance import DATA
 from . import v23, v24

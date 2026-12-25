@@ -10,6 +10,7 @@ import jev_compactor as jc
 from jev_compactor.jev import MAX_BYTES, batches
 from jev_compactor.protocol import dumps
 from jev_compactor.selection import _protection, _wire
+from research.legacy import plan
 
 from .measure import fingerprint
 from .planning import TASKS, batch, manifest, sha
@@ -90,13 +91,13 @@ def observe(history, task, cap, base, size, lru):
         if size >= 8 or str(error) != "too many Jev requests":
             raise
         try:
-            jc.plan(history, task, cap, batch_size=size)
+            plan(history, task, cap, batch_size=size)
         except jc.JevLimitError as second:
             if str(error) == str(second):
                 return {"failure": "request_limit"}
             raise
         raise ValueError("public planner did not reject") from error
-    if size <= 8 and requests != jc.plan(history, task, cap, batch_size=size).requests:
+    if size <= 8 and requests != plan(history, task, cap, batch_size=size).requests:
         raise ValueError("non-equivalent grouping")
     evidence = []
     for req in requests:
@@ -113,7 +114,7 @@ def collect(cap):
     lrus = {s: OrderedDict() for s in SIZES}
     steps = []
     for history, task in trace(cap):
-        base = jc.plan(history, task, cap)
+        base = plan(history, task, cap)
         arms = {str(size): observe(history, task, cap, base, size, lrus[size]) for size in SIZES}
         steps.append(dict(before=base.before, source=base._ctx.source_hash, arms=arms))
         if cap == 1440:

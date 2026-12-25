@@ -6,11 +6,12 @@ import random
 from pathlib import Path
 from time import perf_counter_ns as clock
 
-from jev_compactor import Block, plan
+from jev_compactor import Block
 from jev_compactor.jev import MAX_BYTES, build, validate
 from jev_compactor.protocol import dumps
 from jev_compactor.selection import Coverage, _finish
 from jev_compactor.views import snapshot
+from research.legacy import plan
 
 from ..controls.join import select
 from ..provenance import DATA

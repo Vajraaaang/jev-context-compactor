@@ -5,11 +5,12 @@ import random
 from dataclasses import dataclass
 from pathlib import Path
 
-from jev_compactor import Block, plan
+from jev_compactor import Block
 from jev_compactor.jev import MAX_BYTES, build, validate
 from jev_compactor.protocol import dumps, load_object
 from jev_compactor.selection import Coverage, _finish
 from jev_compactor.views import pages, snapshot
+from research.legacy import plan
 
 from . import agent
 from .journal import check, sha

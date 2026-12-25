@@ -5,9 +5,9 @@ import time
 from collections import Counter, defaultdict
 from itertools import combinations
 
-from jev_compactor.engine import _packing_unit
 from jev_compactor.protocol import DEFAULT_INSTRUCTIONS
 from jev_compactor.selection import Coverage, _finish
+from research.legacy import _packing_unit
 
 from ..provenance import DATA
 from ..workflow_probe import collect

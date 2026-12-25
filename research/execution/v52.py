@@ -3,8 +3,9 @@
 import asyncio
 from time import perf_counter_ns as clock
 
-from jev_compactor import Block, JevSession, Transcript, compact, plan
+from jev_compactor import Block, JevSession, Transcript
 from jev_compactor.protocol import load_object
+from research.legacy import compact, plan
 
 from . import agent, scale
 from .journal import check, sha

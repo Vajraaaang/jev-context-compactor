@@ -5,8 +5,9 @@ import json
 from pathlib import Path
 from time import perf_counter_ns as clock
 
-from jev_compactor import JevLimitError, JevSession, compact, plan
+from jev_compactor import JevLimitError, JevSession
 from jev_compactor.protocol import dumps
+from research.legacy import compact, plan
 
 from ..provenance import DATA
 from . import scale

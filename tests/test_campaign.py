@@ -221,8 +221,10 @@ def test_actual_maximum_saturation_cancels_all_pending_tasks():
 def test_recorded_correction_has_one_rendering_across_apis(tmp_path):
     from dataclasses import asdict
 
+    from test_jev_product import reply
     from test_offline import cli
 
+    from jev_compactor import plan
     from research.execution import v29
     from research.execution.analysis import responses
 
@@ -230,6 +232,7 @@ def test_recorded_correction_has_one_rendering_across_apis(tmp_path):
     recorded = responses(v29.prepare()[1], audit.measurement(29))
     frames = []
     expected = []
+    historical = []
     for i, arm, c, p in v29.layouts(release):
         if i != 0:
             continue
@@ -237,19 +240,33 @@ def test_recorded_correction_has_one_rendering_across_apis(tmp_path):
         out = p.resolve(receipts)
         p.verify(out)
         out.verify(c.history, c.task)
+        historical.append(out.stdin)
+        mode = "joint" if arm == "joint" else 8
+        current = plan(c.history, c.task, c.cap, batch_size=mode)
+        changed = current.requests != p.requests
         frame = json.dumps(
             dict(
                 history=[asdict(b) for b in c.history],
                 task=c.task,
                 input_budget=c.cap,
-                batch_size="joint" if arm == "joint" else 8,
+                batch_size=mode,
                 replies={r.digest: json.loads(r.body) for r in receipts},
             )
         ).encode()
+        if changed:
+            refusal = json.loads(cli(tmp_path, "compact", data=frame, expected=2))
+            assert refusal["error"]["code"] == "invalid_jev_reply"
+            receipts = [reply(q) for q in current.requests]
+            request = json.loads(frame)
+            request["replies"] = {r.digest: json.loads(r.body) for r in receipts}
+            frame = json.dumps(request).encode()
+        out = current.resolve(receipts)
+        current.verify(out)
+        out.verify(c.history, c.task)
         actual = json.loads(cli(tmp_path, "compact", data=frame))
         assert actual == json.loads(json.dumps(dict(ok=True, result=out.to_dict())))
         expected.append(actual)
         frames.append(frame)
-    assert len(frames) == 2 and expected[0]["result"]["stdin"] != expected[1]["result"]["stdin"]
+    assert len(frames) == 2 and historical[0] != historical[1]
     output = cli(tmp_path, "worker", data=b"\n".join([*frames, frames[0]]) + b"\n")
     assert list(map(json.loads, output.splitlines())) == [*expected, expected[0]]

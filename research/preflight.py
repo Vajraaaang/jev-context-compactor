@@ -6,7 +6,8 @@ from collections import defaultdict
 from itertools import product
 from pathlib import Path
 
-from jev_compactor import Block, EvidenceError, Transcript, count_tokens, plan
+from jev_compactor import Block, EvidenceError, Transcript, count_tokens
+from research.legacy import plan
 
 from .measure import fingerprint
 from .provenance import DATA, ROOT

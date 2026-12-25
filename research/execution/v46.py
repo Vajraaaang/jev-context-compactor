@@ -4,8 +4,8 @@ import json
 from dataclasses import asdict
 from time import perf_counter_ns as clock
 
-from jev_compactor import plan
 from jev_compactor.protocol import dumps
+from research.legacy import plan
 
 from ..controls.join import select
 from ..provenance import DATA

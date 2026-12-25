@@ -4,8 +4,9 @@ import asyncio
 from dataclasses import replace
 from time import perf_counter_ns as now
 
-from jev_compactor import JevLimitError, compact, plan
+from jev_compactor import JevLimitError
 from jev_compactor.protocol import DEFAULT_INSTRUCTIONS
+from research.legacy import compact, plan
 
 from . import agent, pressure, scale
 from .journal import check

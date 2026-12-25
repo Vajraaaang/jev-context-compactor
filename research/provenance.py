@@ -235,6 +235,7 @@ def replay():
 
 def compatibility():
     """Compare current behavior separately, preserving both true code identities."""
+    from .legacy import adapter_digest
     from .measure import fingerprint
 
     for module, name, key in (
@@ -253,6 +254,13 @@ def compatibility():
             else hashlib.sha256((ROOT / "research/ablation.py").read_bytes()).hexdigest()
         )
         expected = {**original, key: current}
+        if key == "library":
+            path = f"research/{module}.py"
+            historical = git("show", f"{STUDIES[name][0]}:{path}")
+            if hashlib.sha256(historical).hexdigest() != original["script"]:
+                raise ValueError(f"historical driver mismatch: {module}")
+            expected["script"] = adapter_digest(ROOT / path, original["script"])
+            print("archived driver", original["script"], "adapter", expected["script"])
         if "lock" in original:
             # The release number changed. Require every dependency byte to stay identical.
             old_lock = git("show", f"{STUDIES[name][0]}:uv.lock")
@@ -271,7 +279,7 @@ def compatibility():
             expected["lock"] = hashlib.sha256(new_lock).hexdigest()
         if fresh != expected:
             raise ValueError(f"current behavior differs: {module}")
-        print("current outputs match", name, key, current)
+        print("offline replay outputs match", name, key, current)
 
     recorded = json.loads((DATA / "jev-workflows-v11.json").read_bytes())
     for module in ("debugging", "incident", "researcher", "support"):

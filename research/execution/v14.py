@@ -1,7 +1,8 @@
 """One synthetic interface observation. No agent selection, no V8 data."""
 
-from jev_compactor import Block, plan
+from jev_compactor import Block
 from jev_compactor.protocol import dumps
+from research.legacy import plan
 
 from ..provenance import DATA
 from .journal import Study, binding, check, sha

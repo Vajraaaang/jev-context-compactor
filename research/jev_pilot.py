@@ -5,9 +5,10 @@ import hashlib
 import json
 from pathlib import Path
 
-from jev_compactor import Block, count_tokens, plan
+from jev_compactor import Block, count_tokens
 from jev_compactor.jev import MODEL
 from jev_compactor.views import snapshot
+from research.legacy import plan
 
 from .ablation import bm25
 from .controls import compact, word_overlap

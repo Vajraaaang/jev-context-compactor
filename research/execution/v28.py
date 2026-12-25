@@ -9,11 +9,12 @@ from dataclasses import dataclass, replace
 from hashlib import sha256
 from pathlib import Path
 
-from jev_compactor import Block, JevSession, Transcript, compact, plan
+from jev_compactor import Block, JevSession, Transcript
 from jev_compactor.jev import MAX_BYTES, build
 from jev_compactor.protocol import dumps
 from jev_compactor.selection import _protection, _wire
 from jev_compactor.views import snapshot
+from research.legacy import compact, plan
 
 from ..controls.matched import control, score
 from ..controls.prefix import similarity, words

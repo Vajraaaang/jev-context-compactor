@@ -9,10 +9,18 @@ from research.execution import v40
 from research.execution.analysis import responses
 from research.execution.audit import measurement
 from research.execution.journal import check
+from research.legacy import compact as archived_compact
 from research.provenance import DATA
 from research.workflow_probe import collect
 
 from .review_host import Rejected, ReviewHost
+
+
+class ArchivedHost(ReviewHost):
+    """Bind the V48 handoff to the original questions, including page widths."""
+
+    _compact = staticmethod(archived_compact)
+
 
 # The application, not a span or a model, identifies the actual records to protect.
 KNOWN = {
@@ -36,7 +44,7 @@ async def run_case(first, second, observations, archive):
         return archive[req.digest]
 
     session = JevSession(replay, concurrency=2)
-    host = ReviewHost(session)
+    host = ArchivedHost(session)
     deadline = asyncio.get_running_loop().time() + 30
     a, h1, _, _ = first
     b, h2, _, floor = second

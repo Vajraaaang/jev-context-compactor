@@ -19,7 +19,6 @@ from .jev import (
     JevRequired,
     JevSession,
     Receipt,
-    batches,
     build,
     valid_scores,
     validate,
@@ -31,7 +30,6 @@ from .selection import (
     Requirement,
     Selection,
     _Context,
-    _count,
     _finish,
     _prepare,
     _protection,
@@ -39,8 +37,9 @@ from .selection import (
     _validated,
     _wire,
 )
+from .tiles import pack, partition, tiled_batches
 from .tokens import count_tokens
-from .views import _WIDTHS, EvidenceError, Group, pages
+from .views import EvidenceError, Group
 
 
 @dataclass(frozen=True, slots=True)
@@ -113,160 +112,62 @@ class JevPlan:
         return result
 
     def _pack(self, receipts: tuple[Receipt, ...]) -> Selection:
+        ctx = self._ctx
         if self._options and not self.requests:
-            out = _finish(
-                self._ctx,
-                list(self._options),
+            return _finish(
+                ctx,
+                [],
                 {},
                 {},
                 "admissible",
                 Coverage(len(self._options), 0, 0, 0),
+                excerpts="tiles",
+                packed=[*ctx.protected, *self._options],
             )
-            if any(d.reason == "budget" for d in out.audit):
-                raise ValueError("non-monotone measure changed the admissible set")
-            return out
-        scores = {}
-        weights: dict[int, float] = {}
-        best: dict[int, Group] = {}
-        values = (s for receipt in receipts for s in receipt.scores)
-        for group, score in zip(self._options, values, strict=True):
-            # One alternative per exchange. Earliest page breaks a within-group tie.
-            if group.index not in weights or score > weights[group.index]:
-                weights[group.index] = score
-                best[group.index] = _packing_unit(self._ctx, group)
-        for i, g in best.items():
-            for v in g.views:
-                scores[v.block.id] = weights[i]
+        chosen, weights = pack(ctx, self._options, receipts)
+        scores = {
+            v.block.id: weights[g.index] for g in ctx.groups if g.index in weights for v in g.views
+        }
         n = len(self._options)
-        policy = "jev" if n else "full" if self.before <= self._ctx.budget else "mandatory"
+        policy = "jev" if n else "full" if self.before <= ctx.budget else "mandatory"
         return _finish(
-            self._ctx,
-            list(best.values()),
+            ctx,
+            [],
             weights,
             scores,
             policy,
             Coverage(n, n, n, n),
             receipts=receipts,
+            excerpts="tiles",
+            packed=chosen,
         )
-
-
-def _packing_unit(ctx: _Context, group: Group) -> Group:
-    # A scorer-only split keeps the original as the packing unit.
-    original = ctx.groups[group.index]
-    if group is not original and ctx.adding(ctx.minimum, original) <= ctx.budget:
-        return original
-    return group
 
 
 def _preflight(
     ctx: _Context, options: tuple[Group, ...], required: tuple[Requirement, ...]
 ) -> None:
-    """Check joint feasibility without changing the scoring problem or packing order."""
-    # Each product view has a single contiguous interval per block. Containing
-    # the outer endpoints is equivalent to containing every required span.
-    bounds: dict[str, tuple[int, int]] = {}
-    for key, start, end in required:
-        a, b = bounds.get(key, (start, end))
-        bounds[key] = min(a, start), max(b, end)
-    needed = {
-        g.index
-        for g in ctx.groups
-        if not g.protection and any(v.block.id in bounds for v in g.views)
-    }
-    costs: dict[int, int] = {}
-    for option in options:
-        if option.index not in needed:
+    """Reject impossible obligations without changing any candidate or its ranking."""
+    available = {g.index for g in options}
+    spans = {key: (a, b) for key, a, b in required}
+    floor = ctx.minimum
+    for g in ctx.groups:
+        if g.protection or not any(v.block.id in spans for v in g.views):
             continue
-        unit = _packing_unit(ctx, option)
-        for view in unit.views:
-            if view.block.id in bounds:
-                a, b = bounds[view.block.id]
-                ((i, j),) = view.ranges
-                if not i <= a < b <= j:
-                    break
-        else:
-            # A custom measure need not be additive. Check visibility only.
-            cost = unit.tokens if ctx.measure is count_tokens else 0
-            costs[unit.index] = min(cost, costs.get(unit.index, cost))
-    if costs.keys() != needed:
-        raise EvidenceError("no selectable view contains all required ranges of an exchange")
-    if ctx.minimum + sum(costs.values()) > ctx.budget:
-        raise EvidenceError("required exchanges cannot fit together within the budget")
-
-
-def _alternatives(
-    ctx: _Context, group: Group, remaining: int, *, wire_limit: int | None = None
-) -> list[Group]:
-    whole = ctx.adding(ctx.minimum, group) <= ctx.budget
-    if whole and wire_limit is None:
-        return [group]
-    if group.views[0].block.role != "call":
-        return []
-    # The default tokenizer cannot merge across our JSONL row boundaries.
-    # A valid page needs every call and at least one nonempty result row.
-    if not whole and ctx.measure is count_tokens and group.call_tokens >= ctx.budget - ctx.minimum:
-        return []
-    for width in _WIDTHS:
-        key = ("pages", width)
+        if g.index not in available:
+            raise EvidenceError("no selectable view contains the required ranges")
+        # Short atomic records and required whole groups have exact JSONL floors.
+        # Unknown/custom costs and arbitrary partial unions get a final byte veto.
         if (
-            not whole
+            ctx.plain
             and ctx.measure is count_tokens
-            and group.rejected_cost.get(key, 0) > ctx.budget - ctx.minimum
-        ):
-            continue
-        options: list[Group] = []
-        reuse = not whole and ctx.measure is count_tokens
-        counts = group.page_counts.get(width, ()) if reuse else ()
-        for page in pages(group, width, counts=counts):
-            if wire_limit is not None and not _fits_wire(page, wire_limit):
-                break
-            if not whole and ctx.adding(ctx.minimum, page) > ctx.budget:
-                if ctx.measure is count_tokens:
-                    group.rejected_cost[key] = page.tokens
-                break
-            if len(options) >= remaining:
-                raise JevLimitError("too many Jev pages for one decision")
-            options.append(page)
-        else:
-            if options:
-                if reuse and not counts:
-                    group.page_counts.clear()
-                    group.page_counts[width] = tuple(page.tokens for page in options)
-                return options
-    return []
-
-
-def _fits_wire(group: Group, limit: int) -> bool:
-    # Rendered JSONL contains no raw control chars except newlines. Escaping
-    # each code point inside outer JSON costs at most four UTF-8 bytes.
-    return 4 * len(group.lines) <= limit or group.escaped_bytes <= limit
-
-
-def _score_views(
-    ctx: _Context, options: list[Group], task: str, limit_views: int = MAX_QUESTIONS
-) -> list[Group]:
-    if len(task.encode()) > MAX_BYTES:
-        raise JevLimitError("task exceeds the Jev request byte ceiling")
-    limit = MAX_BYTES - len(build(task, [("", b"")], b"").body)
-    views: list[Group] = []
-    split: set[int] = set()
-    for option in options:
-        if not _fits_wire(option, limit):
-            split.add(option.index)
-    for option in options:
-        if option.index not in split:
-            views.append(option)
-        elif not views or views[-1].index != option.index:
-            # Regenerate the entire group on overflow, never drop a page.
-            parts = _alternatives(
-                ctx, ctx.groups[option.index], limit_views - len(views), wire_limit=limit
+            and all(
+                len(v.block.text.encode()) <= 256 or spans.get(v.block.id) == v.ranges[0]
+                for v in g.views
             )
-            if not parts:
-                raise JevLimitError("one exchange exceeds the Jev request byte ceiling")
-            views.extend(parts)
-        if len(views) > limit_views:
-            raise JevLimitError("too many Jev questions for one decision")
-    return views
+        ):
+            floor += g.tokens
+    if floor > ctx.budget:
+        raise EvidenceError("required exchanges cannot fit together within the budget")
 
 
 def plan(
@@ -275,6 +176,7 @@ def plan(
     input_budget: int,
     *,
     required_ranges: Iterable[Requirement] = (),
+    mandatory_only: bool = False,
     batch_size: int | Literal["joint"] = 8,
     max_requests: int = DEFAULT_REQUESTS,
     max_plan_bytes: int | None = None,
@@ -283,6 +185,8 @@ def plan(
     tools: Mapping[str, object] | None = None,
 ) -> JevPlan:
     """Build the manifest before transport. Joint requires one shared state or fails."""
+    if type(mandatory_only) is not bool:
+        raise ValueError("mandatory_only must be a boolean")
     if max_plan_bytes is not None and (
         type(max_plan_bytes) is not int or not 1 <= max_plan_bytes <= 8 * 1024 * 1024
     ):
@@ -299,34 +203,39 @@ def plan(
         view_limit = 16 if batch_size == "joint" else batch_size * max_requests
     ctx = _prepare(history, task, input_budget, measure, instructions, tools)
     required = _validated(ctx.groups, required_ranges)
-    options: list[Group] = []
-    if ctx.before > input_budget:
-        for group in ctx.groups:
-            if not group.protection:
-                options.extend(_alternatives(ctx, group, view_limit - len(options)))
-
-    if not options:
+    if ctx.before <= input_budget or ctx.minimum == input_budget or mandatory_only:
         return JevPlan((), ctx, (), required)
-    if all(o is ctx.groups[o.index] for o in options):
-        total = (
-            ctx.minimum + sum(o.tokens for o in options)
-            if measure is count_tokens
-            else _count(measure, _wire(ctx.head, ctx.tail, [*ctx.protected, *options]))
-            + ctx.schema_cost
+    if ctx.plain and all(
+        g.protection or all(v.ranges[0][1] <= 256 for v in g.views) for g in ctx.groups
+    ):
+        # Only indivisible records and no ranking choice. Oversized prose and
+        # potentially excerptable calls must never take this short path.
+        atomic = tuple(
+            g for g in ctx.groups if not g.protection and ctx.adding(ctx.minimum, g) <= input_budget
         )
-        if total <= input_budget:
-            return JevPlan((), ctx, tuple(options), required)
-    if len(options) > view_limit:
-        raise JevLimitError("too many Jev questions for one decision")
-    options = _score_views(ctx, options, task, view_limit)
-    # Bind reuse to all transmitted candidate bytes and all local mandatory context.
-    # The digest is local. Never send protected records or trusted instructions.
+        if ctx.cost([*ctx.protected, *atomic]) <= input_budget:
+            return JevPlan((), ctx, atomic, required)
+    if (
+        ctx.plain
+        and measure is count_tokens
+        and all(
+            g.protection
+            or (
+                all(len(v.block.text.encode()) <= 256 for v in g.views if v.block.role == "call")
+                and g.call_tokens >= input_budget - ctx.minimum
+            )
+            for g in ctx.groups
+        )
+    ):
+        # With no room beyond immutable short calls even one result is impossible.
+        return JevPlan((), ctx, (), required)
+    options = partition(ctx.groups, task, input_budget, view_limit)
     context = _wire(ctx.head, ctx.tail, ctx.protected).encode()
     scope = sha256(
         context + dumps([input_budget, batch_size, _protection(ctx.protected)]).encode()
     ).digest()
-    items = [(o.lines, ctx.groups[o.index].parent_digest) for o in options]
     if batch_size == "joint":
+        items = [(o.lines, ctx.groups[o.index].parent_digest) for o in options]
         if len(items) > 16:
             raise JevLimitError("joint judgment requires at most 16 views")
         shared = build(task, items, scope)
@@ -334,7 +243,7 @@ def plan(
             raise JevLimitError("joint judgment exceeds the Jev request byte ceiling")
         requests: tuple[JevRequest, ...] = (shared,)
     else:
-        requests = batches(task, items, scope, batch_size, max_requests)
+        requests = tiled_batches(ctx.groups, options, task, scope, batch_size, max_requests)
     if max_plan_bytes is not None and sum(len(req.body) for req in requests) > max_plan_bytes:
         raise JevLimitError("Jev plan exceeds the aggregate request byte budget")
     return JevPlan(requests, ctx, tuple(options), required)
@@ -348,6 +257,7 @@ async def compact(
     jev: JevSession | None = None,
     deadline: float | None = None,
     required_ranges: Iterable[Requirement] = (),
+    mandatory_only: bool = False,
     batch_size: int | Literal["joint"] = 8,
     max_requests: int = DEFAULT_REQUESTS,
     max_plan_bytes: int | None = None,
@@ -371,6 +281,7 @@ async def compact(
         task,
         input_budget,
         required_ranges=required_ranges,
+        mandatory_only=mandatory_only,
         batch_size=batch_size,
         max_requests=max_requests,
         max_plan_bytes=max_plan_bytes,

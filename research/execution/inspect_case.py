@@ -3,7 +3,8 @@
 import argparse
 import json
 
-from jev_compactor import EvidenceError, Transcript, plan
+from jev_compactor import EvidenceError, Transcript
+from research.legacy import plan
 
 from . import v29
 from .analysis import responses

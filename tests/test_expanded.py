@@ -159,8 +159,18 @@ def test_million_scale_real_wire_replay_in_both_command_modes(tmp_path):
     stream = cli(tmp_path, "worker", data=packet + b"\n")
     assert stream == one
     actual = json.loads(one)
-    assert actual["ok"] and actual["result"]["after"] == 21181
-    assert (
-        actual["result"]["stdin"]
-        == p.resolve([replies[q.digest] for q in p.requests]).stdin.decode()
+    previous = p.resolve([replies[q.digest] for q in p.requests])
+    assert previous.after == 21181
+    current = plan(
+        history,
+        frame["task"],
+        frame["input_budget"],
+        max_requests=192,
+        required_ranges=frame["required_ranges"],
     )
+    assert current.requests == p.requests  # identical body, parents, cap and task only
+    selected = current.resolve([replies[q.digest] for q in current.requests])
+    current.verify(selected)
+    selected.verify(history, frame["task"], required_ranges=frame["required_ranges"])
+    assert actual["ok"] and actual["result"]["after"] == selected.after <= v44.CAP
+    assert actual["result"]["stdin"] == selected.stdin.decode()

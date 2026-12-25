@@ -9,7 +9,7 @@ from typing import Any, ClassVar
 from .jev import JevError, Receipt
 from .protocol import DEFAULT_INSTRUCTIONS, SCHEMA, Block, envelope
 from .tokens import MODE, count_tokens
-from .views import _WIDTHS, EvidenceError, Group, Ranges, gaps, pages, snapshot
+from .views import _WIDTHS, EvidenceError, Group, Ranges, gaps, pages, snapshot, view
 
 Measure = Callable[[str], int]
 Requirement = tuple[str, int, int]
@@ -60,7 +60,7 @@ class Selection:
     policy: str
     coverage: Coverage
     audit: tuple[Decision, ...]
-    _layouts: ClassVar[tuple[str, ...]] = ("pages",)
+    _layouts: ClassVar[tuple[str, ...]] = ("pages", "tiles")
     excerpts: str = "pages"
     protection_sha256: str = ""
     receipts: tuple[Receipt, ...] = ()
@@ -157,6 +157,20 @@ class Selection:
                 selected.append(group)
             elif group.protection or self.policy == "full":
                 raise ValueError("lost protected input")
+            elif any(desired) and self.excerpts == "tiles":
+                if not all(desired):
+                    raise ValueError("partial tool exchange")
+                for block, ranges in zip(batch, desired, strict=True):
+                    if any(
+                        a >= b or (k and ranges[k - 1][1] >= a) for k, (a, b) in enumerate(ranges)
+                    ) and (block.text or ranges != ((0, 0),)):
+                        raise ValueError("noncanonical excerpt")
+                selected.append(
+                    Group(
+                        group.index,
+                        tuple(view(b, ranges=r) for b, r in zip(batch, desired, strict=True)),
+                    )
+                )
             elif any(desired):
                 for excerpt in self._alternatives(group, task):
                     if desired == tuple(v.ranges for v in excerpt.views):
@@ -272,6 +286,13 @@ class _Context:
     source_hash: str
     protected: list[Group]
 
+    @property
+    def plain(self) -> bool:
+        return True
+
+    def cost(self, chosen: Iterable[Group]) -> int:
+        return _count(self.measure, _wire(self.head, self.tail, chosen)) + self.schema_cost
+
     def adding(self, current: int, g: Group) -> int:
         if self.measure is count_tokens:
             return current + g.tokens
@@ -321,6 +342,7 @@ def _finish(
     excerpts: str = "pages",
     kind: type[Selection] = Selection,
     receipts: tuple[Receipt, ...] = (),
+    packed: list[Group] | None = None,
 ) -> Selection:
     head, tail, measure = ctx.head, ctx.tail, ctx.measure
     before, source_hash, input_budget = ctx.before, ctx.source_hash, ctx.budget
@@ -331,6 +353,14 @@ def _finish(
     if before <= input_budget:
         chosen = groups
         used = before
+    elif packed is not None:
+        chosen = packed
+        used = ctx.cost(chosen)
+        for i in weights:
+            reasons[i] = "budget"
+        for g in chosen:
+            groups[g.index] = g
+            reasons[g.index] = g.protection or policy
     else:
         chosen = ctx.protected.copy()
         for g in eligible:
@@ -371,7 +401,7 @@ def _finish(
                     kept,
                     gaps(size, kept),
                     ()
-                    if score is not None and excerpts == "pages"
+                    if score is not None and excerpts in ("pages", "tiles")
                     else gaps(size, v.ranges if score is not None else ()),
                     score,
                     weights.get(g.index),

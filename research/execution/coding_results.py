@@ -4,8 +4,9 @@ import asyncio
 import json
 from collections import Counter
 
-from jev_compactor import BudgetError, EvidenceError, Transcript, plan
+from jev_compactor import BudgetError, EvidenceError, Transcript
 from jev_compactor.protocol import load_object
+from research.legacy import plan
 
 from . import agent, v52, v53
 from .choice import PATCHES, verify_choice

@@ -1,7 +1,8 @@
 """Independent pre-registered response precision checks, with no actual ranking decision."""
 
-from jev_compactor import Block, plan
+from jev_compactor import Block
 from jev_compactor.protocol import dumps
+from research.legacy import plan
 
 from ..provenance import DATA
 from .journal import Study, binding, check, sha

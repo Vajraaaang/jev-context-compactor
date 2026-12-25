@@ -3,10 +3,11 @@
 import asyncio
 import random
 
-from jev_compactor import JevRequest, plan
+from jev_compactor import JevRequest
 from jev_compactor.jev import MAX_BYTES, MODEL
 from jev_compactor.protocol import dumps, load_object
 from jev_compactor.selection import Coverage, _finish
+from research.legacy import plan
 
 from ..controls import matched
 from . import agent, v52

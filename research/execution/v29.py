@@ -11,9 +11,10 @@ import time
 import unicodedata
 from dataclasses import dataclass
 
-from jev_compactor import Block, JevSession, compact, plan
+from jev_compactor import Block, JevSession
 from jev_compactor.protocol import dumps
 from jev_compactor.views import snapshot
+from research.legacy import compact, plan
 
 from ..controls.matched import control, score
 from ..provenance import DATA

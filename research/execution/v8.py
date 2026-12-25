@@ -4,7 +4,8 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from jev_compactor import JevPlan, plan
+from jev_compactor import JevPlan
+from research.legacy import adapter_digest, plan
 
 from .. import jev_pilot as gen
 from ..provenance import DATA
@@ -34,15 +35,20 @@ class Decision:
 
 def frozen():
     raw = (DATA / "jev-pilot-v8.json").read_bytes()
+    adapter = adapter_digest(gen.__file__, SOURCE)
     check(
         sha(raw) == V8_MANIFEST
-        and sha(Path(gen.__file__).read_bytes()) == SOURCE
+        and sha(Path(gen.__file__).read_bytes()) == adapter
         and sha(gen.PROTOCOL.read_bytes()) == PROTOCOL,
         "frozen inputs changed",
     )
     manifest = json.loads(raw)
     fresh = gen.main()
-    check(fresh == {**manifest, "library": fresh["library"]}, "V8 manifest or controls changed")
+    check(manifest["script"] == SOURCE)
+    check(
+        fresh == {**manifest, "library": fresh["library"], "script": adapter},
+        "V8 manifest or controls changed",
+    )
     decisions = []
     for i, row in enumerate(manifest["rows"]):
         history, task, _ = gen.build(*divmod(i, 8))

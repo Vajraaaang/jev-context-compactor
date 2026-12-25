@@ -4,7 +4,8 @@ import asyncio
 from hashlib import sha256
 
 from examples.validation import TASK
-from jev_compactor import count_tokens, plan
+from jev_compactor import count_tokens
+from research.legacy import plan
 
 from ..controls import matched
 from ..correction.exercises import artificial, cost
