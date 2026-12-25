@@ -1,5 +1,13 @@
 # Running the offline integrations
 
+## v0.5 host contract
+
+[Window](agent_window.py) verifies the original client items, exact local provider payload and tool schemas before export. Use `payload(selection)` for the entire input object. The items array alone omits trusted instructions or declarations. A JSONL selection cannot stand in for a native selection made under a different budget.
+
+[ObligationLedger](validation.py) requires every modified path, every suite and authentic launch and finish events. Install the source and ledger into [ReviewHost](review_host.py). A review carries failures and pending evidence. A staged completion needs `completion=True`, complete current approvals and a final single-use `take`. Recovery handles expire on replacement, revocation or deadline. The examples use in-memory storage under one owner. The host remains responsible for persisting and authenticating observations and enforcing actual workspace permissions.
+
+The catalog, workflow, handoff and large-history examples below replay earlier layouts with [the historical planner](../research/legacy.py). Their measurements remain bound to the original views and budgets.
+
 ## Catalog debugging and release review
 
 ```sh
@@ -13,7 +21,7 @@ PYTHONPATH="$PWD/tests/guard" .venv/bin/python -m examples.handoffs
 
 ## Individual workflows
 
-Run these from a checkout after `uv sync --locked`. Each command performs real local operations, uses the same production Python API and emits sanitized JSON. All business events and customers are fictional. No model, server, secret, external tool, container or customer record is used.
+Run these from a checkout after `uv sync --locked`. Each command performs real local operations, uses the archived planner and shared verification API and emits sanitized JSON. All business events and customers are fictional. No model, server, secret, external tool, container or customer record is used.
 
 | Task | Run | Failure to look for |
 | --- | --- | --- |

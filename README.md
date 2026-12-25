@@ -6,7 +6,9 @@ Select evidence for the next agent decision under an exact local input budget. J
 
 [Results](research/AGENT-STUDIES.md) · [SDK boundaries](research/INTEGRATIONS.md) · [Other examples](examples/README.md) · [Scorecard](BENCHMARKS.md) · [Public qualifications](research/QUALIFICATION.md) · [Reproduce](#reproduce)
 
-**Architecture decision.** [Keep the current engine](research/DECISION.md). A clean rewrite reduced small-decision p95 by 14.1% but took 14.0% longer across the cold workload. The [host example](examples/validation.py) kept every required edit and test in 16 scripted audits with zero scoring requests. A research-only layout cut planned calls by 38.6% across eight offline timelines. Its local token advantage depended on returning to an earlier objective. No live quality or billing result exists for the new layout.
+**v0.5 development candidate.** Use [the offline decision](research/V05-OFFLINE.md) to review the redesigned planner, [verified host](examples/review_host.py) and [approval gates](research/V05-APPROVAL.md). Adoption remains on hold. The six-arm comparison has no measurements yet. No independent model-backed coding or terminal benchmark has verified this product.
+
+The [earlier architecture decision](research/DECISION.md) and historical results below concern the original implementations. At equal cache capacity the V67 fill layout used 178,433 more local scoring tokens and 694 fewer simulated requests than the original layout. No external inference was involved.
 
 [Explore the offline review](research/DECISION.md#reproduce-the-review) · [Tool loop and independent grader](research/CONTINUATION.md) · [Break-even assumptions](research/ADOPTION.md#after-the-offline-comparison)
 
@@ -28,7 +30,7 @@ The [offline coding workflow](examples/coding.py) rebuilds four disposable proje
 
 ## Quickstart
 
-Development version `0.4.0.dev3` requires Python 3.11 or later. Use a full Git checkout with [uv](https://docs.astral.sh/uv/). Setup installs locked dependencies and the offline vocabulary. The demo builds requests locally and never sends them.
+Development version `0.5.0.dev0` requires Python 3.11 or later. Use a full Git checkout with [uv](https://docs.astral.sh/uv/). Setup installs locked dependencies and the offline vocabulary. The demo builds requests locally and never sends them.
 
 ```sh
 uv sync --locked
@@ -88,6 +90,34 @@ full 674 674
 
 A plain iterable of `Block` also works. Append completed parallel exchanges with one `extend`. Keep the source when objectives change. A snapshot fixes the prefix, and `required_ids` makes whole exchanges mandatory for just that decision. Use `pinned=True` or `unresolved=True` for durable protections on a block.
 
+### Agent delivery
+
+Use `provider="responses"`, `"chat"` or `"anthropic"` for a local text and function-tool projection. The same parameters must be supplied at verification. This example exercises the full-input bypass.
+
+```python
+from jev_compactor import Block, Transcript, plan
+
+source = Transcript(
+    [
+        Block.call("c", "read", '{"path":"build.log"}'),
+        Block.result("r", "c", "Syntax error in parser.py"),
+    ]
+)
+tools = {"read": {"type": "object", "properties": {"path": {"type": "string"}}}}
+snapshot = source.snapshot(required_ids=["r"])
+options = dict(provider="responses", tools=tools, manifest=True)
+decision = plan(snapshot, "Review the error", 2048, **options)
+packet = decision.resolve()
+decision.verify(packet)
+packet.verify(snapshot, "Review the error", **options)
+assert packet.policy == "full" and not packet.receipts
+```
+
+- With a complete host index, pin the required exchanges and set `mandatory_only=True`. A fitting full history still wins. A missing or over-budget obligation blocks transfer.
+- The [host examples](examples/agent_window.py) include a native `Window`, a generation-tagged `EvidenceStore` and `CheckpointEpoch(high=16384, low=12288)`. A checkpoint keeps previously selected bytes between reductions. New mandatory records can force an earlier rebuild.
+- `Selection.manifest` lists omitted or partial IDs without source text. Set `manifest=True` only with an authorized host implementation of `fetch_evidence(id, start, end)`. This includes and charges the visible handles and tool declaration. Bare JSONL keeps the list in the local result. The [review host](examples/review_host.py) revokes handles on the next decision.
+- Use `ObligationLedger` to register the full write set and required suites. Callers must provide authentic executor events. A failed suite blocks completion on that generation. Every new edit requires all suites to run again.
+
 ## Connecting Jev
 
 The library does no network I/O. Supply a conversation-scoped `JevSession` backed by a trusted host transport. The host is responsible for approving the task and all optional candidate text for disclosure, authenticating the endpoint, enforcing physical request and cost limits, and bounding response reads. The function below accepts the host's existing async HTTP operation. It accepts exact request bytes and returns the HTTP status and raw response bytes.
@@ -134,11 +164,11 @@ Bind the host operation to a single authorized [System One](https://docs.typesaf
 
 The example uses `batch_size="joint"` for a decision where an update may supersede a previous report. Every admissible view must fit one request, up to **16 views and 24,000 serialized bytes**. A larger decision raises `JevLimitError` before any send. It never silently splits. One changed item can force the whole batch to be judged again.
 
-The default `batch_size=8` groups consecutive views and allows exact reuse of unchanged batches. Values 1–8 are supported. Scores from separate calls need not be comparable. Identical cached inputs can still describe obsolete facts. In the [correction study](research/MEASURED.md#v27-and-v28), joint kept 43 additional updates at 2.37× the incremental scoring cost. If your host knows the required source IDs, protect them directly. Mandatory IDs and required byte ranges serve different purposes.
+The default `batch_size=8` uses stable source positions and fixed wire boundaries. The cache key covers the task, ordered request bytes and complete parent identities. Local pins, caps and instructions stay bound to the decision. Changing an input can still change its tile. Sessions retain 1,024 validated receipts by default, with a maximum of 4,096. A consumed body without a matching retained receipt is refused. Values 1–8 are supported. Scores from separate calls need not be comparable. Identical cached inputs can still describe obsolete facts. In the [correction study](research/MEASURED.md#v27-and-v28), joint kept 43 additional updates at 2.37× the incremental scoring cost. If your host knows the required source IDs, protect them directly. Mandatory IDs and required byte ranges serve different purposes.
 
 ### Large sources
 
-The default decision and session each allow 64 physical requests. Use `max_requests` for an explicitly approved per-decision limit and `JevSession(request_limit=...)` for the session lifetime. Both limits apply. The [offline large-history example](examples/large_history.py) demonstrates the refusal, source verification and exact reuse with 192 archived replies.
+The default plan admits at most 64 requests and the session allows 64 physical sends. All four optional roles can be segmented. Jev sees UTF-8 source intervals once, with up to 16,384 source bytes per nominal tile in wide windows. The reader can receive several disjoint ranges of an exchange. Incomplete call arguments are delivered as inert historical data in native formats. Use `max_requests` for an explicitly approved per-decision limit and `JevSession(request_limit=...)` for the session lifetime. Both limits apply. The [offline large-history example](examples/large_history.py) demonstrates the refusal, source verification and exact reuse with 192 archived replies.
 
 ```sh
 PYTHONPATH="$PWD/tests/guard" .venv/bin/python -m examples.large_history
@@ -154,7 +184,7 @@ printf '%s\n' '{"history":[{"id":"n1","text":"Port 8080"}],"task":"Which port?",
   .venv/bin/jev-compact compact
 ```
 
-Use `"batch_size":"joint"` in either JSON interface for one shared judgment. The default is 8. The ordinary `max_requests` ceiling is 256. An explicit `max_plan_bytes` cap of 1–8,388,608 allows up to 512 requests with the same grouping rules. `jev-compact worker` reads one independent JSON object per line. A successful reply includes the two payloads and a **private** audit. A `jev_required` error includes sensitive, unsent request bodies and local digests. The authorized host may repeat the same input with a `replies` object mapping each digest to its successful Jev response. The [wire and error contract](ARCHITECTURE.md#cli-and-worker) covers limits, validation and recovery.
+The JSON interfaces also accept `provider`, `manifest` and `mandatory_only`. Use `"batch_size":"joint"` in either JSON interface for one shared judgment. The default is 8. The ordinary `max_requests` ceiling is 256. An explicit `max_plan_bytes` cap of 1–8,388,608 allows up to 512 requests with the same grouping rules. `jev-compact worker` reads one independent JSON object per line. A successful reply includes the two payloads and a **private** audit. A `jev_required` error includes sensitive, unsent request bodies and local digests. The authorized host may repeat the same input with a `replies` object mapping each digest to its successful Jev response. The [wire and error contract](ARCHITECTURE.md#cli-and-worker) covers limits, validation and recovery.
 
 ## What changed when a clue was lost?
 
@@ -198,9 +228,9 @@ Jev used **5.3% more packed tokens** than recency under the same caps. There wer
 - [Exact enumeration](research/MEASURED.md#what-is-the-smallest-sufficient-packet) found the smallest packets containing the labeled evidence. Jev reached that minimum in all 128 workflow cases, yet the reader abstained twice. In the parallel logs every sufficient packet also exposed adverse material by construction. [Shifting the sibling window](research/MEASURED.md#why-shifting-parallel-windows-failed) lost useful dependencies.
 - Jev kept **37/48** literal targets versus **47/48** for research-only trigrams. On symptom descriptions it kept **43/48** versus **0/48**. [All 16 Jev misses](research/MEASURED.md#v18-logs-and-changing-objectives) kept the correct exchange and chose the wrong page.
 - Source verification establishes byte identity. Check live permissions, revision, trust and completeness before any action. An incomplete authorization can still look persuasive. Neither a high confidence nor an unexpired session establishes authority.
-- One selected page can omit another necessary fact from the same exchange. Across [432 constructed checks](research/JEV-RESULTS.md#joint-evidence), every required span was individually visible, yet **210 combinations could not fit together**. Neither [two-page alternative](research/JEV-RESULTS.md#would-two-pages-help) met its feasibility and traffic targets. The check needs trusted requirements from the caller. It cannot discover missing obligations, authenticate retrieved text or decide which correction is true.
+- An excerpt can still omit a necessary fact. In the historical single-page implementation, across [432 constructed checks](research/JEV-RESULTS.md#joint-evidence), every required span was individually visible, yet **210 combinations could not fit together**. Neither [two-page alternative](research/JEV-RESULTS.md#would-two-pages-help) met its feasibility and traffic targets. The check needs trusted requirements from the caller. It cannot discover missing obligations, authenticate retrieved text or decide which correction is true.
 - At around 164k source tokens the measured [local planning median](research/JEV-RESULTS.md#planning-cost) fell from 19.86 to 3.26 ms on a prepared, repeated workload. First use still cost 20.69 ms after 15.87 ms preparation and separate tokenizer startup. The plan required 24 unsent requests. [Larger batches](research/JEV-RESULTS.md#when-larger-batches-cost-more) sometimes increased repeat traffic. The later [live measurements](research/MEASURED.md#latency-and-throughput) separate compaction, request and local replay costs. Reader cache savings remain unverified.
-- This text protocol cannot reproduce native hidden state, images or arbitrary provider tool schemas. Local counts include the serialized stdin and output schema, excluding any provider wrappers. The default view ceiling is 256. The expanded mode requires explicit byte and request limits. Every body stays below or at 24,000 bytes. See [failure behavior](ARCHITECTURE.md#concurrency-and-faults).
+- Native projection covers explicit text and function calls. Hidden state, images, SDK-added content, server templates and exact provider billing remain outside the contract. The local count includes the serialized input with tool declarations plus the separate response schema. The default view ceiling is 256. The expanded mode requires explicit byte and request limits. Every body stays below or at 24,000 bytes. See [failure behavior](ARCHITECTURE.md#concurrency-and-faults).
 
 ## Reproduce
 
