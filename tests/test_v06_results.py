@@ -1,0 +1,164 @@
+"""Offline negative controls and data-independent accounting checks."""
+
+import json
+from copy import deepcopy
+
+import pytest
+
+from research.provenance import DATA
+from research.v06.geometry import difference, verify
+from research.v06.perturb import EDITS, FAMILIES, record
+from research.v06.statistics import summary
+
+
+def test_verified_all_cases_and_preserve_regression_failures():
+    d = json.loads((DATA / "v06-geometry.json").read_bytes())
+    s = verify(d)
+    assert s == d["summary"]
+    assert s["layouts"]["intact"]["statuses"] == dict(packed=490, plan_limit=12, no_fit=1)
+    assert s["layouts"]["fine"]["statuses"] == dict(packed=472, plan_limit=30, fixed_over_cap=1)
+    assert s["layouts"]["stable"]["top"] == 125
+    assert (s["stable_transition"]["no_yes"], s["stable_transition"]["yes_no"]) == (18, 8)
+    assert d["clue"]["fine"]["coverage"] == [0, 1, 1]
+    assert d["clue"]["intact"]["coverage"] == [0, 1, 0]
+    assert d["clue"]["intact"]["removed"] == {"2": [[0, 1436], [4257, 5691]]}
+    assert d["clue"]["fine"]["added"]["51"] == [[4094, 5984]]
+    assert d["panels"]["intact"][297]["status"] == "no_fit"
+    for name in d["panels"]:
+        bad = deepcopy(d)
+        bad["panels"][name].pop()
+        with pytest.raises(ValueError):
+            verify(bad)
+    d["clue"]["intact"]["kept"]["2"] = [[0, 5691]]
+    with pytest.raises(ValueError):
+        verify(d)
+
+
+def test_range_loss_keeps_ends_separate_and_does_not_forge_an_overlap():
+    a = {"5": [[0, 12], [20, 37]], "4": [[0, 1]]}
+    b = {"5": [[3, 5], [7, 22], [30, 40]]}
+    assert difference(a, b) == {"5": [[0, 3], [5, 7], [22, 30]], "4": [[0, 1]]}
+    assert difference(b, a) == {"5": [[12, 20], [37, 40]]}
+
+
+@pytest.mark.parametrize("family", FAMILIES)
+def test_control_edits_are_held_apart_from_the_task_and_the_key(family):
+    source = [(f"record{j}", 100000 + j * 27) for j in range(40)]
+    chain = [
+        ("FXA", "98123"),
+        ("FXB", "VAR FXA"),
+        ("FXC", "VAR FXB"),
+        ("FXD", "VAR FXC"),
+        ("FXE", "VAR FXD"),
+    ]
+    sample = record(3, family, source[:8], chain, source[8:])
+    base = sample.pieces("middle")
+    assert "".join(base) == "".join(sample.pieces("split"))
+    assert not any(sample.decisive in s for s in sample.pieces("split"))
+    assert "".join(sample.pieces("start")).startswith(sample.decisive)
+    assert "".join(sample.pieces("end")).endswith(sample.decisive)
+    assert sample.decisive not in "".join(sample.pieces("missing"))
+    assert sample.decisive in "".join(sample.pieces("irrelevant"))
+    c = "".join(sample.pieces("contradiction"))
+    assert sample.decisive in c and sample.contradiction in c
+    assert sample.contradiction not in "".join(base)
+    seen = set()
+    for edit in EDITS:
+        view = sample.view(edit)
+        assert view.after <= 4096
+        assert json.loads(view.stdin.splitlines()[-1]) == dict(task=sample.task)
+        assert len(view.references) == 2
+        seen.add(view.key)
+    assert len(seen) == len(EDITS)
+
+
+def test_control_cost_gate_is_not_satisfied_by_savings_against_full_alone():
+    def cell(right, cost):
+        return dict(
+            status="graded",
+            earned=right,
+            possible=1,
+            score_input=cost,
+            reader_input=1,
+            reader_nano=0,
+            held_nano=0,
+            score_nano=cost * 21,
+        )
+
+    items = [
+        dict(
+            i=i,
+            d=i % 5,
+            l=1,
+            arms=dict(
+                full=cell(int(i % 3 > 0), 3),
+                intact=cell(1, 1),
+                bm25=cell(int(i % 3 == 0), 0),
+                v05=cell(int(i % 3 == 0), 1),
+            ),
+        )
+        for i in range(60)
+    ]
+    r = summary(items, "v05", ("full", "bm25"), n=150)
+    assert r["pairs"]["full"]["decision"]["passed"]
+    assert not r["pairs"]["bm25"]["decision"]["passed"]
+    assert not r["numerical_gate"]
+    assert r["pairs"]["v05"]["cluster"]["comparisons"] == 3
+
+
+def test_withholding_an_answer_accounts_for_every_judgment_and_the_hidden_forced_cost():
+    from research.v06.evaluation import cell
+
+    def paid(kind, n, answer):
+        return dict(
+            kind=kind,
+            input=n,
+            output=1,
+            status="ok",
+            cost=21 * n,
+            held=0,
+            local=n,
+            values=answer,
+            ns=15,
+            end_ns=340,
+        )
+
+    receipts = {
+        "s": paid("score", 100, []),
+        "c": paid("choice", 80, []),
+        "r": paid("choice", 65, [[0, 1.0, 1.0, 0.0, 0.0, 0.0]]),
+    }
+    row = dict(
+        arm="check",
+        status="packed",
+        before=1500,
+        after=800,
+        cap=900,
+        trigger=1,
+        cpu_ns=2,
+        rss=32,
+        elapsed_ns=20,
+        adapter_ns=10,
+        scores=["s"],
+        extra=[["check", "c"]],
+        gate="incomplete",
+        reader="r",
+    )
+    c = cell(row, receipts, "A", lambda x: "A")
+    assert c["earned"] is None and c["forced"] == 1 and c["status"] == "withheld"
+    assert c["forced_nano"] == (100 + 80 + 65) * 21 and c["reader_nano"] == 0
+    assert c["warm_nano"] == 80 * 21 and c["score_nano"] == 180 * 21
+    c = cell(dict(row, gate="estimated_supported"), receipts, "B", lambda x: "A")
+    assert c["earned"] == 0 and c["confident"] == 1 and c["reader_nano"] == 65 * 21
+    assert c["forced_nano"] == c["score_nano"] + c["reader_nano"]
+
+
+def test_closed_protocol_cannot_record_an_unissued_key_as_paid():
+    from jev_compactor import JevError
+    from research.v06.checks import requirements
+
+    q = requirements("Identify the most recent open request.")
+    with pytest.raises(JevError):
+        q.from_observation(q.key, q.binding, dict(status="reject", kind="choice"))
+    with pytest.raises(JevError):
+        q.from_observation(q.key, "unseen", dict(status="ok", kind="choice"))
