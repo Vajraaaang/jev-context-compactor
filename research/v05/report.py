@@ -8,10 +8,13 @@ from statistics import median
 
 from research.provenance import DATA
 from research.v05.cases import ARMS, BASE, CAPS, FAMILIES, SIZES, TREE
-from research.v05.collect import CANDIDATE, DESIGN, EQUAL
+from research.v05.collect import CANDIDATE, DESIGN, EQUAL, INITIAL
 from research.v05.equal_cache import IDENTITY, METRICS, reduce_record, reference
 
 FILE = DATA / "v05-ablation.json"
+FIRST = DATA / "v05-ablation-initial.json"
+CORRECTED_SHA = "0fac2296882715ab507f5ad0337cc708a91de718a771a05d49d3c6305d022080"
+FIRST_SHA = "03e91f9d8756d44fbb83b27bd2734fb4048c499518cc6dc162349cefcb6eadf2"
 RAW = {
     "native": "4420730ef27a4e1747e8052cf073c4822d24daa99cb6938f20a5f93ba12beb06",
     "fill": "0de79fe20b1621bfa4d2144201b1589af704448f7fb8c5d1594ae33443b3c237",
@@ -315,29 +318,43 @@ def services(cells, raw_pairs):
     return results
 
 
-def verify_artifact(data):
+def verify_artifact(data, *, initial=False):
     check(data["design"] == DESIGN and data["base"] == BASE and data["base_tree"] == TREE)
-    check(data["candidate"] == CANDIDATE and data["equal_revision"] == EQUAL)
+    expected = INITIAL if initial else CANDIDATE
+    check(data["candidate"] == expected and data["equal_revision"] == EQUAL)
     check(data["external_attempts"] == data["external_spend_nano"] == 0)
     check(data["equal_summary"] == equal(data["equal_records"]))
-    if data["paired"] is None:
+    check(data["paired"] is not None and data["services"] is not None, "missing assignments")
+    env = data["collection"]
+    check(env["candidate"] == expected and env["freeze"] == DESIGN and env["base"] == BASE)
+    check(env["base_tree"] == TREE)
+    raw = (
+        json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n"
+    ).encode()
+    check(
+        sha256(raw).hexdigest() == (FIRST_SHA if initial else CORRECTED_SHA),
+        "worker record changed",
+    )
+    if not initial:
+        check(env["candidate_tree"] == "5bbb2f2cdbdca54d7d5e4fea698fabb3ff7df74a")
         check(
-            data["decision"] == "withhold"
-            and data["paired_summary"] is None
-            and data["services"] is None
-            and data["services_summary"] is None
+            env["runner"]
+            == sha256((DATA.parent / "research/v05/collect.py").read_bytes()).hexdigest()
         )
-    else:
-        p = paired(data["paired"])
-        m = services(data["services"], data["paired"])
-        check(data["paired_summary"] == p and data["services_summary"] == m)
         check(
-            data["decision"]
-            == ("eligibility_only" if p["pass_thresholds"] and m["pass_services"] else "withhold")
+            env["runtime"]["v04"] == json.loads(FIRST.read_bytes())["collection"]["runtime"]["v04"]
         )
+    p = paired(data["paired"])
+    m = services(data["services"], data["paired"])
+    check(data["paired_summary"] == p and data["services_summary"] == m)
+    check(
+        data["decision"]
+        == ("eligibility_only" if p["pass_thresholds"] and m["pass_services"] else "withhold")
+    )
 
 
 if __name__ == "__main__":
+    verify_artifact(json.loads(FIRST.read_bytes()), initial=True)
     data = json.loads(FILE.read_bytes())
     verify_artifact(data)
     print(

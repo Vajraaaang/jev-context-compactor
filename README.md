@@ -6,7 +6,7 @@ Select evidence for the next agent decision under an exact local input budget. J
 
 [Results](research/AGENT-STUDIES.md) · [SDK boundaries](research/INTEGRATIONS.md) · [Other examples](examples/README.md) · [Scorecard](BENCHMARKS.md) · [Public qualifications](research/QUALIFICATION.md) · [Reproduce](#reproduce)
 
-**v0.5 development candidate.** Use [the offline decision](research/V05-OFFLINE.md) to review the redesigned planner, [verified host](examples/review_host.py) and [approval gates](research/V05-APPROVAL.md). Adoption remains on hold. The six-arm comparison has no measurements yet. No independent model-backed coding or terminal benchmark has verified this product.
+**v0.5 development candidate.** Use [the offline decision](research/V05-OFFLINE.md) to review the redesigned planner, [verified host](examples/review_host.py) and [approval gates](research/V05-APPROVAL.md). Adoption remains on hold. The six-arm comparison passed its mechanical gates after one correction. Rotation misses fell 88.77%, pooled multi-turn misses 53.88% and pressured log waste 100%. With tied scores v0.5 retained 108 of 141 probe spans against BM25’s 120. No independent model-backed coding or terminal benchmark has verified this product.
 
 The [earlier architecture decision](research/DECISION.md) and historical results below concern the original implementations. At equal cache capacity the V67 fill layout used 178,433 more local scoring tokens and 694 fewer simulated requests than the original layout. No external inference was involved.
 

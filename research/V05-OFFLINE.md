@@ -1,14 +1,14 @@
 # v0.5 offline assessment
 
-**Offline milestone incomplete.** The engineering candidate is available for review. Automatic approval review stopped the six-arm experiment before the worker started. Both primary mechanical gates are **unmeasured**. Withhold adoption, funding and publication.
+**Stage 0A passed on the second run.** On 3,150 assigned decisions, the revised v0.5 reduced pin-rotation misses by **88.77%**, all multi-turn misses by **53.88%** and pressured single-log waste by **100%** relative to v0.4. It had no duplicate simulated sends or refusals. The first run failed the pooled miss test and remains available in full.
 
-**Product verified on existing benchmarks — outstanding.** No independent autonomous coding, terminal, public benchmark or leaderboard result was produced. No new model requests, real account access, public acquisitions, container pulls or charges occurred. Shorter inputs alone earn no task credit.
+**Keep adoption on hold.** The offline workload uses tied synthetic answers. BM25 and dependency-aware BM25 each retained 120 of 141 known probe spans. v0.5 retained 108. These measurements cannot establish public accuracy, autonomous completion or commercial savings.
 
 [Decision protocol](V05-PLAN.md) · [Sanitized evidence](../evidence/v05-ablation.json) · [Owner choices and frozen external rules](V05-APPROVAL.md) · [Architecture](../ARCHITECTURE.md)
 
 ## Verdict and attribution
 
-Keep the branch reversible. The unchanged product fails important multi-turn invariants. A complete rewrite would give up tested protections without evidence of better task performance. The narrower redesign isolates the demonstrated defects. Its economic thesis can still fail. In particular, lexical logs and cheap repeatable tool reads can favor observation masking or BM25, and discounted reader prefixes can cost less than a shorter packet plus scoring. Do not fund the V67 spare-space screen.
+Keep the branch reversible. The v0.4 product fails important multi-turn invariants. A complete rewrite would give up tested protections without evidence of better task performance. The narrower redesign isolates the demonstrated defects. Its economic thesis can still fail. In particular, lexical logs and cheap repeatable tool reads can favor observation masking or BM25, and discounted reader prefixes can cost less than a shorter packet plus scoring. Do not fund the V67 spare-space screen.
 
 | Responsibility | Owner and check | Residual limit |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ The existing immutable `Block` and `exchanges` reject malformed input and orphan
 | Equal-cache evidence | `e8be012782326a4152c5d2834fedf963f1fe8b71` | Fresh dummy-session counterfactual under the earlier V67 layouts only |
 | Campaign and candidate | `4c94cc9`, `7d59e3b8b8a2dc302d943dfdd154c74af24816a4` | Dummy campaign faults, repeat-send refusal, physical sub-batch stability and revocable handles |
 
-The seven pre-existing untracked files in `handoff/antigravity/` remain outside the commits. The immutable inventory SHA-256 is `d9a874a3b97920a9348f48075867304ddc4761f983c7cee6ab2402a6521d4fa7`. The historical [journal](execution/journal.py), source mappings, study records, stopped work, fixture freeze and charges are preserved. The [legacy adapter](legacy.py) keeps original one-page behavior in research only. For hash-pinned analysis drivers it verifies the old import against the original digest and reports a distinct current digest. Reproduction still checks the original Git revisions. The optional SDK exercise uses the archived handoff only.
+The pre-existing untracked files in `handoff/antigravity/` remain outside the commits. The immutable inventory SHA-256 is `d9a874a3b97920a9348f48075867304ddc4761f983c7cee6ab2402a6521d4fa7`. The historical [journal](execution/journal.py), source mappings, study records, stopped work, fixture freeze and charges are preserved. The [legacy adapter](legacy.py) keeps original one-page behavior in research only. For hash-pinned analysis drivers it verifies the old import against the original digest and reports a distinct current digest. Reproduction still checks the original Git revisions. The optional SDK exercise uses the archived handoff only.
 
 ### Regression evidence, separate from the frozen comparison
 
@@ -55,7 +55,7 @@ Additional adversarial checks found and corrected three problems after the first
 
 Intermediate full runs recorded `55 failed, 668 passed, 10 errors`, then `18 failed, 705 passed, 10 errors`, then `4 failed, 792 passed`. The setup failures included the V8 source guard detecting an edited analysis import, as intended. The remaining failures covered historical layouts, changed product expectations, incomplete interfaces, README output and inventory drift. The intentionally conflicting old assertions were replaced with checks for distinct decision bindings, score coverage, multi-span feasibility, refusal after eviction and rejection of old answers on changed batches. In a clean runtime-only installation the offline CLI, source verification, rejection paths and all three native projections passed. CI includes strict checking of the three host examples.
 
-### Release checks
+### Earlier release checks before collection
 
 At `b7157d8ed186223f91bc380182c360cd5d3afe85` on macOS arm64, CPython 3.13.5 and uv 0.11.3, the integrated run reported **805 passed in 64.87s**. Ruff formatting and lint, strict mypy on the 11 runtime files and all three host examples, table and plot checks and the complete historical provenance replay passed. The eight earliest pinned replays matched byte for byte. Both inventories retained every previously recorded evidence digest. The runtime lock delta is the local project version only.
 
@@ -69,7 +69,7 @@ These results establish software behavior on one environment. The CI matrix and 
 
 ## Equal-cache result
 
-The only fresh timed comparison here is the separately versioned cache counterfactual. It used 512 slots, one process per method, eight original project-owned timelines, four turns each, uniform dummy answers and no model. The original recorded three rounds agree on scope, input, output and traffic. Each fresh turn also matched the original source, packet, scope, request count, input and output lengths. The fresh run retained all return requests. The largest unique set was 320 for native and 248 for fill. Timing covers the new local preparation, scheduling, packing and verification, excluding fixture creation, separate wire checks and token instrumentation. RSS is process high-water, including the fixture. These are descriptive single-host results.
+The separately versioned cache counterfactual predates Stage 0A collection. It used 512 slots, one process per method, eight original project-owned timelines, four turns each, uniform dummy answers and no model. The original recorded three rounds agree on scope, input, output and traffic. Each fresh turn also matched the original source, packet, scope, request count, input and output lengths. The fresh run retained all return requests. The largest unique set was 320 for native and 248 for fill. Timing covers the new local preparation, scheduling, packing and verification, excluding fixture creation, separate wire checks and token instrumentation. RSS is process high-water, including the fixture. These are descriptive single-host results.
 
 | Quantity | Original layout at 512 | Fill layout at 512 | Fill minus original |
 | --- | ---: | ---: | ---: |
@@ -86,19 +86,108 @@ The only fresh timed comparison here is the separately versioned cache counterfa
 
 At the archived 256-entry capacity the original layout incurred 420 return misses and 2,486,342 extra local scoring tokens. Subtracting the fill disadvantage before return gives the entire archived advantage of 2,307,909. The equal-capacity data falsify a general token-efficiency claim. Fill's lower request count, lower observed p95 and lower peak RSS remain relevant trade-offs. No new network pacing or semantic effect was measured. [Numeric verifier](v05/report.py) checks the complete sealed output and rejects missing, changed or misbound rows.
 
-## Unavailable results and stop decision
+## Six-arm comparison on December 25
 
-The fixed [six-arm worker](v05/paired.py) covers v0.4, v0.5, masking, whole BM25, dependency-aware BM25 and strict suffix. The design contains 175 decisions per cap, 525 per method and 3,150 total, including no-pressure inputs, with common obligations and a 64K sensitivity outside the primary comparison. Input reconstruction and archive checks completed before implementation. No worker cells from the blocked run were collected.
+The [first collection](../evidence/v05-ablation-initial.json) ran against `7d59e3b`, the same product source as the starting commit `f3ce073`. It passed the 50% rotation and 80% space gates. The [reducer](v05/report.py) also enforces a 50% drop in misses across all multi-turn families. **The first collection failed that extra test** with 9,918 vs 18,708 misses, a 46.99% drop. All 45 native projections passed. Epochs preserved 246 of 276 prefixes versus none for per-turn selection.
 
-| Required gate | Status |
-| --- | --- |
-| At least 50% fewer misses on rotation, with all multi-turn families also reported | **Unmeasured** |
-| At least 80% lower summed waste on pressured logs, including refusal sensitivity | **Unmeasured** |
-| Zero duplicates or integrity violations across all assigned cells | **Unmeasured** |
-| Recovery and epoch prefix advantage over per-turn compaction | **Unmeasured** |
-| Matched per-size utilization, export rates, CPU, wall and RSS by arm | **Unmeasured** |
+Three adjacent large observations could each occupy their own request even when their combined content fit in two. The correction at `a1e57b7` can divide the middle single result once, with no repeated bytes. It checks both escaped requests, stores the complete parent identity and keeps the decision order. A split introduces an additional question and can separate related facts. A full or partial score from a changed batch is never reused. The new tests failed on the old layout. After the fix, 809 tests, both type checks, lint and historical provenance passed before collection.
 
-Automatic approval review classified the new paired execution as requiring separate permission and stated “the trusted project instructions require separate authorization for execution, and no such authorization is present.” The first launch stopped before process creation. No indirect execution was attempted. [Service diagnostics](v05/services.py) and [snapshot runner](v05/collect.py) are prepared and unexecuted. The numeric artifact uses null for unavailable cells. The two-turn regression cannot stand in for these gates. No positive or negative product effect can be inferred.
+The second collection changed only the pinned candidate in the runner. It used the same frozen workers, three budgets, identical control inputs and thresholds. Both collections used macOS 26.3.1 arm64, CPython 3.13.5, a cleared environment, the macOS offline profile and the process guard. Each had 36 paired cells and seven service cells in isolated sequential processes. These are repeated measurements on development fixtures, with synthetic uniform scores and no reader. Changes to the planner reflect the first run.
+
+<picture>
+  <source media="(max-width: 700px)" srcset="../evidence/v05-mechanics-mobile.svg">
+  <img src="../evidence/v05-mechanics.svg" width="100%" alt="The first pooled multi-turn reduction missed the 50% gate. The second run passed.">
+</picture>
+
+### Traffic and utilization
+
+Each arm received all 525 decisions. 431 exceeded the cap and 94 fit without scoring. Cache entries were bounded at 256 for v0.4 and 4,096 for v0.5. All counts are local. A refusal contributes no reader packet and counts the whole pressured cap as wasted. The four control arms use no scorer traffic.
+
+<!-- begin v05-traffic -->
+
+| Arm | Misses | Hits | Duplicates | Questions | Wire bytes | Score tokens | Reader tokens | Refusals |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| v0.4 | 18,782 | 6,638 | 8,826 | 32,946 | 309,866,072 | 102,221,505 | 7,906,858 | 3 |
+| v0.5 | 8,784 | 13,949 | 0 | 13,063 | 156,033,158 | 55,420,717 | 8,525,011 | 0 |
+| Masking | 0 | 0 | 0 | 0 | 0 | 0 | 1,337,029 | 0 |
+| BM25 | 0 | 0 | 0 | 0 | 0 | 0 | 8,026,752 | 0 |
+| Dependency BM25 | 0 | 0 | 0 | 0 | 0 | 0 | 7,957,987 | 0 |
+| Suffix | 0 | 0 | 0 | 0 | 0 | 0 | 6,639,402 | 0 |
+
+<!-- end v05-traffic -->
+
+<!-- begin v05-families -->
+
+| Inputs | Pressured | Fit | Old misses | New misses | Reduction | Old score tokens | New score tokens |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| rotation | 288 | 0 | 7,695 | 864 | 88.77% | 39,450,516 | 3,573,549 |
+| logs | 9 | 6 | 74 | 156 | -110.81% | 450,034 | 828,404 |
+| v52 | 20 | 40 | 36 | 36 | 0.00% | 172,826 | 172,826 |
+| v56 | 18 | 0 | 2,313 | 1,164 | 49.68% | 12,275,907 | 8,259,558 |
+| v65 | 0 | 48 | 0 | 0 | — | 0 | 0 |
+| v67 | 96 | 0 | 8,664 | 6,564 | 24.24% | 49,872,222 | 42,586,380 |
+
+<!-- end v05-families -->
+
+The corrected run used 8,628 multi-turn misses vs 18,708 on v0.4. The drop was 7,695 to 864 on rotation. V52 tied, V65 never triggered and V67 improved by only 24.24%. Single-log misses rose from 74 to 156, partly because v0.4 refused all three largest cases. Versus the first v0.5 collection, the correction saved 1,290 requests while adding 1,326 questions, 910,140 wire bytes and **251,985 local scoring tokens**. Fewer calls can cost more. No extra target spans were retained.
+
+The capacity diagnostic on the v0.4 planner counted 16,677 multi-turn misses with 4,096 slots and 9,882 after also matching the original parent and wire body without decision scope. The original layout with 256 slots incurred 18,708. Capacity, reuse identity and geometry all contribute. Comparisons across those interventions are descriptive.
+
+### Large logs and adverse cases
+
+The three entries in each cell give delivered tokens at 8,192 / 16,384 / 32,768. All four whole-exchange controls agreed on these single-observation inputs.
+
+<!-- begin v05-logs -->
+
+| Log bytes | Full tokens | v0.4 | v0.5 | Each control |
+| --- | ---: | --- | --- | --- |
+| 25,500 | 7,521 | 7,521 / 7,521 / 7,521 | 7,521 / 7,521 / 7,521 | 7,521 / 7,521 / 7,521 |
+| 51,000 | 14,807 | 841 / 14,807 / 14,807 | 8,192 / 14,807 / 14,807 | 190 / 14,807 / 14,807 |
+| 102,000 | 28,946 | 831 / 831 / 28,946 | 8,192 / 16,384 / 28,946 | 190 / 190 / 28,946 |
+| 251,000 | 70,888 | 831 / 831 / 831 | 8,192 / 16,384 / 32,768 | 190 / 190 / 190 |
+| 502,000 | 141,538 | refused / refused / refused | 8,192 / 16,384 / 32,768 | 190 / 190 / 190 |
+
+<!-- end v05-logs -->
+
+Across nine pressured inputs, unused space fell from 142,460 to zero. All six successful pairs also reached 100% reduction. Three v0.4 refusals had the exact reason `too many Jev pages for one decision`. The six unpressured logs stayed intact. Counting both endpoint probes on every assignment, v0.5 retained 30/30, v0.4 18/30 and each control 12/30. The v0.4 worker emits 24 probes on successful outputs only. We count the other six as missed. At 65,536, the separate five-log check saw 130,241 vs zero unused units, one vs zero refusals and 18 vs 47 misses.
+
+The V52 and V56 prefixes expose a cost of uniform scores. On V52 both Jev versions kept 78/84 probes, masking 64, suffix 78 and both lexical controls 84. On V56 both lexical controls kept 24/27 while both Jev versions, masking and suffix kept zero. Across the 141 assigned probes including logs and refusals, the totals were v0.4 96, v0.5 108, masking 76, BM25 120, dependency BM25 120 and suffix 90. These are byte checks on correlated inputs. The probes never entered scoring or selection.
+
+### Local latency and memory
+
+Wall and CPU times below are milliseconds. Peak resident bytes include the input fixtures. Timings omit process launch, fixture creation, tokenizer warm-up and post-hoc instrumentation. One sequential pass per cell cannot establish timing significance.
+
+<!-- begin v05-timing -->
+
+| Arm | Wall p50 | Wall p95 | Wall sum | CPU p50 | CPU p95 | CPU sum | Peak RSS bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| v0.4 | 10.68 | 97.07 | 9,644.15 | 10.62 | 97.02 | 9,612.52 | 254,771,200 |
+| v0.5 | 30.31 | 116.28 | 19,294.79 | 30.19 | 116.22 | 19,261.10 | 214,056,960 |
+| Masking | 1.51 | 75.47 | 4,258.56 | 1.51 | 75.47 | 4,253.38 | 173,768,704 |
+| BM25 | 14.72 | 130.31 | 15,880.50 | 14.72 | 130.30 | 15,874.59 | 235,307,008 |
+| Dependency BM25 | 14.90 | 128.81 | 16,033.02 | 14.88 | 128.79 | 16,016.04 | 230,064,128 |
+| Suffix | 3.15 | 75.90 | 5,407.12 | 3.15 | 75.90 | 5,404.69 | 182,304,768 |
+
+<!-- end v05-timing -->
+
+### Recovery, checkpoints and native projections
+
+Each policy used the same 288 rotation inputs with visible handles. Each of the 12 streams has 23 transitions. Prefix equality excludes the last task line. An epoch rebuilt at the high watermark or on invalidation, targeting 75% of the cap. A non-reset transition had to retain every previous history byte.
+
+<!-- begin v05-prefix -->
+
+| Policy | Rebuilds | Stable | Fraction | Shared / prior bytes | Misses | Reader tokens | Recovered / omitted |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| turn | 288 | 0/276 | 0.00% | 1,041,848 / 19,043,561 | 864 | 5,504,931 | 17,472 / 17,472 |
+| epoch | 42 | 246/276 | 89.13% | 13,789,226 / 15,221,490 | 632 | 4,432,475 | 18,042 / 18,042 |
+
+<!-- end v05-prefix -->
+
+The 246 stable transitions include every surviving epoch. Each omitted record was recoverable by the host, which checked a prefix of at most four bytes using its handle. Without a visible handle the specified lookup has no input. No agent chose a fetch. Wall p50 fell from 79.89 to 57.15 ms but p95 rose from 96.58 to 108.51 ms.
+
+The old Responses adapter exported 6 of 15, with six `changed budget or excerpt cannot be exported as a complete item` and three `too many Jev pages for one decision` refusals. The corrected adapter verified 15/15 each for Chat, Responses and Messages, including 27 multi-span exports. Native payload and schema recounts use local tokens. Provider templates, actual cache discounts and hidden costs remain unmeasured here.
+
+Run `.venv/bin/python -m research.v05.report` to verify both records and reaggregate the corrected results. The [tables](v05/tables.py) and [figures](plot.py) use the same record. The original adverse controls, stopped runs and earlier cost records remain separate.
 
 ## Archived adverse evidence
 
@@ -110,4 +199,4 @@ These observations belong to earlier measurements and retain their original deno
 - [V64–V67](DECISION.md) included 126/180 structurally complete paths starting on the wrong issue under competing scores. In V65 pinning changed 24 requests to 70, and 42,846 local scoring tokens to 123,780. These are archived original-layout quantities. V66's balanced order check did not rescue the approach.
 - [Qualification failures](QUALIFICATION.md), [Q1](BFCL-Q1.md), the static environment correction, the LOCA exclusions and the closed private exercise remain in force. None supplies a public task score.
 
-The [funding and evaluation brief](V05-APPROVAL.md) keeps paid work gated. If the mechanical thresholds fail, stop this paid candidate and consider a standalone verifiable handoff and obligation library. Even a mechanical pass would only justify the separately approved eligibility audit.
+The [earlier funding brief](V05-APPROVAL.md) records the original conditional rules. Passing the local gates establishes eligibility for a separate evaluation only. The sealed offline evidence contains no external charges or provider outputs.

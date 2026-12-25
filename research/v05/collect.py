@@ -15,7 +15,8 @@ from research.provenance import ROOT, git
 from research.v05.cases import ARMS, BASE, FAMILIES, TREE
 
 DESIGN = "b77d661e1ffe2f1ee5fd95038d6fb30d84caca19"
-CANDIDATE = "7d59e3b8b8a2dc302d943dfdd154c74af24816a4"
+INITIAL = "7d59e3b8b8a2dc302d943dfdd154c74af24816a4"
+CANDIDATE = "a1e57b7b717dca65659fa6198084167dfdf9c118"
 EQUAL = "e8be012782326a4152c5d2834fedf963f1fe8b71"
 FIXED = (
     "research/V05-PLAN.md",

@@ -812,6 +812,13 @@ def generated():
     for key, entries in architecture():
         text = section(text, key, [row(*entry) for entry in entries])
     files[path] = text
+    from .v05.tables import rows as stage_zero
+
+    path = ROOT / "research/V05-OFFLINE.md"
+    text = path.read_text(encoding="utf8")
+    for key, entries in stage_zero():
+        text = section(text, key, [row(*entry) for entry in entries])
+    files[path] = text
     return files
 
 
@@ -824,4 +831,5 @@ if __name__ == "__main__":
             if text != dest.read_text(encoding="utf-8"):
                 cli.exit(1, f"Rebuild {dest.name} with python -m research.tables\n")
         else:
-            dest.write_text(text, encoding="utf-8")
+            if text != dest.read_text(encoding="utf-8"):
+                dest.write_text(text, encoding="utf-8")

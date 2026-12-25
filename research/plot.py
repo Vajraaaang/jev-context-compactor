@@ -1154,6 +1154,60 @@ def attempts(small):
     return f.finish()
 
 
+def stage_zero(small):
+    """Keep the adverse pooled threshold visible alongside the corrected run."""
+    from .v05.report import FILE, FIRST, verify_artifact
+
+    old, new = (json.loads(p.read_bytes()) for p in (FIRST, FILE))
+    verify_artifact(old, initial=True)
+    verify_artifact(new)
+    initial, final = old["paired_summary"], new["paired_summary"]
+    metrics = (
+        ("Fewer misses on pin rotation", "miss_reduction", 0.5),
+        ("Fewer misses across all timelines", "multi_turn_reduction", 0.5),
+        ("Less unused space on large logs", "waste_reduction", 0.8),
+    )
+    f = Figure(
+        small,
+        530 if small else 476,
+        "Jev v0.5 mechanical gates",
+        "First and corrected v0.5 runs versus v0.4. The first pooled result missed the 50% threshold. "
+        "All inputs used synthetic equal scores. Bars start at zero. Markers show thresholds.",
+    )
+    f.svg.insert(
+        -1,
+        """<style>@media(prefers-color-scheme:light){
+    rect[fill="#0D0E10"]{fill:#fafbfa} text[fill="#F2F2F3"]{fill:#18211e}
+    text[fill="#989CA5"]{fill:#45504e} rect[fill="#2B2D31"]{fill:#dedfdf}
+    [fill="#86EFCA"]{fill:#006950} [fill="#E8A87C"]{fill:#9b4000}
+    path[stroke="#F2F2F3"]{stroke:#18211e}}</style>""",
+    )
+    x = f.m
+    f.text(x, 31, "STAGE 0A    /    OFFLINE", 15, SUB, mono=True)
+    f.text(x, 64, "Where batching helped", 23 if small else 28)
+    top = 102
+    start = x + (87 if small else 136)
+    end = f.right - (74 if small else 96)
+    for n, (title, key, threshold) in enumerate(metrics):
+        y = top + n * (119 if small else 107)
+        f.text(x, y, title, 16 if small else 19)
+        for j, (label, data) in enumerate((("First", initial), ("Revised", final))):
+            value = data[key]["rotation"] if n == 0 else data[key]
+            line = y + 27 + 29 * j
+            color = KEPT if value >= threshold else LOST
+            f.text(x, line + 5, label, 15, SUB)
+            f.rect(start, line - 5, end - start, 10, EDGE)
+            f.rect(start, line - 5, (end - start) * value, 10, color)
+            f.text(f.right, line + 5, f"{value:.2%}", 15, color, "end", True)
+        tick = start + (end - start) * threshold
+        f.line(tick, y + 16, tick, y + 66, TEXT, 1.5)
+        f.text(tick, y + 85, f"{threshold:.0%} gate", 14, SUB, "middle")
+    bottom = top + 3 * (119 if small else 107)
+    f.text(x, bottom + 7, "Reduction from v0.4, on a 0 to 100% scale.", 15, SUB)
+    f.text(x, bottom + 31, "Tied scores. No task accuracy measured.", 15, SUB)
+    return f.finish()
+
+
 async def generate():
     v1 = await report(recording())
     data = json.loads((DATA / "local-quality-v2.json").read_bytes())
@@ -1186,6 +1240,7 @@ async def generate():
     for small in (False, True):
         version = "-mobile" if small else ""
         for name, figure in (
+            ("v05-mechanics", stage_zero(small)),
             ("history", history(small, fixtures["middle"], original["middle"])),
             ("retention", matrix(small, rows)),
             ("log-gap", log_gap(small, log, original["log-gap"]["policies"]["jev"], enhanced)),
@@ -1215,5 +1270,5 @@ if __name__ == "__main__":
         if args.check:
             if output.read_bytes() != svg.encode():
                 parser.exit(1, f"Rebuild {name} with python -m research.plot\n")
-        else:
+        elif not output.exists() or output.read_bytes() != svg.encode():
             output.write_bytes(svg.encode())

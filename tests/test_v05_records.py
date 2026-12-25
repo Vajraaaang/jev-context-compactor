@@ -21,11 +21,18 @@ def test_numeric_integrity_and_no_implicit_authority():
     assert figures["native"]["original_return_misses"] == 420
     assert figures["native"]["original_return_tokens"] == 2486342
     assert data["external_attempts"] == data["external_spend_nano"] == 0
-    if data["paired"] is None:
-        assert data["decision"] == "withhold"
-        assert data["services"] is None
-        with pytest.raises(ValueError):
-            report.verify_artifact({**data, "decision": "eligibility_only"})
+    initial = json.loads(report.FIRST.read_bytes())
+    report.verify_artifact(initial, initial=True)
+    assert initial["decision"] == "withhold"
+    assert not initial["paired_summary"]["pass_thresholds"]
+    assert initial["paired_summary"]["multi_turn_reduction"] < 0.5
+    assert data["decision"] == "eligibility_only"
+    assert data["paired_summary"]["pass_thresholds"] and data["services_summary"]["pass_services"]
+    assert sum(len(x["rows"]) for x in data["paired"].values()) == 3150
+    with pytest.raises(ValueError):
+        report.verify_artifact({**data, "decision": "withhold"})
+    with pytest.raises(ValueError):
+        report.verify_artifact({**data, "paired": None, "decision": "withhold"})
     with pytest.raises(ValueError):
         report.paired({})
     with pytest.raises(ValueError):
@@ -55,3 +62,23 @@ def test_zero_denominators_and_missing_frames_are_not_successes():
     rows["equal_records"]["fill"]["rows"].pop()
     with pytest.raises(ValueError):
         report.verify_artifact(rows)
+
+
+@pytest.mark.parametrize("mode", ["duplicate", "missing", "paired", "recovery", "drift", "hash"])
+def test_mechanical_decision_cannot_survive_incomplete_or_rebound_evidence(mode):
+    data = load()
+    pairs, jobs = data["paired"], data["services"]
+    if mode == "duplicate":
+        pairs["rotation-v05"]["rows"][0]["duplicates"] += 1
+    elif mode == "missing":
+        pairs["logs-v04"]["rows"].pop()
+    elif mode == "paired":
+        pairs["rotation-bm25"]["rows"][0]["source"] = "0" * 64
+    elif mode == "recovery":
+        jobs["epoch-v05"]["rows"][0]["recovered"] += 1
+    elif mode == "drift":
+        data["collection"]["candidate"] = report.INITIAL
+    else:
+        data["collection"]["runner"] = "0" * 64
+    with pytest.raises(ValueError):
+        report.verify_artifact(data)

@@ -133,6 +133,7 @@ def test_public_review_records_absence_of_execution():
         "lineage",
         "attempts",
         "cache-return",
+        "v05-mechanics",
     ],
 )
 @pytest.mark.parametrize("variant", ["", "-mobile"])

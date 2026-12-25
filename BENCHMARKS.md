@@ -1,6 +1,6 @@
 # Benchmark scorecard
 
-**v0.5 remains unverified.** Read [the local status and limitations](research/V05-OFFLINE.md) separately. The figures below retain their original versions, conditions and denominators.
+**December 25 · v0.5 passed Stage 0A on the second run.** Across 3,150 assignments, pin-rotation misses fell 88.77% and pressured log waste fell 100%. Pooled multi-turn misses fell 53.88% after a first attempt of 46.99%. Relative to that first attempt, the fix increased local score tokens by 251,985. BM25 retained 120/141 probe spans against 108/141 for v0.5 with synthetic ties. See the [six-arm measurements and limitations](research/V05-OFFLINE.md). The historical results below retain their original versions, conditions and denominators.
 
 **Archived decision, December 24.** Defer general adoption. In the [catalog repair](research/AGENT-STUDIES.md#did-a-repair-pass) Jev and BM25 both achieved four passing branches. BM25 was much cheaper. In the [new transfer experiment](research/AGENT-STUDIES.md#reassigning-an-issue) grouped Jev achieved 31/32 supported classifications versus 12/32 for issue TF-IDF. [Public eligibility](research/QUALIFICATION.md) failed on all three candidates. [Physical usage and cost](research/AGENT-STUDIES.md#physical-usage) · [New paired CPU profile](research/AGENT-STUDIES.md#local-costs-and-reliability)
 
