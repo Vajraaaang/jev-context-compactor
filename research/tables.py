@@ -819,6 +819,10 @@ def generated():
     for key, entries in stage_zero():
         text = section(text, key, [row(*entry) for entry in entries])
     files[path] = text
+    from .v05.tables_public import long_card, replace
+
+    path = ROOT / "research/V05-LONGBENCH.md"
+    files[path] = replace(path, "public-longbench", long_card("lb4096"))
     return files
 
 

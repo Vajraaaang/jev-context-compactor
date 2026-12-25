@@ -23,6 +23,8 @@ FAMILIES = (
     "qa_1",
     "qa_2",
 )
+CATEGORIES = ("Needle retrieval", "Variable tracking", "Aggregation", "Question answering")
+CATEGORY = (0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 3, 3)
 LENGTHS = (16, 32, 64, 128, 256)
 SERIES = ("cal", "main", "more", "extra")
 

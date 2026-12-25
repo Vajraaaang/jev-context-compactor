@@ -80,19 +80,23 @@ def summary(data, *, n=RESAMPLES):
             )
     else:
         ensure(data["study"] in ("ruler-cal", "ruler-main", "ruler-extra", "ruler-more"))
-        ensure(len(items) == data["assigned"])
+        from research.v05.ruler import CATEGORY
+
+        ensure(len(items) == data["assigned"] and all(0 <= x["d"] < len(CATEGORY) for x in items))
+        items = [{**x, "family": CATEGORY[x["d"]]} for x in items]
     verify_items(items, arms, cap=data["cap"])
     ensure(data["physical"]["cost"] == 21 * data["physical"]["input"])
-    result = compare(items, arms, integrity=data["integrity"], n=n)
+    unit = "d" if lb else "family"
+    result = compare(items, arms, field=unit, integrity=data["integrity"], n=n)
     if lb and "marginals" in data:
         for a, x in data["marginals"].items():
             ensure(len(x["choices"]) == 4 and sum(x["choices"]) == result["arms"][a]["observed"])
             ensure(0 <= x["identical"] <= x["ties"] <= result["arms"][a]["observed"])
         result["marginals"] = data["marginals"]
-    result["design"] = {k: design(items, "v05", k, "d") for k in ("bm25", "suffix", "edges")}
+    result["design"] = {k: design(items, "v05", k, unit) for k in ("bm25", "suffix", "edges")}
     result["strata"] = {
         field: strata(items, field, arms)
-        for field in (("d", "l", "h", "cal") if lb else ("l", "d"))
+        for field in (("d", "l", "h", "cal") if lb else ("l", "d", "family"))
     }
     if lb and not lookup:
         other = [r for r in items if not r["cal"]]
@@ -100,6 +104,9 @@ def summary(data, *, n=RESAMPLES):
             other, arms, integrity=data["integrity"], n=n, item_sensitivity=False
         )
     if not lb:
+        result["variant_sensitivity"] = compare(
+            items, arms, field="d", integrity=data["integrity"], n=n, item_sensitivity=False
+        )
         result["sweep"] = {
             str(i): strata([r for r in items if r["d"] == i], "l", arms)
             for i in sorted({v["d"] for v in items})

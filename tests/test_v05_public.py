@@ -415,3 +415,19 @@ def test_localization_history_and_file_menu_are_fixed_without_the_gold_patch():
     no = grade(rows, prior, lambda i: ({"outside.py": [(1, 2)]}, files))
     assert all(x["earned"] and not x["hunk_hits"] for x in yes[0]["arms"].values())
     assert all(not x["earned"] and not x["available"] for x in no[0]["arms"].values())
+
+
+def test_public_primary_reduces_from_all_503_numeric_assignments_offline():
+    from research.provenance import DATA
+    from research.v05.reduce import verify
+
+    s = verify(DATA, "lb4096")
+    assert s["strongest"] == "bm25" and not s["passed"]
+    assert [s["arms"][k]["accepted"] for k in p.ARMS] == [281, 278, 246, 206, 216]
+    assert [s["arms"][k]["missing"] for k in p.ARMS] == [12, 13, 0, 0, 0]
+    assert s["arms"]["full"]["missing"] == 503
+    assert s["pairs"]["bm25"]["decision"]["cost_ratio"] == pytest.approx(50.27573950318059)
+    assert s["pairs"]["bm25"]["decision"]["break_even"]["price"] == pytest.approx(14.9766741164)
+    assert s["pairs"]["bm25"]["cluster"]["ci"][0] > 0
+    assert s["pairs"]["v04"]["cluster"]["ci"][0] < 0
+    assert s["strata"]["d"]["4"]["arms"]["v05"]["accepted"] == 28

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from research.provenance import DATA
 from research.v05.public import ARMS, DIFFICULTY, DOMAINS, LENGTH, ensure, file_digest
-from research.v05.ruler import FAMILIES
+from research.v05.ruler import CATEGORIES, FAMILIES
 
 LABELS = {
     "v05": "v0.5 Jev",
@@ -300,6 +300,7 @@ def ruler_card(tag):
             economics(x),
             performance(x),
             breakdown(x, "l", series, binary=False),
+            breakdown(x, "family", enumerate(CATEGORIES), binary=False),
             breakdown(x, "d", enumerate(FAMILIES), binary=False),
             table(
                 [
