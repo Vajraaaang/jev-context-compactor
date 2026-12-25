@@ -221,3 +221,197 @@ def test_blind_forecast_cannot_discard_a_failed_answer_or_margin():
     for field in ("invalid_answers", "v8_hold_nano", "buffer_nano", "billed_input"):
         with pytest.raises(ValueError):
             verify({**d, "totals": {**totals, field: 0}})
+
+
+def test_numeric_reducer_keeps_infeasible_and_missing_arms_and_rejects_misalignment():
+    from research.v05.reduce import summary
+
+    def make(arm, i):
+        graded = arm != "full" and (i % 7 or arm != "v05")
+        return dict(
+            status="graded" if graded else "plan_limit",
+            earned=(i % 2) if graded else None,
+            possible=1,
+            before=7800,
+            after=2900 if graded else None,
+            trigger=int(arm != "full"),
+            wire=14500 if graded else None,
+            score_requests=int(arm in ("v04", "v05")),
+            score_nano=0,
+            score_input=0,
+            reader_nano=0,
+            remote_reader_input=0,
+            absent=0,
+            invalid=0,
+        )
+
+    items = [
+        dict(
+            i=i,
+            d=d,
+            l=i % 3,
+            h=i % 2,
+            cal=int(i < 30),
+            arms={a: make(a, i) for a in (*p.ARMS, "full")},
+        )
+        for i, d in enumerate([0] * 175 + [1] * 125 + [2] * 81 + [3] * 39 + [4] * 50 + [5] * 33)
+    ]
+    x = dict(
+        items=items, cap=4096, study="lb4096", integrity=True, physical={"cost": 0, "input": 0}
+    )
+    r = summary(x, n=30)
+    assert r["arms"]["v05"]["assigned"] == 503 and r["arms"]["v05"]["missing"] == 72
+    assert r["arms"]["full"]["observed"] == 0
+    assert not r["passed"] and r["outside_calibration"]["arms"]["v05"]["assigned"] == 473
+    items[43]["arms"]["v04"]["before"] = 8200
+    with pytest.raises(ValueError):
+        summary(x, n=30)
+
+
+def test_localization_never_credits_a_path_listing_or_imputes_new_files():
+    from research.v05.localization import construct, ranges, recall, targets
+
+    source = {
+        "lib/a.py": ("def change():\n    return '🙂'\n" * 1000).encode(),
+        "lib/b.py": b"def other():\n    return 4\n" * 1000,
+        "tests/test_a.py": b"assert True\n" * 900,
+    }
+    issue = "Trace change in lib/a.py"
+    h = construct(issue, source, max_bytes=45000)
+    assert 25000 <= h.bytes_read <= 45000 and set(h.paths) == set(source)
+    history = h.source(p.jc)
+    out = p.control(p.context(history, issue, 10**8), issue, "suffix")
+    before = ranges(h, out, source)
+    patch = """diff --git a/lib/a.py b/lib/a.py
+--- a/lib/a.py
++++ b/lib/a.py
+@@ -1,2 +1,2 @@
+diff --git a/new.py b/new.py
+--- /dev/null
++++ b/new.py
+@@ -0,0 +1,3 @@"""
+    expected = targets(patch)
+    empty = recall(expected, {}, source)
+    assert empty["file_hits"] == empty["hunk_hits"] == 0 and empty["no_preimage"] == 1
+    full = recall(expected, before, source)
+    assert full["files"] == full["hunks"] == 2
+    assert full["file_hits"] == full["hunk_hits"] == 1
+    partial = recall(expected, {"lib/a.py": [(4, 7)]}, source)
+    assert partial["file_hits"] == partial["hunk_overlap"] == 1 and not partial["hunk_hits"]
+    with pytest.raises(ValueError, match="source changed"):
+        ranges(h, out, {**source, "lib/a.py": b"altered"})
+    with pytest.raises(ValueError):
+        construct(issue, {**source, "../bad.py": b"ignored"})
+
+
+def test_disjoint_physical_accounting_rejects_duplicate_manifest_and_dropped_hold():
+    from copy import deepcopy
+
+    from research.v05 import usage as u
+
+    sample = dict(
+        stage=1, input=100, output=4, cost=2100, local=80, ns=20, wire=200, status="ok", held=0
+    )
+    fault = {**sample, "input": 0, "output": 0, "cost": 0, "status": "hold", "held": u.RESERVE}
+    period = dict(
+        stage=1,
+        job="a" * 64,
+        calls=2,
+        input=100,
+        output=4,
+        wall_ns=60,
+        rejected=0,
+        settled_nano=2100,
+    )
+    job = u.completed_job("synthetic", period, [sample, fault])
+    totals = dict(
+        closed=True,
+        stage=1,
+        calls=2,
+        settled=1,
+        billed_input=100,
+        billed_output=4,
+        invalid_answers=0,
+        rate_refusals=0,
+        settled_nano=2100,
+        unsettled_nano=u.RESERVE,
+        v8_hold_nano=u.RESERVE,
+        buffer_nano=u.MARGIN,
+        free_nano=u.BUDGET - u.RESERVE - 2100,
+    )
+    data = dict(
+        totals=totals,
+        physical=[job],
+        rate_nano=21,
+        other_external_nano=0,
+        start_nano=u.BALANCE,
+        cap_nano=u.BUDGET,
+        reserve_nano=u.RESERVE,
+        historical_hold_nano=u.RESERVE,
+        buffer_nano=u.MARGIN,
+        usage_balance_nano=u.BALANCE - 2100,
+        balance_lower_nano=u.BALANCE - 2 * u.RESERVE - 2100,
+    )
+    assert u.check(data) == totals
+    with pytest.raises(ValueError):
+        u.check({**data, "physical": [job, job]})
+    bad = deepcopy(data)
+    bad["totals"]["unsettled_nano"] = 0
+    with pytest.raises(ValueError):
+        u.check(bad)
+    with pytest.raises(ValueError):
+        u.check({**data, "historical_hold_nano": 0})
+
+
+def test_localization_history_and_file_menu_are_fixed_without_the_gold_patch():
+    from research.v05.localization import ARMS, construct, grade, item_for, reader
+
+    files = {
+        f"pkg/feature{x}.py": (f"def feature{x}():\n    return '東'\n" * 260).encode()
+        for x in range(12)
+    }
+    issue = "Correct feature5 in the rendering pipeline"
+    h = construct(issue, files)
+    item = item_for(12, 3, issue, h)
+    src = h.source(p.jc)
+    ctx = p.context(src, item.task, 4096)
+    out = p.control(ctx, item.task, "bm25")
+    q = reader(out, h.paths)
+    assert len(q.body) <= 22500 and len(h.paths) == 12
+    assert all(path in item.task for path in files)
+    assert all(b"grade" not in f.text.encode() for f in src)
+    rows = [
+        dict(
+            i=12,
+            d=3,
+            l=1,
+            arm=arm,
+            menu=h.paths,
+            reader="same",
+            before=5000,
+            trigger=True,
+            source_bytes=h.bytes_read,
+            spans={},
+            rss=1,
+            status="packed",
+        )
+        for arm in ARMS
+    ]
+    prior = {
+        "same": dict(
+            kind="choice",
+            status="ok",
+            values=[[0]],
+            cost=21,
+            input=1,
+            output=2,
+            held=0,
+            local=1,
+            ns=10,
+            end_ns=20,
+        )
+    }
+    yes = grade(rows, prior, lambda i: ({h.paths[0]: [(1, 2)]}, files))
+    no = grade(rows, prior, lambda i: ({"outside.py": [(1, 2)]}, files))
+    assert all(x["earned"] and not x["hunk_hits"] for x in yes[0]["arms"].values())
+    assert all(not x["earned"] and not x["available"] for x in no[0]["arms"].values())

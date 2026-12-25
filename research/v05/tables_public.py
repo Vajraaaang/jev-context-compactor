@@ -1,0 +1,336 @@
+"""Human-readable scorecards derived entirely from numeric records."""
+
+import json
+from pathlib import Path
+
+from research.provenance import DATA
+from research.v05.public import ARMS, DIFFICULTY, DOMAINS, LENGTH, ensure, file_digest
+from research.v05.ruler import FAMILIES
+
+LABELS = {
+    "v05": "v0.5 Jev",
+    "v04": "v0.4 Jev",
+    "bm25": "BM25",
+    "suffix": "Suffix",
+    "edges": "Head + tail",
+    "mask": "Masking",
+    "linked": "Dependency BM25",
+    "full": "Uncapped full",
+}
+
+
+def get(tag, folder=DATA):
+    data = folder / f"v05-{tag}.json"
+    report = json.loads((folder / f"v05-{tag}-analysis.json").read_bytes())
+    ensure(report.pop("source") == file_digest(data))
+    return report
+
+
+def table(header, body):
+    def line(row):
+        ensure(len(row) == len(header))
+        return "| " + " | ".join(map(str, row)) + " |"
+
+    return "\n".join(
+        [line(header), line(["---", *(["---:"] * (len(header) - 1))]), *(line(row) for row in body)]
+    )
+
+
+def pc(x):
+    return f"{100 * x:.2f}%" if x is not None else "—"
+
+
+def price(x):
+    return f"${x:.9f}" if x is not None else "undefined"
+
+
+def interval(x):
+    return f"{x[0] * 100:+.2f} to {x[1] * 100:+.2f}" if x else "—"
+
+
+def ratio(x):
+    return f"{x:.3f}x" if x is not None else "—"
+
+
+def crossing(record):
+    if record["price"] is None:
+        return {"all": "all prices", "none": "no nonnegative price", "undefined": "undefined"}[
+            record["direction"]
+        ]
+    direction = "≥" if record["direction"] == "minimum" else "≤"
+    return f"{direction} ${record['price']:.6f}"
+
+
+def total(d, key):
+    return d.get(key, {}).get("total", 0)
+
+
+def scorecard(report, arms=ARMS):
+    values = []
+    for k in arms:
+        d = report["arms"][k]
+        values.append(
+            [
+                LABELS[k],
+                f"{d['accepted']}/{d['assigned']}",
+                pc(d["quality"]),
+                d["missing"],
+                f"{total(d, 'score_requests'):,}",
+                f"{total(d, 'reader_requests'):,}",
+                f"{total(d, 'score_input'):,}",
+                f"{total(d, 'reader_input'):,}",
+                price(d["total_nano"] / 1e9),
+                price(d["per_accepted_usd"]),
+            ]
+        )
+    return table(
+        [
+            "Arm",
+            "Full credit",
+            "Score",
+            "Missing",
+            "Score calls",
+            "Remote reads",
+            "Score input",
+            "Reader input",
+            "Standalone USD",
+            "USD / acceptance",
+        ],
+        values,
+    )
+
+
+def performance(report, arms=ARMS):
+    values = []
+    for k in arms:
+        d = report["arms"][k]
+
+        def ms(field, stat, d=d):
+            return f"{d[field][stat] / 1e6:,.2f}" if d.get(field) else "—"
+
+        values.append(
+            [
+                LABELS[k],
+                total(d, "trigger"),
+                f"{total(d, 'after'):,}",
+                ratio(d["score_alpha"]),
+                ratio(d["reader_alpha"]),
+                ms("wall_ns", "p50"),
+                ms("wall_ns", "p95"),
+                ms("cpu_ns", "total"),
+                f"{d['rss']['peak'] / 2**20:,.1f}" if d.get("rss") else "—",
+            ]
+        )
+    return table(
+        [
+            "Arm",
+            "Triggers",
+            "Delivered",
+            "Score inflation",
+            "Choice inflation",
+            "p50 ms",
+            "p95 ms",
+            "CPU ms",
+            "Peak MiB",
+        ],
+        values,
+    )
+
+
+def paired(report, controls=("v04", "bm25", "suffix", "edges")):
+    values = []
+    for k in controls:
+        c = report["pairs"][k]
+        values.append(
+            [
+                LABELS[k],
+                c["win"],
+                c["loss"],
+                c["both"],
+                c["neither"],
+                f"{c['quality']['delta'] * 100:+.2f}",
+                interval(c["quality"]["adverse"]),
+                interval(c["cluster"]["ci"]),
+                interval(c["cluster"]["adverse_ci"]),
+                interval(c.get("item", {}).get("ci")),
+            ]
+        )
+    return table(
+        [
+            "Against",
+            "Wins",
+            "Losses",
+            "Both",
+            "Neither",
+            "Δ pp",
+            "Missing bounds",
+            "Cluster CI",
+            "Adverse CI",
+            "Item CI",
+        ],
+        values,
+    )
+
+
+def economics(report):
+    values = []
+    for k, c in report["pairs"].items():
+        if "decision" not in c:
+            continue
+        a = c["decision"]
+        ref = report["design"][k]
+        at = a["break_even"]
+        values.append(
+            [
+                LABELS[k],
+                ratio(a["cost_ratio"]),
+                crossing(at),
+                f"{at.get('fixed_nano', 0):,}" if "fixed_nano" in at else "—",
+                f"{at.get('net_reader_tokens', 0):,}" if "net_reader_tokens" in at else "—",
+                pc(ref["mde"]),
+                "yes" if a["passed"] else "no",
+            ]
+        )
+    return table(
+        [
+            "Control",
+            "Cost ratio",
+            "Break-even / M",
+            "Fixed difference (nano)",
+            "Token difference",
+            "MDE",
+            "Pass",
+        ],
+        values,
+    )
+
+
+def breakdown(report, field, names, *, binary=True):
+    values = []
+    for key, label in names:
+        if str(key) not in report["strata"][field]:
+            continue
+        dataset = report["strata"][field][str(key)]
+        row = [label, dataset["arms"]["v05"]["assigned"]]
+        for arm in ARMS:
+            v = dataset["arms"][arm]
+            row.append(f"{v['accepted']} ({pc(v['quality'])})" if binary else pc(v["quality"]))
+        values.append(row)
+    return table(["Stratum", "N", *[LABELS[k] for k in ARMS]], values)
+
+
+def long_card(tag):
+    summary = get(tag)
+    prev = summary["arms"]["v04"]
+    current = summary["arms"]["v05"]
+    top = LABELS[summary["strongest"]]
+    title = {
+        "lb4096": "Primary · 4,096 tokens",
+        "lb2048": "Pressure · 2,048 tokens",
+        "lookup": "One optional fetch · code and dialogue",
+    }[tag]
+    sections = ["## " + title, scorecard(summary)]
+    if tag != "lookup":
+        full = summary["arms"]["full"]
+        check = summary["outside_calibration"]["arms"]
+        sections.append(
+            f"The uncapped reference fit {full['observed']}/{full['assigned']}. "
+            f"Outside the 30 calibration items v0.5 received {check['v05']['accepted']}/473, "
+            f"v0.4 {check['v04']['accepted']}/473 and BM25 {check['bm25']['accepted']}/473."
+        )
+    else:
+        sections.append(
+            table(
+                ["Arm", "Fetch requests", "Bytes retrieved", "Reader calls"],
+                [
+                    [
+                        LABELS[k],
+                        total(summary["arms"][k], "recovered"),
+                        f"{total(summary['arms'][k], 'evidence'):,}",
+                        total(summary["arms"][k], "reader_requests"),
+                    ]
+                    for k in ARMS
+                ],
+            )
+        )
+    sections.extend(
+        [
+            f"The strongest eligible baseline was {top}. v0.5 had {current['missing']} missing outcomes. v0.4 had {prev['missing']}.",
+            paired(summary),
+            economics(summary),
+            performance(summary),
+            breakdown(summary, "d", enumerate(DOMAINS)),
+            breakdown(summary, "l", enumerate(LENGTH)),
+            breakdown(summary, "h", enumerate(DIFFICULTY)),
+        ]
+    )
+    if "marginals" in summary:
+        sections.append(
+            table(
+                ["Arm", "A", "B", "C", "D", "Top probability tied", "Uniform"],
+                [
+                    [LABELS[k], *x["choices"], x["ties"], x["identical"]]
+                    for k, x in summary["marginals"].items()
+                ],
+            )
+        )
+    return "\n\n".join(sections)
+
+
+def ruler_card(tag):
+    x = get(tag)
+    series = sorted((int(i), i + "K") for i in x["strata"]["l"])
+    lines = [["Length", "Task", "N", *[LABELS[a] for a in ARMS]]]
+    for length, label in series:
+        for i, f in enumerate(FAMILIES):
+            r = x["sweep"].get(str(i), {}).get(str(length))
+            if r:
+                lines.append(
+                    [
+                        label,
+                        f,
+                        r["arms"]["v05"]["assigned"],
+                        *[pc(r["arms"][a]["quality"]) for a in ARMS],
+                    ]
+                )
+    return "\n\n".join(
+        [
+            scorecard(x),
+            paired(x),
+            economics(x),
+            performance(x),
+            breakdown(x, "l", series, binary=False),
+            breakdown(x, "d", enumerate(FAMILIES), binary=False),
+            table(
+                [
+                    "Arm",
+                    "Evidence units",
+                    "Presence",
+                    "All units present",
+                    "Generated tokens",
+                    "Local reader seconds",
+                ],
+                [
+                    [
+                        LABELS[a],
+                        f"{total(v, 'retained'):,}/{total(v, 'targets'):,}",
+                        pc(v["target_recall"]),
+                        total(v, "complete"),
+                        f"{total(v, 'reader_local_out'):,}",
+                        f"{total(v, 'reader_wall_ns') / 1e9:,.2f}",
+                    ]
+                    for a in ARMS
+                    for v in [x["arms"][a]]
+                ],
+            ),
+            table(lines[0], lines[1:]),
+        ]
+    )
+
+
+def replace(path, tag, region):
+    begin = "<!-- begin " + tag + " -->"
+    end = "<!-- end " + tag + " -->"
+    text = Path(path).read_text(encoding="utf8")
+    ensure(text.count(begin) == text.count(end) == 1 and text.index(begin) < text.index(end))
+    return text.split(begin)[0] + begin + "\n\n" + region + "\n\n" + end + text.split(end)[1]

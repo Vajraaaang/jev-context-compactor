@@ -133,7 +133,7 @@ def longbench_labels(path):
     return labels
 
 
-def grade_longbench(root, rows, receipts, calibrated, *, recovery=False):
+def grade_longbench(root, rows, receipts, calibrated, *, recovery=False, marginals=None):
     (extract,) = functions(root / "longbench/pred.py", PARSER, "extract_answer")
     gold = longbench_labels(root / "longbench.json")
     results = {}
@@ -165,6 +165,14 @@ def grade_longbench(root, rows, receipts, calibrated, *, recovery=False):
         parsed = extract(f"The correct answer is ({LETTERS[letter]})")
         ensure(parsed == LETTERS[letter])
         record.update(earned=int(parsed == answer), status="graded")
+        if marginals is not None:
+            # No per-item answer or prediction enters a published artifact.
+            m = marginals.setdefault(row["arm"], dict(choices=[0] * 4, ties=0, identical=0))
+            m["choices"][letter] += 1
+            probs = result["values"][0][2:]
+            ensure(len(probs) == 4)
+            m["ties"] += int(probs.count(max(probs)) > 1)
+            m["identical"] += int(len(set(probs)) == 1)
     expected = {i for i, (_, d, _, _) in enumerate(gold) if not recovery or d in (3, 4)}
     arms = set(ARMS) if recovery else {*ARMS, "full"}
     ensure(set(results) == expected and all(x["arms"].keys() == arms for x in results.values()))
@@ -254,3 +262,79 @@ def physical(assigned, receipts):
             k: sum(r[k] for r in rows) for k in ("cost", "held", "input", "output", "local", "wire")
         },
     )
+
+
+def grade_ruler(root, series, n, packets, outputs, receipts):
+    from research.v05.ruler import FAMILIES, assignments, samples
+
+    grade = ruler_grader(root)
+    observed = {}
+    for path in outputs:
+        for raw in path.read_bytes().splitlines():
+            r = json.loads(raw)
+            key = (r["i"], r["arm"])
+            ensure(key not in observed)
+            observed[key] = r
+    inputs = {}
+    for path in packets:
+        with path.open("rb") as stream:
+            for raw in stream:
+                r = json.loads(raw)
+                key = (r["i"], r["arm"])
+                ensure(key not in inputs)
+                if r["status"] == "packed":
+                    ensure(digest(r.pop("stdin").encode()) == r["packet"])
+                    r.pop("schema")
+                inputs[key] = r
+    previous = None
+    items = []
+    for sample, (i, length, name, j) in zip(
+        samples(root, series, n), assignments(series, n), strict=True
+    ):
+        ensure(i == sample.number and FAMILIES[sample.domain] == name)
+        f = root / ("ruler-" + series) / str(length) / name / "validation.jsonl"
+        if previous != f:
+            dataset = [json.loads(raw) for raw in f.read_bytes().splitlines()]
+            previous = f
+        x = dataset[j]
+        truth = x["outputs"]
+        item = dict(i=i, d=sample.domain, l=length, generated=x["length"], arms={})
+        for arm in ARMS:
+            key = (i, arm)
+            r = inputs.pop(key)
+            pred = observed.pop(key)
+            ensure(r["l"] == length and r["d"] == sample.domain)
+            c = base_cell(r, receipts)
+            item["arms"][arm] = c
+            if r["status"] == "packed":
+                retained, targets = evidence(name, sample.context, r["retained"], truth)
+            else:
+                retained, targets = 0, 1 if name.startswith("qa") else len(truth)
+            c.update(retained=retained, targets=targets, complete=int(retained == targets))
+            if r["status"] != "packed":
+                ensure(pred["status"] == r["status"])
+                continue
+            if pred["status"] != "ok":
+                ensure(
+                    pred["status"] in ("context_overflow", "interrupted", "unavailable", "timeout")
+                )
+                c["status"] = pred["status"]
+                continue
+            ensure(0 < pred["prompt"] + pred["output"] <= 8192)
+            k, m = grade(name, pred["text"], truth)
+            c.update(
+                status="graded",
+                earned=k,
+                possible=m,
+                reader_input=pred["prompt"],
+                reader_local_out=pred["output"],
+                reader_wall_ns=pred["ns"],
+                local_reuse=int(pred["reuse"]),
+                mlx_peak=pred["peak"],
+            )
+            c["cpu_ns"] += pred["cpu"]
+            c["wall_ns"] += pred["ns"]
+            c["rss"] = max(c["rss"], pred["rss"])
+        items.append(item)
+    ensure(not inputs and not observed)
+    return items
