@@ -55,6 +55,18 @@ Additional adversarial checks found and corrected three problems after the first
 
 Intermediate full runs recorded `55 failed, 668 passed, 10 errors`, then `18 failed, 705 passed, 10 errors`, then `4 failed, 792 passed`. The setup failures included the V8 source guard detecting an edited analysis import, as intended. The remaining failures covered historical layouts, changed product expectations, incomplete interfaces, README output and inventory drift. The intentionally conflicting old assertions were replaced with checks for distinct decision bindings, score coverage, multi-span feasibility, refusal after eviction and rejection of old answers on changed batches. In a clean runtime-only installation the offline CLI, source verification, rejection paths and all three native projections passed. CI includes strict checking of the three host examples.
 
+### Release checks
+
+At `b7157d8ed186223f91bc380182c360cd5d3afe85` on macOS arm64, CPython 3.13.5 and uv 0.11.3, the integrated run reported **805 passed in 64.87s**. Ruff formatting and lint, strict mypy on the 11 runtime files and all three host examples, table and plot checks and the complete historical provenance replay passed. The eight earliest pinned replays matched byte for byte. Both inventories retained every previously recorded evidence digest. The runtime lock delta is the local project version only.
+
+The clean wheel contained 12 runtime files including the typing marker. They matched source bytes, as did the source distribution. The initial archive assertion mistakenly included a directory entry and was corrected to compare regular files. The runtime-only environment passed the guarded native smoke test, canonical CLI and archived examples. An extra attempt to run `pilot.study` there failed with `ModuleNotFoundError: No module named 'jsonschema'`. It requires the locked development group. With that group installed separately the same wheel reproduced the source output. No dependency was added to production.
+
+- Wheel SHA-256 `846f61f65d768364039120cc6fce5725891abe428d980fa33c0de3a615f3361a`
+- Source distribution SHA-256 `925911e02485cec313f5985f02f99fc1bfad361918acded7afdf773aa989c0c0`
+- Numeric artifact SHA-256 `6f125aa4c12a4778e4f474bfd7dd1402f0492b0abfa997b67f6d114306d3f8dc`
+
+These results establish software behavior on one environment. The CI matrix and remote providers were not exercised.
+
 ## Equal-cache result
 
 The only fresh timed comparison here is the separately versioned cache counterfactual. It used 512 slots, one process per method, eight original project-owned timelines, four turns each, uniform dummy answers and no model. The original recorded three rounds agree on scope, input, output and traffic. Each fresh turn also matched the original source, packet, scope, request count, input and output lengths. The fresh run retained all return requests. The largest unique set was 320 for native and 248 for fill. Timing covers the new local preparation, scheduling, packing and verification, excluding fixture creation, separate wire checks and token instrumentation. RSS is process high-water, including the fixture. These are descriptive single-host results.
