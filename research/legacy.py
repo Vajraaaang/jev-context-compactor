@@ -267,7 +267,9 @@ def plan(
     return HistoricalPlan(requests, ctx, tuple(options), required)
 
 
-async def compact(history, task, input_budget, *, jev=None, deadline=None, **options):
+async def compact(
+    history, task, input_budget, *, jev=None, deadline=None, mandatory_only=False, **options
+):
     """Resolve an archival plan only on the original views, with the usual validator."""
     import asyncio
     from dataclasses import replace
@@ -275,6 +277,8 @@ async def compact(history, task, input_budget, *, jev=None, deadline=None, **opt
     if deadline is not None and asyncio.get_running_loop().time() >= deadline:
         raise TimeoutError("deadline expired")
     prepared = plan(history, task, input_budget, **options)
+    if mandatory_only and prepared.requests:
+        raise ValueError("archived obligation-only packet would require scoring")
     if not prepared.requests or jev is None:
         return prepared.resolve()
     requests = tuple(replace(q, transport_key=q.digest) for q in prepared.requests)

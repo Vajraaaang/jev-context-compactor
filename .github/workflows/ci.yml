@@ -43,7 +43,7 @@ jobs:
           .venv/bin/ruff format --check .
           .venv/bin/ruff check .
           .venv/bin/mypy
-          .venv/bin/mypy --strict examples/review_host.py examples/agent_window.py
+          .venv/bin/mypy --strict examples/review_host.py examples/agent_window.py examples/validation.py
           .venv/bin/python -m pytest -q
           .venv/bin/python -m research.provenance
           export PYTHONPATH="$PWD/tests/guard"

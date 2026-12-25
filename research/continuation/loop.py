@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from hashlib import sha256
 from random import Random
 
-from examples.validation import Change, Run, audit_only
+from examples.validation import Change, ObligationLedger, Run, audit_only
 from jev_compactor import Block, Transcript, count_tokens
 from jev_compactor.protocol import dumps, load_object
 from research.legacy import plan
@@ -78,7 +78,9 @@ class Loop:
         old = Block.call(self.key(), "read", '{"path":"build.log"}')
         self.history.extend([old, Block.result(self.key(), old.id, repo.read("build.log"))])
         self.last = None
-        self.change = None
+        self.ledger = ObligationLedger(("visible",))
+        self.changes = {}
+        self.stamp = None
         self.runs = []
         self.validated = None
         self.policy_result = None
@@ -90,6 +92,7 @@ class Loop:
 
     def invalidate(self):
         self.closed = True
+        self.ledger.revoke()
         self.pending = self.ready = None
 
     def prepare(self):
@@ -97,19 +100,24 @@ class Loop:
         self.ready = None
         self.pending = None
         self.turn += 1
-        prefix = self.history.snapshot(required_ids=(self.last,) if self.last else ())
+        current = self.ledger.audit()
+        self.ledger.check(self.history, current)
+        ids = (*current.ids, *((self.last,) if self.last else ()))
+        prefix = self.history.snapshot(required_ids=tuple(dict.fromkeys(ids)))
         p = plan(prefix, self.task, 1050, tools=TOOLS)
-        self.pending = (p, prefix, self.repo.revision(), len(self.history))
+        self.pending = (p, prefix, self.repo.revision(), len(self.history), current)
         return p
 
     def deliver(self, p, replies):
         require(self.pending is not None and p is self.pending[0])
-        _, prefix, revision, size = self.pending
+        _, prefix, revision, size, current = self.pending
         self.pending = None
         packet = p.resolve(replies)
         p.verify(packet)
         packet.verify(prefix, self.task, tools=TOOLS)
         require(self.repo.revision() == revision and len(self.history) == size and not self.closed)
+        self.ledger.check(self.history, current)
+        self.stamp = current
         self.ready = Frame(self.turn, packet.stdin, packet.schema, revision, size)
         self.steps.append(
             dict(
@@ -147,6 +155,7 @@ class Loop:
             not self.closed and self.ready is frame and type(frame) is Frame and not self.completed
         )
         self.ready = None
+        self.ledger.check(self.history, self.stamp)
         require(
             frame.sequence == self.turn
             and frame.revision == self.repo.revision()
@@ -154,6 +163,7 @@ class Loop:
         )
         actions = decode(raw)
         if not actions:
+            self.ledger.authorize(self.stamp)
             require(
                 self.validated == (frame.revision, len(self.runs), frame.size),
                 "no current passing audit",
@@ -163,6 +173,7 @@ class Loop:
         if len(actions) > 1:
             require(all(a["path"] in self.repo.files() for _, a in actions))
         calls = [Block.call(self.key(), op, dumps(a)) for op, a in actions]
+        ticket = self.ledger.launch("visible") if actions[0][0] == "run" and self.changes else None
         observations = [self.observe(op, a) for op, a in actions]
         results = [
             Block.result(self.key(), b.id, dumps(v))
@@ -176,20 +187,25 @@ class Loop:
         self.last = calls[0].id
         name = actions[0][0]
         if name == "edit":
-            self.change = Change(self.repo.revision(), exchange)
+            path = actions[0][1]["path"]
+            self.ledger.edit(self.repo.revision(), {path: exchange})
+            self.changes[path] = exchange
             self.validated = None
-        if name == "run" and self.change is not None:
+        if ticket is not None:
             self.validated = None
-            require(frame.revision == self.change.revision)
+            require(frame.revision == ticket.revision)
             failures = observations[0]["failures"]
+            self.ledger.finish(ticket, exchange, failures == 0)
             self.runs.append(
                 Run(frame.revision, "visible", len(self.runs) + 1, exchange, failures == 0)
             )
-            audit, floor = audit_only(self.history, self.change, "visible", self.runs, 670)
+            edits = tuple(Change(frame.revision, change) for change in self.changes.values())
+            audit, floor = audit_only(self.history, edits, "visible", self.runs, 670)
             from .policies import compare
 
             policies, visible = compare(self.history, audit.ids, self.policy_result, floor)
             self.audits.append(dict(failures=failures, policies=policies, policy_visible=visible))
             require(policies["floor"]["complete"])
             if audit.passed:
+                self.ledger.authorize(self.ledger.audit())
                 self.validated = (frame.revision, len(self.runs), len(self.history))
