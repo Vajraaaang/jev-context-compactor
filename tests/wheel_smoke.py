@@ -3,6 +3,7 @@
 import asyncio
 import json
 import sys
+from dataclasses import replace
 from importlib import metadata, util
 from pathlib import Path
 
@@ -21,12 +22,15 @@ def installation():
     }
     expected = {
         "__init__.py",
+        "checkpoint.py",
         "cli.py",
         "engine.py",
         "jev.py",
+        "projection.py",
         "protocol.py",
         "py.typed",
         "selection.py",
+        "tiles.py",
         "tokens.py",
         "views.py",
     }
@@ -67,6 +71,56 @@ async def check():
         result = await request(json.dumps({**data, **override}).encode())
         if result["ok"] or result["error"]["code"] != expected_code:
             raise RuntimeError("worker no longer fails closed")
+
+    await provider_check()
+
+
+async def provider_check():
+    async def dummy(q):
+        data = json.loads(q.body)
+        answers = {
+            k: dict(
+                type="score",
+                score=2,
+                confidence=1,
+                probabilities={str(i): int(i == 2) for i in range(4)},
+                legend=dict(enumerate(v["criteria"])),
+            )
+            for k, v in data["questions"].items()
+        }
+        response = dict(
+            model=data["model"], usage=dict(input_tokens=7, output_tokens=0), answers=answers
+        )
+        return jc.JevReply(q.digest, json.dumps(response).encode())
+
+    h = (
+        jc.Block("policy", "read only", pinned=True),
+        jc.Block.call("c", "read", "{}"),
+        jc.Block.result("r", "c", "first " + "step 203 🌐 warning\n" * 2100 + " last"),
+    )
+    session = jc.JevSession(dummy)
+    for provider in ("responses", "anthropic", "chat"):
+        opts = dict(provider=provider, manifest=True, tools={"read": {"type": "object"}})
+        out = await jc.compact(h, "review", 3200, jev=session, **opts)
+        jc.plan(h, "review", 3200, **opts).verify(out)
+        out.verify(h, "review", **opts)
+        if (
+            len(out.audit[-1].retained) < 2
+            or out.after > 3200
+            or b"excerpts" not in out.stdin
+            or b"fetch_evidence" not in out.stdin
+            or out.manifest[0].id != "r"
+        ):
+            raise RuntimeError("native delivery mismatch")
+        try:
+            replace(out, stdin=out.stdin + b"x").verify(h, "review", **opts)
+        except ValueError:
+            pass
+        else:
+            raise RuntimeError("changed native input accepted")
+    if not session.usage.cache_hits or session.usage.unsettled:
+        raise RuntimeError("local receipt reuse failed")
+    session.close()
 
 
 if __name__ == "__main__":
