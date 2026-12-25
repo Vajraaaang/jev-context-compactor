@@ -162,3 +162,51 @@ def test_closed_protocol_cannot_record_an_unissued_key_as_paid():
         q.from_observation(q.key, q.binding, dict(status="reject", kind="choice"))
     with pytest.raises(JevError):
         q.from_observation(q.key, "unseen", dict(status="ok", kind="choice"))
+
+
+def test_paired_probes_retain_false_support_and_all_physical_charges():
+    from research.v06.probe_results import verify
+
+    report = verify(DATA)
+    assert report["all"]["n"] == 336
+    assert report["positives"]["correct"] == 240
+    assert report["positives"]["delivered_correct"] == 239
+    assert report["negatives"]["false_supported"] == 8
+    assert report["negatives"]["high_unsupported"] == 39
+    assert report["edits"]["missing"]["released"] == 0
+    assert report["edits"]["contradiction"]["released"] == 8
+    assert report["by_type"]["link"]["false_supported"] == 8
+    assert report["all"]["gated_per_correct"] / report["all"][
+        "direct_per_correct"
+    ] == pytest.approx(3.459495665)
+    jobs = json.loads((DATA / "v06-perturb.json").read_bytes())["physical"]
+    assert sum(j["settled_nano"] for j in jobs) == 36074850
+    assert sum(j["calls"] for j in jobs) == 1112
+
+
+def test_structured_veto_uses_only_declared_single_assignment_semantics():
+    import random
+    import string
+    from itertools import pairwise
+
+    from research.v06.structured import consistency, summary
+
+    data = json.loads((DATA / "v061-structured.json").read_bytes())
+    assert summary(data) == data["summary"]
+    assert data["summary"]["states"] == dict(consistent=40, conflict=8, missing=8)
+    rng = random.Random(610001)
+    for length in range(2, 18):
+        ids = ["".join(rng.choices(string.ascii_uppercase, k=5)) for _ in range(length)]
+        assert len(set(ids)) == length
+        clauses = [f"VAR {ids[0]} = 900"] + [f"VAR {j} = VAR {i}" for i, j in pairwise(ids)]
+        shuffled = clauses.copy()
+        rng.shuffle(shuffled)
+        for values, label in (
+            (shuffled, "consistent"),
+            ([*clauses, *clauses], "consistent"),
+            ([*clauses, f"VAR {ids[1]} = 440"], "conflict"),
+            (shuffled[1:], "missing"),
+            ([*clauses[1:], f"VAR {ids[0]} = VAR {ids[-1]}"], "cycle"),
+            ([*clauses, "a later statement may supersede prior ones"], "unknown"),
+        ):
+            assert consistency("\n".join(values), ids[-1]) == label
