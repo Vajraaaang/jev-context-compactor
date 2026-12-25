@@ -264,6 +264,51 @@ def sensitivity(report):
     )
 
 
+def feasibility(tag):
+    """A matched feasibility diagnostic, never the primary denominator."""
+    data = json.loads((DATA / f"v05-{tag}.json").read_bytes())
+    arms = ("v05", "v04")
+    cohorts = {}
+    for item in data["items"]:
+        pair = tuple(item["arms"][k] for k in arms)
+        state = tuple(x["earned"] is not None for x in pair)
+        cohorts.setdefault(state, []).append(pair)
+    fields = []
+    for key, label in (
+        ((1, 1), "Both answered"),
+        ((1, 0), "Only v0.5"),
+        ((0, 1), "Only v0.4"),
+        ((0, 0), "Neither"),
+    ):
+        values = cohorts.get(key, [])
+        row = [label, len(values)]
+        for i in range(2):
+            correct = sum((pair[i]["earned"] or 0) for pair in values)
+            cost = (
+                sum(
+                    pair[i]["score_nano"] + pair[i]["reader_nano"] + pair[i]["held_nano"]
+                    for pair in values
+                )
+                / 1e9
+            )
+            row.extend([correct, price(cost), price(cost / correct) if correct else "—"])
+        fields.append(row)
+    ensure(sum(v[1] for v in fields) == data["assigned"])
+    return table(
+        [
+            "Availability",
+            "N",
+            "v0.5 correct",
+            "v0.5 USD",
+            "v0.5 / correct",
+            "v0.4 correct",
+            "v0.4 USD",
+            "v0.4 / correct",
+        ],
+        fields,
+    )
+
+
 def long_card(tag):
     summary = get(tag)
     prev = summary["arms"]["v04"]
@@ -304,6 +349,10 @@ def long_card(tag):
             paired(summary),
             economics(summary),
             performance(summary),
+            "### What the two versions could answer",
+            "These groups describe observed availability after selection. The main comparison above still counts every question.",
+            feasibility(tag),
+            "### Accuracy by group",
             breakdown(summary, "d", enumerate(DOMAINS)),
             breakdown(summary, "l", enumerate(LENGTH)),
             breakdown(summary, "h", enumerate(DIFFICULTY)),
@@ -319,7 +368,7 @@ def long_card(tag):
     if "marginals" in summary:
         sections.append(
             table(
-                ["Arm", "A", "B", "C", "D", "Top probability tied", "Uniform"],
+                ["Answers by position", "A", "B", "C", "D", "Top probability tied", "Uniform"],
                 [
                     [LABELS[k], *x["choices"], x["ties"], x["identical"]]
                     for k, x in summary["marginals"].items()

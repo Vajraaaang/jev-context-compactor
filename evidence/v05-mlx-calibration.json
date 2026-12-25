@@ -1,0 +1,239 @@
+{
+  "alignment_probe": [
+    {
+      "checks": 45,
+      "critical": 0,
+      "duration_ns": 23954382000,
+      "end_swap": 4144234496,
+      "max_compressed": 2132688896,
+      "max_docker_rss": 486064128,
+      "max_interval": 598039000,
+      "max_swap_growth": 0,
+      "max_vm_rss": 0,
+      "max_wired": 4160929792,
+      "min_disk": 26229850112,
+      "min_unused": 17545216000,
+      "new_swapout": 0,
+      "peak_pressure": 1,
+      "start_swap": 4144234496,
+      "warned": 0
+    }
+  ],
+  "concurrency": 1,
+  "context": 8192,
+  "jobs": {
+    "rcal": {
+      "inference": {
+        "calls": 106,
+        "cpu": {
+          "p50": 2484157500.0,
+          "p95": 3933398000,
+          "peak": 4866935000,
+          "total": 277953047000
+        },
+        "exact_reuse": 13,
+        "ns": {
+          "p50": 31890507187.5,
+          "p95": 43354950167,
+          "peak": 48253881292,
+          "total": 3433698662713
+        },
+        "output": {
+          "p50": 22.0,
+          "p95": 128,
+          "peak": 128,
+          "total": 3864
+        },
+        "peak": {
+          "p50": 16288136678.0,
+          "p95": 16426025580,
+          "peak": 16563012210,
+          "total": 1727511499946
+        },
+        "prompt": {
+          "p50": 4055.0,
+          "p95": 5324,
+          "peak": 6196,
+          "total": 432768
+        },
+        "rss": {
+          "p50": 13649035264.0,
+          "p95": 13649035264,
+          "peak": 13649035264,
+          "total": 1446797737984
+        },
+        "statuses": {
+          "ok": 119,
+          "score_unavailable": 1
+        },
+        "total": 120
+      },
+      "inputs": "e07d1e6ff2975f5c2ef64f761f21bfb6956338ee7f62a1a4af476718c83e3992",
+      "observations": "eab84b8ea4bdc3de1b167994c84d559b7d315b6d36039d20ac1952561361749b",
+      "runs": [
+        {
+          "checks": 6,
+          "critical": 2,
+          "duration_ns": 16188559000,
+          "end_swap": 4058450493,
+          "max_compressed": 25433112576,
+          "max_docker_rss": 599490560,
+          "max_interval": 3976990000,
+          "max_swap_growth": 4058450493,
+          "max_vm_rss": 2335588352,
+          "max_wired": 3835674624,
+          "min_disk": 26946891776,
+          "min_unused": 14909440,
+          "new_swapout": 4123721728,
+          "peak_pressure": 4,
+          "start_swap": 0,
+          "warned": 0
+        },
+        {
+          "checks": 3366,
+          "critical": 0,
+          "duration_ns": 3477707551000,
+          "end_swap": 2645358018,
+          "max_compressed": 6054690816,
+          "max_docker_rss": 608092160,
+          "max_interval": 1307212000,
+          "max_swap_growth": 0,
+          "max_vm_rss": 5160648704,
+          "max_wired": 21547483136,
+          "min_disk": 25131851776,
+          "min_unused": 14811136,
+          "new_swapout": 0,
+          "peak_pressure": 1,
+          "start_swap": 4144234496,
+          "warned": 0
+        }
+      ]
+    }
+  },
+  "model": "b935172e4bb5dcd0543774a34748fb92422e3027",
+  "physical": 38654705664,
+  "prefill": {
+    "runs": [
+      {
+        "cpu": 4514571000,
+        "growth": -41943040,
+        "ns": 31253885333,
+        "output": 4,
+        "peak": 16327213682,
+        "prefill": 256,
+        "pressure": 1,
+        "prompt": 4657
+      },
+      {
+        "cpu": 2554972000,
+        "growth": -75497472,
+        "ns": 29213868417,
+        "output": 4,
+        "peak": 16713811566,
+        "prefill": 512,
+        "pressure": 1,
+        "prompt": 4657
+      },
+      {
+        "cpu": 2798421000,
+        "growth": -75497472,
+        "ns": 30947461000,
+        "output": 4,
+        "peak": 17481908282,
+        "prefill": 1024,
+        "pressure": 1,
+        "prompt": 4657
+      },
+      {
+        "cpu": 3038510000,
+        "growth": -75497472,
+        "ns": 32850873083,
+        "output": 4,
+        "peak": 18952995898,
+        "prefill": 2048,
+        "pressure": 1,
+        "prompt": 4657
+      },
+      {
+        "cpu": 3040349000,
+        "growth": -100663296,
+        "ns": 32800573959,
+        "output": 4,
+        "peak": 18952995898,
+        "prefill": 2048,
+        "pressure": 1,
+        "prompt": 4657
+      },
+      {
+        "cpu": 2915308000,
+        "growth": -100663296,
+        "ns": 34622282125,
+        "output": 4,
+        "peak": 17481908282,
+        "prefill": 1024,
+        "pressure": 1,
+        "prompt": 4657
+      },
+      {
+        "cpu": 2491490000,
+        "growth": -109051904,
+        "ns": 34061791792,
+        "output": 4,
+        "peak": 16713811566,
+        "prefill": 512,
+        "pressure": 1,
+        "prompt": 4657
+      },
+      {
+        "cpu": 3454915000,
+        "growth": -109051904,
+        "ns": 34242248000,
+        "output": 4,
+        "peak": 16360899186,
+        "prefill": 256,
+        "pressure": 1,
+        "prompt": 4657
+      }
+    ],
+    "same_outputs": true,
+    "selected": 256
+  },
+  "profile_memory": [
+    {
+      "checks": 328,
+      "critical": 0,
+      "duration_ns": 303494204000,
+      "end_swap": 2536306114,
+      "max_compressed": 15295397888,
+      "max_docker_rss": 595935232,
+      "max_interval": 1133076000,
+      "max_swap_growth": 0,
+      "max_vm_rss": 2799894528,
+      "max_wired": 22938583040,
+      "min_disk": 26480906240,
+      "min_unused": 14843904,
+      "new_swapout": 0,
+      "peak_pressure": 1,
+      "start_swap": 2645358018,
+      "warned": 0
+    }
+  ],
+  "sizing": {
+    "average_seconds": 32.3933836105,
+    "n": 4,
+    "prefill_factor": 1.0,
+    "projected_attempts": 10590,
+    "projected_nano": 1185069188,
+    "projected_seconds": 42778.16250629946,
+    "remaining_seconds": 72000,
+    "reserve_seconds": 27000,
+    "safety_factor": 1.15,
+    "unique_fraction": 0.8833333333333333
+  },
+  "temperature": 0,
+  "weights": [
+    "6cc1508e96fb5d0865dfd5753a79f4ec60651bf3e2a82844a7e8ae9c60528c0d",
+    "83f2a20ca8058f486a3634a27faf99587f4cd3c156a83dee34fb99e6ac178670",
+    "31b8c91ef899f79efaaa69e3d2c096f6e2ebeb2ff20e29222abbd9ebc79e560a"
+  ]
+}

@@ -819,10 +819,12 @@ def generated():
     for key, entries in stage_zero():
         text = section(text, key, [row(*entry) for entry in entries])
     files[path] = text
-    from .v05.tables_public import long_card, replace
+    from .v05.tables_public import long_card, replace, ruler_card
 
     path = ROOT / "research/V05-LONGBENCH.md"
     files[path] = replace(path, "public-longbench", long_card("lb4096"))
+    path = ROOT / "research/V05-RULER.md"
+    files[path] = replace(path, "ruler-calibration", ruler_card("ruler-cal"))
     return files
 
 

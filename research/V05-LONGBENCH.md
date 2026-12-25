@@ -1,6 +1,6 @@
 # LongBench v2 with a Jev Choice reader
 
-**No confirmed product win at 4,096 tokens.** v0.5 answered 281 of 503 correctly, 35 more than BM25 but just three more than v0.4. It cost **50.28 times** as much per correct answer as BM25 at actual Jev rates. The old version was also slightly cheaper per correct answer. At these volumes v0.5 uses more scorer and reader tokens per success than v0.4. No nonnegative reader price closes that gap. Selection accounted for $2.658687864 of the $2.708839560 standalone v0.5 cost.
+**No confirmed product win at 4,096 tokens.** v0.5 answered 281 of 503 correctly, 35 more than BM25 but just three more than v0.4. It cost **50.28 times** as much per correct answer as BM25 at actual Jev rates. The old version was also slightly cheaper per correct answer. Across the entire cohort v0.5 uses more scorer and reader tokens per success than v0.4. No nonnegative reader price closes that gap. Selection accounted for $2.658687864 of the $2.708839560 standalone v0.5 cost.
 
 [Interactive price calculator](v05/economics.html) · [Evaluation design](V05-PUBLIC.md) · [Primary assignments](../evidence/v05-lb4096.json) · [Paired reductions](../evidence/v05-lb4096-analysis.json) · [Official parser](https://github.com/THUDM/LongBench/blob/2e00731f8d0bff23dc4325161044d0ed8af94c1e/pred.py)
 
@@ -11,6 +11,10 @@
 - **Generalization.** With each domain omitted in turn, the difference from BM25 ranged from +4.98 to +8.99 percentage points. Resampling six whole domains gave a Bonferroni-adjusted interval of +1.44 to +16.44 points. Six clusters give limited precision. Against v0.4 the unadjusted interval included zero.
 - **Feasibility.** v0.5 refused nine items with `too many Jev requests` and three with `Jev plan exceeds the aggregate request byte budget`. v0.4 refused eight and five respectively. Eighteen draft reader inputs exceeded 22,500 bytes and were repacked under the common wire bound with unchanged score questions. None overflowed at dispatch. The uncapped reference fit none of the 503 items and has no observed accuracy.
 - **Accounting.** The primary comparison used 37,617 physical calls, 216,961,556 billed input tokens and 1,701,780 free output tokens for **$4.556192676**. This includes the 30 calibration items once. It excludes the canary and RULER. Of 45,145 logical calls, 7,520 distinct bodies served multiple assignments. Sharing prevented 7,528 extra sends. There was no unmetered or rejected primary response.
+
+### Why the comparison to v0.4 changes with the denominator
+
+On the 490 questions both versions answered, v0.5 produced 280 correct answers for $2.635871994. v0.4 produced 278 for $2.646758709. Serving the one additional question that v0.4 refused took 3,469,978 billed scoring tokens and 4,668 reader tokens. The answer was correct and cost $0.072967566. This single expensive success reversed the small cost advantage on shared feasible questions. The headline correctly includes that extra work and both versions’ refusals.
 
 ## How to read the tables
 
@@ -59,6 +63,19 @@ The strongest eligible baseline was BM25. v0.5 had 12 missing outcomes. v0.4 had
 | Suffix | 503 | 1,664,729 | — | 1.096x | 237.50 | 451.80 | 2,873.02 | 1,205.4 |
 | Head + tail | 503 | 1,846,868 | — | 1.092x | 241.48 | 487.19 | 3,590.03 | 1,205.4 |
 
+### What the two versions could answer
+
+These groups describe observed availability after selection. The main comparison above still counts every question.
+
+| Availability | N | v0.5 correct | v0.5 USD | v0.5 / correct | v0.4 correct | v0.4 USD | v0.4 / correct |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Both answered | 490 | 280 | $2.635871994 | $0.009413829 | 278 | $2.646758709 | $0.009520715 |
+| Only v0.5 | 1 | 1 | $0.072967566 | $0.072967566 | 0 | $0.000000000 | — |
+| Only v0.4 | 0 | 0 | $0.000000000 | — | 0 | $0.000000000 | — |
+| Neither | 12 | 0 | $0.000000000 | — | 0 | $0.000000000 | — |
+
+### Accuracy by group
+
 | Stratum | N | v0.5 Jev | v0.4 Jev | BM25 | Suffix | Head + tail |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Single-Document QA | 175 | 100 (57.14%) | 97 (55.43%) | 91 (52.00%) | 74 (42.29%) | 79 (45.14%) |
@@ -96,7 +113,7 @@ These exploratory comparisons choose the most accurate simple control within eac
 | medium | BM25 | +30 | 30.055x | ≥ $2.981203 | $0.027030630 |
 | long | BM25 | -3 | 173.523x | no nonnegative price | — |
 
-| Arm | A | B | C | D | Top probability tied | Uniform |
+| Answers by position | A | B | C | D | Top probability tied | Uniform |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | BM25 | 110 | 147 | 107 | 139 | 5 | 0 |
 | Head + tail | 125 | 140 | 118 | 120 | 10 | 0 |

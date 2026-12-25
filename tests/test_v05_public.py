@@ -451,3 +451,83 @@ def test_offline_reader_calculator_contains_only_aggregate_costs_and_counts():
             for x in group["rows"]:
                 assert x["fixed"] + round(1000 * study["price"]) * x["inputs"] == x["measured"]
                 assert x["accepted"] <= x["n"] - x["missing"]
+
+
+def test_ruler_family_clusters_and_governed_capacity_use_no_grades():
+    from research.v05.inputs import metadata
+    from research.v05.resources import projected_samples
+    from research.v05.ruler import CATEGORY, FAMILIES, assignments
+
+    assert len(CATEGORY) == len(FAMILIES) == 13 and set(CATEGORY) == set(range(4))
+    a, b = list(assignments("cal", 1)), list(assignments("main", 4))
+    assert len(a) == 24 and len(b) == 260
+    assert not set(i for i, *_ in a).intersection(i for i, *_ in b)
+
+    def qa(items, series):
+        return {
+            (name, metadata(series, band, name)[1] + j)
+            for _, band, name, j in items
+            if name.startswith("qa")
+        }
+
+    assert not qa(a, "cal").intersection(qa(b, "main"))
+    c = dict(calls=106, total=120, ns=dict(total=3150 * 10**9))
+    sizing = projected_samples(c, 80000, reserve_seconds=25000)
+    assert 0 < sizing["n"] <= 9
+    assert sizing["projected_seconds"] <= 55000
+    assert sizing["projected_nano"] <= 2850000000 and sizing["projected_attempts"] <= 30000
+    assert projected_samples({**c, "score": 1}, 80000, reserve_seconds=25000) == sizing
+    assert projected_samples(c, 25001, reserve_seconds=25000)["n"] == 0
+
+
+def test_resource_reduction_preserves_an_interrupted_load_and_new_baseline():
+    from research.v05.resources import RAM, sessions
+
+    def reading(at, p, swap):
+        return dict(
+            physical=RAM,
+            pressure=p,
+            at=at * 10**9,
+            disk=28 * 2**30,
+            swap=swap,
+            swapout=swap,
+            swap_growth=swap,
+            free=1000,
+            wired=1000,
+            compressor=1000,
+            docker=100,
+            vm=200,
+        )
+
+    runs = sessions(
+        [reading(1, 1, 0), reading(4, 4, 1024), reading(22, 1, 1024), reading(23, 1, 1024)]
+    )
+    assert len(runs) == 2 and runs[0]["critical"] == 1
+    assert runs[0]["new_swapout"] == 1024 and runs[1]["new_swapout"] == 0
+    with pytest.raises(ValueError):
+        sessions([dict(reading(1, 1, 0), disk=5 * 2**30)])
+
+
+def test_local_calibration_records_independent_of_the_predeclared_main_sweep():
+    from research.provenance import DATA
+    from research.v05 import inputs, resources
+    from research.v05.reduce import verify
+
+    manifest = json.loads((DATA / "v05-ruler-inputs.json").read_bytes())
+    inputs.verify(manifest)
+    assert manifest["cohorts"][0]["assigned"] == 24
+    cal = json.loads((DATA / "v05-mlx-calibration.json").read_bytes())
+    assert cal["model"] == resources.REV and tuple(cal["weights"]) == resources.SHARDS
+    runs = cal["jobs"]["rcal"]["runs"]
+    assert runs[0]["critical"] > 0 and runs[-1]["peak_pressure"] == 1
+    assert runs[-1]["new_swapout"] == runs[-1]["max_swap_growth"] == 0
+    measured = cal["jobs"]["rcal"]["inference"]
+    assert (measured["calls"], measured["exact_reuse"], measured["total"]) == (106, 13, 120)
+    assert cal["sizing"] == resources.projected_samples(measured, 72000, reserve_seconds=27000)
+    assert cal["sizing"]["n"] == 4 and cal["prefill"]["selected"] == 256
+    assert all(x["pressure"] == 1 and x["growth"] <= 0 for x in cal["prefill"]["runs"])
+    results = verify(DATA, "ruler-cal")
+    assert results["pairs"]["bm25"]["cluster"]["clusters"] == 4
+    assert results["variant_sensitivity"]["pairs"]["bm25"]["cluster"]["clusters"] == 13
+    assert not results["passed"] and results["arms"]["v05"]["missing"] == 1
+    assert [results["arms"][k]["accepted"] for k in p.ARMS] == [12, 13, 13, 3, 2]

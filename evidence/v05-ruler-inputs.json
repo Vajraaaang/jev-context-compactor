@@ -1,0 +1,383 @@
+{
+  "cohorts": [
+    {
+      "assigned": 24,
+      "cells": [
+        {
+          "family": "niah_single_1",
+          "length": 32,
+          "lengths": {
+            "p50": 32751,
+            "p95": 32751,
+            "peak": 32751,
+            "total": 32751
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 50920,
+          "sha256": "38058aaa16d7e5456a0a00dae94321983ee188c322fd9c0d97c8973ef78a432d"
+        },
+        {
+          "family": "niah_single_2",
+          "length": 32,
+          "lengths": {
+            "p50": 32768,
+            "p95": 32768,
+            "peak": 32768,
+            "total": 32768
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 50921,
+          "sha256": "58eca588e9ae2b264675b3e70cb0054e2c07f43789d09f57c64ea5ea2778e49b"
+        },
+        {
+          "family": "niah_multikey_1",
+          "length": 32,
+          "lengths": {
+            "p50": 32181,
+            "p95": 32181,
+            "peak": 32181,
+            "total": 32181
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 50923,
+          "sha256": "84242dcc50054abc175ef956122ca913e84b95b2ada539867592d167fbeb03e0"
+        },
+        {
+          "family": "niah_multikey_2",
+          "length": 32,
+          "lengths": {
+            "p50": 32673,
+            "p95": 32673,
+            "peak": 32673,
+            "total": 32673
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 50924,
+          "sha256": "44b76fbdf9fe21a90fffa00c85e09bf121c3a79209a3603832ac421480a52710"
+        },
+        {
+          "family": "niah_multikey_3",
+          "length": 32,
+          "lengths": {
+            "p50": 31270,
+            "p95": 31270,
+            "peak": 31270,
+            "total": 31270
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 50925,
+          "sha256": "b6d82ac767a204d9d4359937cdc9f72f9ea7333137ffcb8866b67a8530625904"
+        },
+        {
+          "family": "niah_multivalue",
+          "length": 32,
+          "lengths": {
+            "p50": 32765,
+            "p95": 32765,
+            "peak": 32765,
+            "total": 32765
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 50926,
+          "sha256": "96b7a752058051e0f34656c16998a701a2782bb2236599125bf8e9106d8e240e"
+        },
+        {
+          "family": "niah_multiquery",
+          "length": 32,
+          "lengths": {
+            "p50": 32186,
+            "p95": 32186,
+            "peak": 32186,
+            "total": 32186
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 50927,
+          "sha256": "37b5ca38d488234b7d3e18e3da996066958f51fe814c34da5155089da8ff4d71"
+        },
+        {
+          "family": "vt",
+          "length": 32,
+          "lengths": {
+            "p50": 32755,
+            "p95": 32755,
+            "peak": 32755,
+            "total": 32755
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 50928,
+          "sha256": "298a05d9299433c1e2a0a76cd06600b7a48f5bfbb6d1c020be1087829980a3f3"
+        },
+        {
+          "family": "cwe",
+          "length": 32,
+          "lengths": {
+            "p50": 32667,
+            "p95": 32667,
+            "peak": 32667,
+            "total": 32667
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 50929,
+          "sha256": "bd224b2edf0f873b62792869e05291054e1bf1acbaca553a08d1399e96b04c0b"
+        },
+        {
+          "family": "fwe",
+          "length": 32,
+          "lengths": {
+            "p50": 30757,
+            "p95": 30757,
+            "peak": 30757,
+            "total": 30757
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 50930,
+          "sha256": "eb76a4e8bd77b22f69eb861e40cfcd71e5bedb5eb5b1387c4124cf322b0a4df3"
+        },
+        {
+          "family": "qa_1",
+          "length": 32,
+          "lengths": {
+            "p50": 31267,
+            "p95": 31267,
+            "peak": 31267,
+            "total": 31267
+          },
+          "n": 1,
+          "qa_offset": 1,
+          "seed": 50931,
+          "sha256": "cb5504a05266964f699038d5aee6a74099f9018bc21810aacf1575f9f0b758f8"
+        },
+        {
+          "family": "qa_2",
+          "length": 32,
+          "lengths": {
+            "p50": 32142,
+            "p95": 32142,
+            "peak": 32142,
+            "total": 32142
+          },
+          "n": 1,
+          "qa_offset": 1,
+          "seed": 50932,
+          "sha256": "c509a6dab2458743abe4e0d602d217a4e3af5806af48c590e9fb68779f8895bf"
+        },
+        {
+          "family": "niah_single_1",
+          "length": 64,
+          "lengths": {
+            "p50": 65532,
+            "p95": 65532,
+            "peak": 65532,
+            "total": 65532
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 51240,
+          "sha256": "9e0e7bf0d82380b860b4a661eeb326f182acd2112ba9cd8d82942dc237b95d1a"
+        },
+        {
+          "family": "niah_single_3",
+          "length": 64,
+          "lengths": {
+            "p50": 64954,
+            "p95": 64954,
+            "peak": 64954,
+            "total": 64954
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 51242,
+          "sha256": "6c0ad0d2c0884163202af6e520053734970e5a4bb3583f1615fdc9656333d2d1"
+        },
+        {
+          "family": "niah_multikey_1",
+          "length": 64,
+          "lengths": {
+            "p50": 64949,
+            "p95": 64949,
+            "peak": 64949,
+            "total": 64949
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 51243,
+          "sha256": "3b3a81836a85d84d1fbf08f26c940b7da5b06f80a351093efde623d7402464f3"
+        },
+        {
+          "family": "niah_multikey_2",
+          "length": 64,
+          "lengths": {
+            "p50": 65533,
+            "p95": 65533,
+            "peak": 65533,
+            "total": 65533
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 51244,
+          "sha256": "4d76e7eb0b305f6148c5325e3cdfa98bf781cf101f5426b3718090b5f64584ea"
+        },
+        {
+          "family": "niah_multikey_3",
+          "length": 64,
+          "lengths": {
+            "p50": 64078,
+            "p95": 64078,
+            "peak": 64078,
+            "total": 64078
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 51245,
+          "sha256": "0de7f864c7543fdd4541e047ee5cfcb75217d6381070ac5fba42182da4312919"
+        },
+        {
+          "family": "niah_multivalue",
+          "length": 64,
+          "lengths": {
+            "p50": 64959,
+            "p95": 64959,
+            "peak": 64959,
+            "total": 64959
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 51246,
+          "sha256": "4503221f8263bc75b0286745701c5f55ba0b03591a35780311b6b993b994a97e"
+        },
+        {
+          "family": "niah_multiquery",
+          "length": 64,
+          "lengths": {
+            "p50": 65528,
+            "p95": 65528,
+            "peak": 65528,
+            "total": 65528
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 51247,
+          "sha256": "5ee7dc28cf4af3e28386d860e5fc987cb35b992468c0e93f0d9dbfdc85e5a36d"
+        },
+        {
+          "family": "vt",
+          "length": 64,
+          "lengths": {
+            "p50": 65516,
+            "p95": 65516,
+            "peak": 65516,
+            "total": 65516
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 51248,
+          "sha256": "6cb147f2a6091c18018c7429c80c529ab0f34aad2643004ac19aa39ad53e1851"
+        },
+        {
+          "family": "cwe",
+          "length": 64,
+          "lengths": {
+            "p50": 65435,
+            "p95": 65435,
+            "peak": 65435,
+            "total": 65435
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 51249,
+          "sha256": "a26e85042d86859894bfa3a40d398dcc037887b93b758dfadd9966aa261fa502"
+        },
+        {
+          "family": "fwe",
+          "length": 64,
+          "lengths": {
+            "p50": 65466,
+            "p95": 65466,
+            "peak": 65466,
+            "total": 65466
+          },
+          "n": 1,
+          "qa_offset": null,
+          "seed": 51250,
+          "sha256": "f36a72316a246e2c55065c3796ecc83a6c606be4557153c54a6f057f8f063e99"
+        },
+        {
+          "family": "qa_1",
+          "length": 64,
+          "lengths": {
+            "p50": 63242,
+            "p95": 63242,
+            "peak": 63242,
+            "total": 63242
+          },
+          "n": 1,
+          "qa_offset": 2,
+          "seed": 51251,
+          "sha256": "ff5d96d47ea275c88304e18923cf69d5057bd7321a7fd358d2be5375ce3e15d0"
+        },
+        {
+          "family": "qa_2",
+          "length": 64,
+          "lengths": {
+            "p50": 64591,
+            "p95": 64591,
+            "peak": 64591,
+            "total": 64591
+          },
+          "n": 1,
+          "qa_offset": 2,
+          "seed": 51252,
+          "sha256": "b49c510feaa7120ada40929b84f2818f63eeee1f42a85a8e49d6d52897dde300"
+        }
+      ],
+      "n": 1,
+      "series": "cal"
+    }
+  ],
+  "source": {
+    "archive": "c0a1d18054f55fde1cd23cbc405feb65d70e9d6a6f398bd25cd72a4446208456",
+    "background": {
+      "PaulGrahamEssays.json": "58e352531a80cef2d22c205dbebfbfd64a8afe55a32434de845f200718756c65",
+      "english_words.json": "affcd6d45fdf3cc843d585c99c97ad615094e760e6c4756b654bab6c73bc2eca",
+      "hotpotqa.json": "e3da074df24e8369009918aa5cdbdd254dadcde4c63f7569d36afd6f2268caa8",
+      "squad.json": "80a5225e94905956a6446d296ca1093975c4d3b3260f1d6c8f68bc2ab77182d8"
+    },
+    "files": {
+      "docker/requirements.txt": "6c366d2f47a50683e66e3d0b1e17aa9901dc313d5374f17e70909d2b5766d8b5",
+      "scripts/data/manifest_utils.py": "ecac79322f28ce9a12388b12e35d560ecb7cdad6b9888467a5a13b0eff2db91e",
+      "scripts/data/prepare.py": "f2d210860fbf5c640cb41ed104c7a923c9f4043f6e6c354277daacc73afc643d",
+      "scripts/data/synthetic/common_words_extraction.py": "2671d4a84a383acef2d9e8f691a0bea4da03f1632ca3f4ad3c1de6d27ccbc6b9",
+      "scripts/data/synthetic/constants.py": "6296e901d495ec6200dc3f68993ea13d8282e3c0dbe1a8c47967f111105d1fde",
+      "scripts/data/synthetic/freq_words_extraction.py": "29b7af97ffdd2122fde348df20cd02add390a21cd6d64b6fd66c8663dc487f67",
+      "scripts/data/synthetic/json/PaulGrahamEssays_URLs.txt": "9862c06b4303b7bb6fe4c4a88671c51d2d36ec65757db54730c703d9cf474099",
+      "scripts/data/synthetic/json/download_paulgraham_essay.py": "d89622edfe08d4011718bb2634da742d69a56728139fa5e236e00cca703cc84c",
+      "scripts/data/synthetic/niah.py": "53f2e2e0c61607d3814303c7f22b2f419fd004eb3bfe92a00ecf811e31aa8451",
+      "scripts/data/synthetic/qa.py": "f00c0b59cf8698e90831bbf461c2c4f40f2a30f2469534c27455808c717281d0",
+      "scripts/data/synthetic/variable_tracking.py": "9aac483420e158d116ab63fc43b9606bdb284ac0c053288c30776d5c365530e5",
+      "scripts/data/template.py": "2e82d85152212136fffcd5624b158a2c75fd5036ec1c537f4b21eeb78fd18069",
+      "scripts/data/tokenizer.py": "c2e4bfab607eef87a86334558303c1811bc8e93f22a5c4b129f302726d2357a4",
+      "scripts/eval/evaluate.py": "b9a5fcbded7209663d97670496c74dbcd6358ddbe3d9887a0c5f0c4f974bfe1c",
+      "scripts/eval/synthetic/constants.py": "6740467c17b8dc06b6b30f4f97e54ce8de81db0dd879f1538d0b6b5727f4bd5f",
+      "scripts/pred/call_api.py": "949d06ae8a19266c637064c2dd18c7b3d21a0a7064bfc2ac52fe274b84d19e48",
+      "scripts/pred/client_wrappers.py": "4530a6b53f451d1af8f29f6ee794fca789feffa92b2e838af2c67a4568244b2c",
+      "scripts/pred/model_wrappers.py": "78def2b2b619e2095dee3ff8fc52e038c531c6c3bb11735e9ac4ce38cf2e0cd7",
+      "scripts/pred/serve_trt.py": "4d785ace0cfa9ea320ea351db96dcfc422ed0ad21107ec49086d0131668d529a",
+      "scripts/pred/serve_vllm.py": "57ded4db3e84b5c0f9d5394b45a965ae470282fcbbc4b13674763f4340f9e81a",
+      "scripts/synthetic.yaml": "34bc71dcacdc41a829a170f04b528fbf48d62c616338005ab4991680fbf8cb0b"
+    },
+    "revision": "db43f92ff634bbce1c33d1fb15858aec4bba509a",
+    "template": "base",
+    "tokenizer": "o200k_base",
+    "wrapper": "c13052709e210d3a8738cfbaf99ca083d9e9f03f5a2b78273accf168d3359986"
+  }
+}
