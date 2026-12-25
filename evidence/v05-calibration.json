@@ -1,0 +1,241 @@
+{
+  "checkpoint_sha256": "1deb24be3e3b8053f72260f5b8f3a5fa9b3e6988104f755ef0e0363e00429032",
+  "forecast": {
+    "estimate_nano": 9081349235,
+    "first_cap": 4096,
+    "local_score": 370837122,
+    "new_score_requests": 92785,
+    "phases": [
+      [
+        10350000000,
+        100000
+      ],
+      [
+        2850000000,
+        30000
+      ],
+      [
+        953017315,
+        17314
+      ]
+    ],
+    "second_cap": 2048
+  },
+  "input_sha256": "15d61c22d92c96900b3c4948b6aeea218d3214b676a65df48e7b8555604c7fe2",
+  "jobs": [
+    {
+      "charge": {
+        "max": 16968,
+        "p50": 16968,
+        "p95": 16968,
+        "total": 16968
+      },
+      "clock_ns": 619433000,
+      "count": 1,
+      "input": {
+        "max": 808,
+        "p50": 808,
+        "p95": 808,
+        "total": 808
+      },
+      "label": "canary",
+      "latency_ns": {
+        "max": 591438542,
+        "p50": 591438542,
+        "p95": 591438542,
+        "total": 591438542
+      },
+      "local": {
+        "max": 501,
+        "p50": 501,
+        "p95": 501,
+        "total": 501
+      },
+      "manifest": "a3e627c5734b56d19658935de3fc5f11730d38292f985baf4e41daf4363b81a5",
+      "output": {
+        "max": 46,
+        "p50": 46,
+        "p95": 46,
+        "total": 46
+      },
+      "rate_refusals": 0,
+      "valid_answers": 1,
+      "wire": {
+        "max": 2461,
+        "p50": 2461,
+        "p95": 2461,
+        "total": 2461
+      }
+    },
+    {
+      "charge": {
+        "max": 393540,
+        "p50": 125433,
+        "p95": 307755,
+        "total": 280919520
+      },
+      "clock_ns": 219086402000,
+      "count": 2075,
+      "input": {
+        "max": 18740,
+        "p50": 5973,
+        "p95": 14655,
+        "total": 13377120
+      },
+      "label": "longbench_score",
+      "latency_ns": {
+        "max": 2644636166,
+        "p50": 235449125,
+        "p95": 352883667,
+        "total": 516969559541
+      },
+      "local": {
+        "max": 14215,
+        "p50": 5510,
+        "p95": 10754,
+        "total": 12067952
+      },
+      "manifest": "5051044a158be732a6fcd9a179d8a754237497ef1768dfc3ec3f6f817b0866e6",
+      "output": {
+        "max": 116,
+        "p50": 46,
+        "p95": 60,
+        "total": 92650
+      },
+      "rate_refusals": 0,
+      "valid_answers": 2075,
+      "wire": {
+        "max": 24000,
+        "p50": 19441,
+        "p95": 23538,
+        "total": 39303392
+      }
+    },
+    {
+      "charge": {
+        "max": 134295,
+        "p50": 97461,
+        "p95": 118356,
+        "total": 13115067
+      },
+      "clock_ns": 14396692000,
+      "count": 137,
+      "input": {
+        "max": 6395,
+        "p50": 4641,
+        "p95": 5636,
+        "total": 624527
+      },
+      "label": "longbench_choice",
+      "latency_ns": {
+        "max": 589523292,
+        "p50": 199709500,
+        "p95": 343430333,
+        "total": 29902316665
+      },
+      "local": {
+        "max": 8650,
+        "p50": 4294,
+        "p95": 5830,
+        "total": 592366
+      },
+      "manifest": "8baf62b5ef4c575e0c1d093d417b3f381a1355325800e2b467c0b08e3745cf07",
+      "output": {
+        "max": 46,
+        "p50": 46,
+        "p95": 46,
+        "total": 6302
+      },
+      "rate_refusals": 0,
+      "valid_answers": 137,
+      "wire": {
+        "max": 22500,
+        "p50": 16097,
+        "p95": 20798,
+        "total": 2169018
+      }
+    },
+    {
+      "charge": {
+        "max": 273987,
+        "p50": 97881,
+        "p95": 221613,
+        "total": 52931130
+      },
+      "clock_ns": 49205571000,
+      "count": 473,
+      "input": {
+        "max": 13047,
+        "p50": 4661,
+        "p95": 10553,
+        "total": 2520530
+      },
+      "label": "ruler_score",
+      "latency_ns": {
+        "max": 870052500,
+        "p50": 203469542,
+        "p95": 253382458,
+        "total": 99926577536
+      },
+      "local": {
+        "max": 9968,
+        "p50": 4186,
+        "p95": 7404,
+        "total": 2193606
+      },
+      "manifest": "42470944e2eab7a52047a694aca96e659f275388dd28581f3ca8a383b948f577",
+      "output": {
+        "max": 60,
+        "p50": 46,
+        "p95": 46,
+        "total": 20134
+      },
+      "rate_refusals": 0,
+      "valid_answers": 472,
+      "wire": {
+        "max": 23831,
+        "p50": 19904,
+        "p95": 20541,
+        "total": 8543684
+      }
+    }
+  ],
+  "longbench": {
+    "assigned": 30,
+    "calls_per_item_mean": 73.73333333333333,
+    "plan_refusals": 4,
+    "preflight_repacks": 3,
+    "reader_overflows": 0,
+    "uncapped_overflows": 30
+  },
+  "operator_balance_nano": 14600000000,
+  "physical_cap": 150000,
+  "reserve_nano": 2752512,
+  "ruler": {
+    "assigned": 24,
+    "local_packets": 119,
+    "missing": 1
+  },
+  "sealed_events": 8068,
+  "seed": 50501,
+  "stage_zero": "aa33f53930e68afe593c3f2f07e2ca58bbf31a91",
+  "stage_zero_tree": "4f697ce0131562adbc7877d839552b5350bdb18e",
+  "study": "v05-calibration",
+  "totals": {
+    "billed_input": 16522985,
+    "billed_output": 119132,
+    "buffer_nano": 97247488,
+    "calls": 2686,
+    "closed": true,
+    "free_nano": 14153017315,
+    "halt": null,
+    "invalid_answers": 1,
+    "rate_refusals": 0,
+    "settled": 2686,
+    "settled_nano": 346982685,
+    "stage": 1,
+    "unsettled_nano": 0,
+    "v8_hold_nano": 2752512
+  },
+  "unit_rate_nano": 21
+}

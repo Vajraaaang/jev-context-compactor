@@ -1,6 +1,6 @@
 # One authorization decision for the v0.5 evaluation
 
-**No new authority is active.** The next useful spend is $0. Keep every live stage closed until the preceding conditions hold. The [offline record](V05-OFFLINE.md) distinguishes completed checks from unavailable measurements.
+**Historical proposal, superseded for the December 25 campaign.** The owner separately authorized the [public evaluation](V05-PUBLIC.md), including the [completed offline comparison](V05-OFFLINE.md). The choices and projected stage ceilings below describe the earlier proposal. Neither this file nor any measurement permits starting or resuming another run.
 
 ## Owner choices
 
