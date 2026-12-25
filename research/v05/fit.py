@@ -6,6 +6,7 @@ and local outputs. Only derived numbers and public study fingerprints may leave 
 
 import argparse
 import json
+import math
 import random
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -296,13 +297,20 @@ def time_sensitivity(items, left, right, field, overhead, n):
                 b["earned"],
             )
         )
-    buckets = [tuple(map(sum, zip(*groups[k], strict=True))) for k in sorted(groups)]
+
+    def totals(rows):
+        # Shared load time introduces fractional nanoseconds. Use the same
+        # compensated summation on Python 3.11 and later for both reductions.
+        x, y, a, b = zip(*rows, strict=True)
+        return math.fsum(x), math.fsum(y), sum(a), sum(b)
+
+    buckets = [totals(groups[k]) for k in sorted(groups)]
     randomizer = random.Random(BOOTSTRAP)
     elapsed = []
     successful = []
     for _ in range(n):
         sample = randomizer.choices(buckets, k=len(buckets))
-        x, y, a, b = map(sum, zip(*sample, strict=True))
+        x, y, a, b = totals(sample)
         elapsed.append(1 - x / y)
         if a and b:
             successful.append(1 - x * b / (y * a))

@@ -20,10 +20,17 @@ BRANCHES = {
 }
 
 
+# Normal quantiles for the three prespecified two-sided contrasts and 80%
+# power. The inverse CDF can vary by one binary64 step across platforms.
+Z_CRITICAL = 2.39397979981851
+Z_POWER = 0.8416212335729144
+
+
 def design(items, left, right, field, k=3):
     """Paired empirical scale check. Very few clusters make this approximation fragile."""
     differences = [pair_terms(i, left, right)[0] for i in items]
-    correction = NormalDist().inv_cdf(1 - 0.05 / (2 * k)) + NormalDist().inv_cdf(0.8)
+    critical = Z_CRITICAL if k == 3 else NormalDist().inv_cdf(1 - 0.05 / (2 * k))
+    correction = critical + Z_POWER
     mean = math.fsum(differences) / len(items)
     centered = defaultdict(float)
     for row, difference in zip(items, differences, strict=True):
@@ -40,7 +47,7 @@ def design(items, left, right, field, k=3):
         sd=sd,
         cluster_se=se,
         mde=correction * se if se else None,
-        effective_n=(sd / se) ** 2 if sd and se else None,
+        effective_n=(sd / se) * (sd / se) if sd and se else None,
     )
 
 

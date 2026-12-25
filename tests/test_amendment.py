@@ -155,6 +155,7 @@ os._exit(79)"""
     assert (
         subprocess.run(
             [sys.executable, "-c", source, path],
+            cwd=Path(__file__).resolve().parents[1],
             env={"PYTHONPATH": str(Path(__file__).parent / "guard")},
             check=False,
         ).returncode

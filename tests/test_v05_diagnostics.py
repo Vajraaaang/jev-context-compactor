@@ -10,6 +10,16 @@ from research.v05 import discordance as audit
 from research.v05 import fit
 
 
+def test_three_contrast_design_quantiles_match_the_prespecified_tail_probabilities():
+    from statistics import NormalDist
+
+    from research.v05.reduce import Z_CRITICAL, Z_POWER
+
+    normal = NormalDist()
+    assert normal.cdf(Z_CRITICAL) == pytest.approx(1 - 0.05 / 6, abs=1e-15)
+    assert normal.cdf(Z_POWER) == pytest.approx(0.8, abs=1e-15)
+
+
 def test_full_discordance_record_keeps_all_pairs_and_refusals():
     d = json.loads((DATA / "v05-discordance.json").read_bytes())
     audit.verify_audit(d)

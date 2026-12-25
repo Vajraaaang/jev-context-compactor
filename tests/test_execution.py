@@ -160,6 +160,7 @@ with j.locked(Path({str(p)!r}),{g!r}) as owner:
     def child():
         return subprocess.run(
             [sys.executable, "-c", cmd],
+            cwd=Path(__file__).resolve().parents[1],
             capture_output=True,
             timeout=10,
             env={"PYTHONPATH": GUARD, "HOME": str(tmp_path)},
@@ -825,6 +826,7 @@ except BlockingIOError:
             child = stack.enter_context(
                 subprocess.Popen(
                     [sys.executable, "-c", script],
+                    cwd=Path(__file__).resolve().parents[1],
                     stdin=subprocess.PIPE,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.PIPE,
