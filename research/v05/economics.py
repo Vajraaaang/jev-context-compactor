@@ -38,6 +38,7 @@ def point(label, arms, order):
                 score=r["quality"],
                 fixed=r["score_nano"]["total"] + r["held_nano"]["total"],
                 inputs=r["reader_input"]["total"],
+                outputs=r.get("reader_local_out", {}).get("total", 0),
                 measured=r["total_nano"],
             )
         )
@@ -130,6 +131,8 @@ def payload(folder=DATA):
 
 
 def rendered():
+    from research.v05.hosted import NAMES, rates
+
     text = PAGE.read_text(encoding="utf8")
 
     def substitute(html, key, value):
@@ -140,7 +143,13 @@ def rendered():
     data = json.dumps(payload(), ensure_ascii=True, allow_nan=False, separators=(",", ":")).replace(
         "<", r"\u003c"
     )
-    text = substitute(text, "data", "const reports = " + data + ";")
+    quotes = [
+        dict(label=NAMES[key], input=r["input"] / 1000, output=r["output"] / 1000)
+        for key, r in rates().items()
+    ]
+    text = substitute(
+        text, "data", "const reports = " + data + ";\nconst quotes = " + json.dumps(quotes) + ";"
+    )
     encoded = []
     for family, name in (("Review", "sans"), ("Figures", "mono")):
         blob = b64encode((ROOT / f"research/fonts/{name}.woff2").read_bytes()).decode()

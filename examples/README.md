@@ -76,7 +76,7 @@ A 361-token split packet keeps the older approval. The recorded reader would pro
 
 <!-- end handoffs -->
 
-The support row shows the first customer's preview and both independent reviews. The last column lists separate decisions in execution order, never cumulative compression of an earlier selection. All counts include the output schema. [V11 plan](../evidence/jev-workflows-v11-plan.json) · [Measured reports](../evidence/jev-workflows-v11.json) · [Tests](../tests/test_workflows.py) · [Jev integration](../README.md#connecting-jev) · [Host safety](../ARCHITECTURE.md#security-and-migration)
+The support row shows the first customer's preview and both independent reviews. The last column lists separate decisions in execution order, never cumulative compression of an earlier selection. All counts include the output schema. [V11 plan](../evidence/jev-workflows-v11-plan.json) · [Measured reports](../evidence/jev-workflows-v11.json) · [Tests](../tests/test_workflows.py) · [Jev integration](../GUIDE.md#connecting-jev) · [Host safety](../ARCHITECTURE.md#security-and-migration)
 
 ### Debugging
 

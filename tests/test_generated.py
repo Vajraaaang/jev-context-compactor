@@ -46,7 +46,7 @@ def test_generated_numeric_tables_are_in_sync():
         assert path.read_text(encoding="utf-8") == text
 
 
-@pytest.mark.parametrize("file", ["README.md", "ARCHITECTURE.md", "research/ADOPTION.md"])
+@pytest.mark.parametrize("file", ["GUIDE.md", "ARCHITECTURE.md", "research/ADOPTION.md"])
 def test_python_documentation_in_an_offline_process(file, tmp_path):
     import re
 
@@ -96,13 +96,13 @@ def test_integrity_inventory_covers_all_evidence_without_self_reference():
     }
 
 
-def test_readme_session_handoff_checks_status_and_propagates_failures(tmp_path):
+def test_guide_session_handoff_checks_status_and_propagates_failures(tmp_path):
     import re
 
     from test_offline import run
 
-    readme = Path("README.md").read_text(encoding="utf-8")
-    snippets = re.findall(r"```python\n(.+?)\n```", readme, re.S)
+    guide = Path("GUIDE.md").read_text(encoding="utf-8")
+    snippets = re.findall(r"```python\n(.+?)\n```", guide, re.S)
     (integration,) = (s for s in snippets if "def conversation(" in s)
     check = """
 from jev_compactor import Block, JevError, Transcript

@@ -759,61 +759,45 @@ def measured():
 
 
 def report_cards():
-    """Keep the overview on the same denominators as the detailed reports."""
-    labels = {
-        "full": "Full context",
-        "bm25": "BM25",
-        "edges": "Head + tail",
-        "suffix": "Strict suffix",
-        "v04": "Jev v0.4",
-        "v05": "Jev v0.5",
-        "intact": "Intact v0.6",
-    }
-    primary = read("v05-lb4096-analysis")["arms"]
-    tested = read("v06-longbench-analysis")["arms"]
-    prices = []
-    for name in ("v05", "v04", "intact", "bm25", "edges", "suffix"):
-        a = tested[name]
-        if name != "intact":
-            for field in ("assigned", "accepted", "missing", "total_nano"):
-                if a[field] != primary[name][field]:
-                    raise ValueError("primary outcome changed")
-        prices.append(
+    """Rebuild the selected v0.5 results from the original paired studies."""
+    from .v05.hosted import rates, standalone, usd
+
+    accuracy = []
+    for study, label, metric in (
+        ("lb4096", "LongBench v2", "Accuracy"),
+        ("ruler-main", "NVIDIA RULER", "Mean official score"),
+    ):
+        arms = read(f"v05-{study}-analysis")["arms"]
+        a, b = arms["v05"], arms["bm25"]
+        if a["assigned"] != b["assigned"]:
+            raise ValueError("unpaired report population")
+        accuracy.append(
             row(
-                labels[name],
-                f"{a['accepted']}/{a['assigned']}",
-                f"{a['accuracy']:.2%}",
-                a["missing"],
-                f"${a['total_nano'] / 1e9:.6f}",
-                f"${a['per_accepted_usd']:.9f}",
+                f"{label} (n = {a['assigned']})",
+                metric,
+                f"{b['quality']:.2%}",
+                f"{a['quality']:.2%}",
+                f"{(a['quality'] - b['quality']) * 100:+.2f} pp",
             )
         )
-    fitted = read("v06-qwen-16k-analysis")["arms"]
-    time = []
-    for name in ("full", "bm25", "v05", "intact"):
+
+    fitted = read("v05-qwen-16k-analysis")["arms"]
+    rate = rates()["huggingface"]
+    timings = []
+    for name, label in (("full", "Full context"), ("v05", "Jev v0.5")):
         a = fitted[name]
-        time.append(
+        _, total, unit = standalone(a, rate)
+        timings.append(
             row(
-                labels[name],
+                label,
                 f"{a['accepted']}/{a['assigned']}",
                 f"{a['reader_input']['total']:,}",
-                f"${a['score_nano']['total'] / 1e9:.9f}",
-                f"{a['time']['metered'] / 1e9 / a['accepted']:.2f}",
+                f"{a['scenarios']['metered'] / 1e9 / a['accepted']:.2f}",
+                usd(total, 6),
+                usd(unit, 6),
             )
         )
-    sweep = read("v05-ruler-main-analysis")["arms"]
-    ruler = []
-    for name in ("v05", "v04", "bm25"):
-        a = sweep[name]
-        ruler.append(
-            row(
-                labels[name],
-                f"{a['quality']:.2%}",
-                f"{a['accepted']}/{a['assigned']}",
-                f"{a['wall_ns']['total'] / 1e9 / a['accepted']:.2f}",
-            )
-        )
-    return {"report-cost": prices, "report-fit": time, "report-ruler": ruler}
+    return {"report-accuracy": accuracy, "report-fit": timings}
 
 
 def observed_swe():
@@ -849,7 +833,7 @@ def generated():
     files = {}
     for key, rows in [*historical(), *diagnostics()]:
         path = ROOT / (
-            "README.md"
+            "GUIDE.md"
             if key == "recorded"
             else "research/RESULTS.md"
             if key in ("outcomes", "paired", "pressure", "windows", "ranking")
@@ -857,8 +841,14 @@ def generated():
         )
         files[path] = section(files.get(path, path.read_text(encoding="utf-8")), key, rows)
     path = ROOT / "README.md"
+    files[path] = path.read_text(encoding="utf-8")
     for key, lines in report_cards().items():
         files[path] = section(files[path], key, lines)
+    from .v05.hosted import tables as estimates
+    from .v05.tables_public import replace
+
+    path = ROOT / "research/V05-PRICING.md"
+    files[path] = replace(path, "hosted-estimates", estimates())
     path = ROOT / "research/V05-AGENTS.md"
     files[path] = section(
         path.read_text(encoding="utf-8"), "partial-calibration", list(observed_swe())
@@ -913,7 +903,7 @@ def generated():
     for key, entries in stage_zero():
         text = section(text, key, [row(*entry) for entry in entries])
     files[path] = text
-    from .v05.tables_public import get, long_card, qwen_card, replace, ruler_card, scaling_costs
+    from .v05.tables_public import get, long_card, qwen_card, ruler_card, scaling_costs
     from .v05.tiers import report as recovery_contrasts
 
     path = ROOT / "research/V05-LONGBENCH.md"

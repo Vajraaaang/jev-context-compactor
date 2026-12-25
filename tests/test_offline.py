@@ -72,7 +72,7 @@ def test_demo_and_evaluation_same_in_empty_environment(tmp_path):
             *args,
         )
 
-    assert demo in (ROOT / "README.md").read_text(encoding="utf-8")
+    assert demo in (ROOT / "GUIDE.md").read_text(encoding="utf-8")
     summary = controls().decode()
     assert "synthetic" in summary and "log-gap" in summary
     assert summary in (ROOT / "BENCHMARKS.md").read_text(encoding="utf-8")
@@ -164,13 +164,13 @@ def test_paired_controls_and_negative_cases():
             assert b.hits > a.hits
 
 
-def test_readme_example_and_table_are_reproducible(tmp_path):
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    code = readme.split("```python\n")[1].split("```")[0]
+def test_guide_example_and_table_are_reproducible(tmp_path):
+    guide = (ROOT / "GUIDE.md").read_text(encoding="utf-8")
+    code = guide.split("```python\n")[1].split("```")[0]
     output = run(tmp_path, "-c", code).decode()
-    assert output.strip() and f"```text\n{output}```" in readme
+    assert output.strip() and f"```text\n{output}```" in guide
     result = asyncio.run(report(recording()))
-    table = re.findall(r"^\| [^|]+ \| (\d+/\d+) \| (\d+/\d+) \| ([\d,]+) \|$", readme, re.M)
+    table = re.findall(r"^\| [^|]+ \| (\d+/\d+) \| (\d+/\d+) \| ([\d,]+) \|$", guide, re.M)
     assert len(table) == 5
     for name, (all_clues, on_scored, packed_tokens) in zip(
         ("jev", "recency", "overlap", "tied", "reversed"), table, strict=True

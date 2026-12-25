@@ -1,0 +1,125 @@
+{
+  "as_of": "2026-12-25T23:03:17Z",
+  "mlx_routes": 0,
+  "model": "Qwen/Qwen3.8-27B",
+  "offers": {
+    "huggingface": [
+      {
+        "context": 262144,
+        "input": 40,
+        "output": 1350,
+        "route": "near-ai"
+      },
+      {
+        "context": 262144,
+        "input": 40,
+        "output": 2300,
+        "route": "modal"
+      },
+      {
+        "context": 262144,
+        "input": 60,
+        "output": 1960,
+        "route": "wafer"
+      },
+      {
+        "context": 262144,
+        "input": 100,
+        "output": 2000,
+        "route": "river"
+      },
+      {
+        "context": 262144,
+        "input": 130,
+        "output": 1400,
+        "route": "tenstorrent"
+      },
+      {
+        "context": 262144,
+        "input": 140,
+        "output": 1600,
+        "route": "inferact-vllm"
+      },
+      {
+        "context": 262144,
+        "input": 150,
+        "output": 1875,
+        "route": "deepinfra"
+      },
+      {
+        "context": 262144,
+        "input": 200,
+        "output": 1250,
+        "route": "coreweave"
+      },
+      {
+        "context": 262144,
+        "input": 200,
+        "output": 1450,
+        "route": "modelrun"
+      },
+      {
+        "context": 262144,
+        "input": 200,
+        "output": 1500,
+        "route": "reka"
+      },
+      {
+        "context": 262144,
+        "input": 240,
+        "output": 2200,
+        "route": "parasail"
+      },
+      {
+        "context": 262144,
+        "input": 240,
+        "output": 2200,
+        "route": "primeintellect"
+      },
+      {
+        "context": 262144,
+        "input": 250,
+        "output": 2000,
+        "route": "crusoe"
+      },
+      {
+        "context": 262144,
+        "input": 450,
+        "output": 3200,
+        "route": "cloudflare"
+      },
+      {
+        "context": 65536,
+        "input": 990,
+        "output": 1490,
+        "route": "cerebras"
+      }
+    ],
+    "prime": [
+      {
+        "context": 262144,
+        "input": 60,
+        "output": 1950,
+        "route": "qwen/qwen3.8-27b-flex"
+      },
+      {
+        "context": 262144,
+        "input": 240,
+        "output": 2200,
+        "route": "qwen/qwen3.8-27b"
+      },
+      {
+        "context": 262144,
+        "input": 450,
+        "output": 3200,
+        "route": "qwen/qwen3.8-27b-fast"
+      }
+    ]
+  },
+  "sources": {
+    "huggingface": "https://router.huggingface.co/v1/models/Qwen/Qwen3.8-27B",
+    "mlx": "https://huggingface.co/api/models/mlx-community/Qwen3.8-27B-4bit?expand=inferenceProviderMapping",
+    "prime": "https://api.pinference.ai/api/v1/models"
+  },
+  "unit": "nanodollars_per_token"
+}
