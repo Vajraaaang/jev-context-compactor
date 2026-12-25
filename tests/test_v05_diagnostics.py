@@ -353,3 +353,31 @@ def test_16k_qwen_has_45_matched_decisions_and_bears_all_selection_and_idle_cost
     data["items"][0]["arms"]["v05"]["score_nano"] = 0
     with pytest.raises(ValueError):
         fit.summary(data, n=5)
+
+
+def test_ruler_main_is_disjoint_and_credits_only_evaluated_inputs():
+    from research.v05 import inputs, local_usage, usage
+    from research.v05.public import ARMS
+    from research.v05.reduce import verify
+
+    inventory = json.loads((DATA / "v05-ruler-main-inputs.json").read_bytes())
+    inputs.verify(inventory)
+    assert [c["assigned"] for c in inventory["cohorts"]] == [24, 260]
+    old = json.loads((DATA / "v05-ruler-inputs.json").read_bytes())
+    assert old["source"] == inventory["source"] and old["cohorts"] == inventory["cohorts"][:1]
+    report = verify(DATA, "ruler-main")
+    assert [report["arms"][a]["accepted"] for a in ARMS] == [166, 162, 153, 31, 27]
+    assert [report["arms"][a]["missing"] for a in ARMS] == [10, 13, 0, 0, 0]
+    assert not report["passed"] and report["strongest"] == "bm25"
+    assert report["pairs"]["bm25"]["cluster"]["ci"][0] > 0
+    assert report["variant_sensitivity"]["pairs"]["bm25"]["cluster"]["ci"][0] < 0
+    assert all(not report["strata"]["d"]["8"]["arms"][k]["accepted"] for k in ARMS)
+    data = json.loads((DATA / "v05-ruler-main.json").read_bytes())
+    profiles = json.loads((DATA / "v05-mlx-main.json").read_bytes())
+    local = local_usage.verify(profiles, data, "rmain")
+    assert local["checks"]["unique"] == 1126 and local["inference"]["exact_reuse"] == 151
+    assert (local["runs"][0]["warned"], local["runs"][0]["critical"]) == (187, 0)
+    prior = json.loads((DATA / "v05-wave2-usage.json").read_bytes())
+    end = json.loads((DATA / "v05-wave3-usage.json").read_bytes())
+    assert usage.check(end)["calls"] == 111087 and end["physical"][:-1] == prior["physical"]
+    assert end["physical"][-1]["settled_nano"] == data["physical"]["cost"] == 1206925818

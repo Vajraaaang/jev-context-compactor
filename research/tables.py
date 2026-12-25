@@ -819,7 +819,7 @@ def generated():
     for key, entries in stage_zero():
         text = section(text, key, [row(*entry) for entry in entries])
     files[path] = text
-    from .v05.tables_public import long_card, qwen_card, replace, ruler_card
+    from .v05.tables_public import get, long_card, qwen_card, replace, ruler_card, scaling_costs
     from .v05.tiers import report as recovery_contrasts
 
     path = ROOT / "research/V05-LONGBENCH.md"
@@ -829,6 +829,8 @@ def generated():
     files[path] = replace(path, "qwen-panels", qwen_card(16))
     path = ROOT / "research/V05-RULER.md"
     files[path] = replace(path, "ruler-calibration", ruler_card("ruler-cal"))
+    main = ruler_card("ruler-main") + "\n\n" + scaling_costs(get("ruler-main"))
+    files[path] = replace(path, "ruler-main", main, text=files[path])
     return files
 
 

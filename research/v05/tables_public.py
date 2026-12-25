@@ -699,9 +699,10 @@ def qwen_card(window):
     return "\n\n".join(grid)
 
 
-def replace(path, tag, region):
+def replace(path, tag, region, *, text=None):
     begin = "<!-- begin " + tag + " -->"
     end = "<!-- end " + tag + " -->"
-    text = Path(path).read_text(encoding="utf8")
+    if text is None:
+        text = Path(path).read_text(encoding="utf8")
     ensure(text.count(begin) == text.count(end) == 1 and text.index(begin) < text.index(end))
     return text.split(begin)[0] + begin + "\n\n" + region + "\n\n" + end + text.split(end)[1]

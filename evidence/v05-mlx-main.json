@@ -1,0 +1,123 @@
+{
+  "concurrency": 1,
+  "context": 8192,
+  "jobs": {
+    "rmain": {
+      "checks": {
+        "assignments": 1300,
+        "distinct_status": {
+          "ok": 1126
+        },
+        "executed": {
+          "p50": 30601907625.5,
+          "p95": 39677242875,
+          "peak": 50339923292,
+          "total": 34334853723713
+        },
+        "peak_including_allowance": 6453,
+        "planned_input": 4545126,
+        "states": {
+          "ok": 1277,
+          "score_unavailable": 23
+        },
+        "unique": 1126
+      },
+      "clock": {
+        "cpu_ns": 5113675694000,
+        "gaps_ns": 0,
+        "peak_rss": 15309291520,
+        "runs": [
+          {
+            "closed": true,
+            "cpu_ns": 5113675694000,
+            "load_ns": 53935851125,
+            "peak_rss": 15309291520,
+            "ready": true,
+            "wall_ns": 34390558666958
+          }
+        ],
+        "setup_ns": 53935851125,
+        "wall_ns": 34390558666958
+      },
+      "controller": "68ae0ec6dd2e3091ee816075fc30d6def91370d3fee0faf853823885866c99e6",
+      "counter": "c5d5de089e35a66e9e746f1434cde09f460dcd0a273326b829cb4a3d1cdcf72d",
+      "inference": {
+        "calls": 1126,
+        "cpu": {
+          "p50": 2517453500.0,
+          "p95": 4086089000,
+          "peak": 5764293000,
+          "total": 2980039325000
+        },
+        "exact_reuse": 151,
+        "ns": {
+          "p50": 30601111583.5,
+          "p95": 39676918875,
+          "peak": 50334672625,
+          "total": 34334177443819
+        },
+        "output": {
+          "p50": 22.0,
+          "p95": 128,
+          "peak": 128,
+          "total": 42041
+        },
+        "peak": {
+          "p50": 16322889346.0,
+          "p95": 16411493034,
+          "peak": 16563012210,
+          "total": 18344527280648
+        },
+        "prompt": {
+          "p50": 4128.5,
+          "p95": 5317,
+          "peak": 6333,
+          "total": 4545126
+        },
+        "rss": {
+          "p50": 15309291520.0,
+          "p95": 15309291520,
+          "peak": 15309291520,
+          "total": 17226929143808
+        },
+        "statuses": {
+          "ok": 1277,
+          "score_unavailable": 23
+        },
+        "total": 1300
+      },
+      "inputs": "09bb2209558d1eeda8213fcad2dc1c313643a3563235aadf378ab93985a2a1ce",
+      "observations": "e1aac41c837cb6ba394db0e9db25b2357811a8b73aed78005ee422186be6a3bd",
+      "other_ns": 1769092120,
+      "profile": "517a5a1e062ed68a618ea642b05cc716a22527540c12ffe4186f4156a83de162",
+      "runs": [
+        {
+          "checks": 53226,
+          "critical": 0,
+          "duration_ns": 34390747701000,
+          "end_swap": 1903165440,
+          "max_compressed": 9846718464,
+          "max_docker_rss": 662519808,
+          "max_interval": 1118060000,
+          "max_swap_growth": 0,
+          "max_vm_rss": 5811486720,
+          "max_wired": 21748301824,
+          "min_disk": 18103054336,
+          "min_unused": 14860288,
+          "new_swapout": 126926848,
+          "peak_pressure": 2,
+          "start_swap": 4113762877,
+          "warned": 187
+        }
+      ]
+    }
+  },
+  "model": "b935172e4bb5dcd0543774a34748fb92422e3027",
+  "physical": 38654705664,
+  "temperature": 0,
+  "weights": [
+    "6cc1508e96fb5d0865dfd5753a79f4ec60651bf3e2a82844a7e8ae9c60528c0d",
+    "83f2a20ca8058f486a3634a27faf99587f4cd3c156a83dee34fb99e6ac178670",
+    "31b8c91ef899f79efaaa69e3d2c096f6e2ebeb2ff20e29222abbd9ebc79e560a"
+  ]
+}
