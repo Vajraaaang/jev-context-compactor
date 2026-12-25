@@ -1,12 +1,12 @@
 # LongBench v2 with a Jev Choice reader
 
-**No confirmed product win at 4,096 tokens.** v0.5 answered 281 of 503 correctly, 35 more than BM25 but just three more than v0.4. It cost **50.28 times** as much per correct answer as BM25 at actual Jev rates. The old version was also slightly cheaper per correct answer. Selection accounted for $2.658687864 of the $2.708839560 standalone v0.5 cost.
+**No confirmed product win at 4,096 tokens.** v0.5 answered 281 of 503 correctly, 35 more than BM25 but just three more than v0.4. It cost **50.28 times** as much per correct answer as BM25 at actual Jev rates. The old version was also slightly cheaper per correct answer. At these volumes v0.5 uses more scorer and reader tokens per success than v0.4. No nonnegative reader price closes that gap. Selection accounted for $2.658687864 of the $2.708839560 standalone v0.5 cost.
 
-[Evaluation design](V05-PUBLIC.md) · [Primary assignments](../evidence/v05-lb4096.json) · [Paired reductions](../evidence/v05-lb4096-analysis.json) · [Official parser](https://github.com/THUDM/LongBench/blob/2e00731f8d0bff23dc4325161044d0ed8af94c1e/pred.py)
+[Interactive price calculator](v05/economics.html) · [Evaluation design](V05-PUBLIC.md) · [Primary assignments](../evidence/v05-lb4096.json) · [Paired reductions](../evidence/v05-lb4096-analysis.json) · [Official parser](https://github.com/THUDM/LongBench/blob/2e00731f8d0bff23dc4325161044d0ed8af94c1e/pred.py)
 
 ## What changed
 
-- **Code repository understanding.** v0.5 got 28/50, BM25 27/50 and v0.4 26/50. That is one additional answer over the lexical control. No code was executed in these questions.
+- **Code repository understanding.** v0.5 got 28/50, BM25 27/50 and v0.4 26/50. That is one additional answer over the lexical control at 139.91 times its cost per correct answer. No code was executed in these questions.
 - **Length.** At medium length, v0.5 got 114/215 vs 84/215 for BM25. At long length BM25 led 61/108 to 58/108. The improvement did not grow consistently with length.
 - **Generalization.** With each domain omitted in turn, the difference from BM25 ranged from +4.98 to +8.99 percentage points. Resampling six whole domains gave a Bonferroni-adjusted interval of +1.44 to +16.44 points. Six clusters give limited precision. Against v0.4 the unadjusted interval included zero.
 - **Feasibility.** v0.5 refused nine items with `too many Jev requests` and three with `Jev plan exceeds the aggregate request byte budget`. v0.4 refused eight and five respectively. Eighteen draft reader inputs exceeded 22,500 bytes and were repacked under the common wire bound with unchanged score questions. None overflowed at dispatch. The uncapped reference fit none of the 503 items and has no observed accuracy.
@@ -78,6 +78,23 @@ The strongest eligible baseline was BM25. v0.5 had 12 missing outcomes. v0.4 had
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | easy | 192 | 120 (62.50%) | 118 (61.46%) | 103 (53.65%) | 91 (47.40%) | 94 (48.96%) |
 | hard | 311 | 161 (51.77%) | 160 (51.45%) | 143 (45.98%) | 115 (36.98%) | 122 (39.23%) |
+
+### Where price could matter
+
+These exploratory comparisons choose the most accurate simple control within each group and use standalone costs. Each threshold holds behavior fixed. A dash in the last column means v0.5 added no net correct answers. No subgroup changes the primary decision.
+
+| Group | Comparator | Net correct | Cost ratio | Break-even / M | USD / extra correct |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| All vs previous | v0.4 Jev | +3 | 1.013x | no nonnegative price | $0.020693617 |
+| Single-Document QA | BM25 | +9 | 31.658x | ≥ $64.277048 | $0.061268401 |
+| Multi-Document QA | BM25 | +1 | 36.296x | no nonnegative price | $0.428526399 |
+| Long In-context Learning | BM25 | +14 | 59.809x | ≥ $6.078202 | $0.043572781 |
+| Long-dialogue History Understanding | Head + tail | +6 | 17.822x | ≥ $1.828879 | $0.013693838 |
+| Code Repository Understanding | BM25 | +1 | 139.905x | ≥ $17.418146 | $0.669377121 |
+| Long Structured Data Understanding | BM25 | +1 | 94.209x | no nonnegative price | $0.319992351 |
+| short | BM25 | +8 | 11.042x | no nonnegative price | $0.022663625 |
+| medium | BM25 | +30 | 30.055x | ≥ $2.981203 | $0.027030630 |
+| long | BM25 | -3 | 173.523x | no nonnegative price | — |
 
 | Arm | A | B | C | D | Top probability tied | Uniform |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |

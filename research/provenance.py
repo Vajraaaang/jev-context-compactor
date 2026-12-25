@@ -69,6 +69,7 @@ def inventory():
         ROOT / "pyproject.toml",
         ROOT / "research/offline.sb",
         ROOT / "research/review.html",
+        ROOT / "research/v05/economics.html",
         ROOT / "src/jev_compactor/py.typed",
         ROOT / ".github/workflows/ci.yml",
         ROOT / "LICENSE",

@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Jev v0.5 · Reader economics</title>
+<style>
+/* Geist subsets © 2024 The Geist Project Authors. SIL Open Font License 1.1, research/fonts/OFL.txt. */
+/* start fonts */
+@font-face{font-family:Review;src:url(data:font/woff2;base64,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) format('woff2');font-display:swap}
+@font-face{font-family:Figures;src:url(data:font/woff2;base64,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) format('woff2');font-display:swap}
+/* end fonts */
+:root{--paper:#f5f4ef;--ink:#1b2828;--low:#505f60;--line:#c1cac5;--soft:#e8ebe5;--main:#006758;--tint:#d7e9e2;--cost:#a03c23;--accent:#dd552b;--mono:Figures,ui-monospace,"SFMono-Regular",monospace;--serif:"Iowan Old Style",Georgia,"Times New Roman",serif;color-scheme:light}
+:root[data-scheme=dark]{--paper:#11191b;--ink:#f4f4eb;--low:#aec1c0;--line:#384849;--soft:#1f2d2e;--main:#88e5c4;--tint:#1e3a34;--cost:#ff9975;--accent:#ff9975;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 Review,Helvetica,sans-serif;font-variant-numeric:tabular-nums}
+main,footer,header{width:min(1180px,92vw);margin:auto}
+button,select,input{min-width:0;font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:5px;padding:9px 12px;min-height:44px}
+button,select,input[type=range]{cursor:pointer}
+select{width:100%;background:var(--paper)}
+option{background:var(--paper);color:var(--ink)}
+button:hover,select:hover{border-color:var(--main);color:var(--main)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+header,.row,footer,.tools,.brand,.plothead{display:flex;align-items:center;gap:15px;flex-wrap:wrap}
+header,.row,footer,.plothead{justify-content:space-between}
+header{padding:17px 0 16px;border-bottom:1px solid var(--line)}
+.brand{gap:10px;font-weight:500;letter-spacing:-.025em}
+.mark{display:inline-flex;gap:3px;align-items:flex-end;height:21px;transform:skew(-12deg);margin-right:3px}
+.mark i{display:block;background:var(--main);width:5px;height:100%}
+.mark i:nth-child(2){height:72%}
+.mark i:last-child{height:46%}
+.small,.kicker,.label,th,footer{font:12px/1.5 var(--mono);color:var(--low)}
+.kicker,.label,th{letter-spacing:.045em;text-transform:uppercase}
+.kicker{color:var(--main);margin-bottom:10px}
+.tools button{font-size:14px;padding:6px 14px;min-height:38px}
+h1,h2,h3,p,figure{margin:0}
+h1,h2{font:normal clamp(39px,4.8vw,65px)/1.03 var(--serif);letter-spacing:-.045em}
+h2{font-size:clamp(27px,3.2vw,39px)}
+.intro{padding:35px 0 25px}
+.intro p{color:var(--low);max-width:830px;margin-top:11px}
+.controls{display:grid;grid-template-columns:1.02fr 1.1fr .75fr .8fr;gap:18px;align-items:end}
+label{display:grid;gap:7px;min-width:0}
+#price{font-family:var(--mono);background:var(--soft);width:100%}
+.work{margin:25px 0 34px;border-top:1px solid var(--ink);border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,.81fr) minmax(0,1.25fr);gap:0}
+.verdict{padding:28px 34px 25px 0}
+.big{font:normal clamp(62px,6.6vw,92px)/1.06 var(--serif);letter-spacing:-.05em;margin:10px 0 7px;overflow-wrap:anywhere;color:var(--cost)}
+.big.good{color:var(--main)}
+.reason{font-size:17px;line-height:1.4;max-width:420px}
+.detail{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:25px 0 20px}
+.detail>div{border-top:1px solid var(--line);padding-top:12px;min-width:0}
+.detail .label{font-size:11px;letter-spacing:0;overflow-wrap:anywhere}
+.detail strong{display:block;font:19px/1.5 var(--mono);color:var(--ink);overflow-wrap:anywhere}
+#crossing{display:block;text-align:left;line-height:1.3;background:var(--tint);border:0;color:var(--main);padding:15px 17px;width:100%;border-left:3px solid var(--main);border-radius:0}
+#crossing strong{display:block;font:22px/1.4 var(--mono)}
+#crossing:disabled{cursor:default}
+#crossing:not(:disabled):hover{text-decoration:underline;text-underline-offset:4px}
+#explain{font-size:14px;color:var(--low);margin-top:11px}
+figure{border-left:1px solid var(--line);padding:28px 0 23px 32px;min-width:0}
+.plothead{gap:4px}
+.plothead strong{font-size:17px;letter-spacing:-.02em}
+.plothead span{font:12px/1.4 var(--mono);color:var(--low)}
+#plot{display:block;width:100%;overflow:visible;touch-action:pan-y;margin:12px 0 6px;cursor:crosshair}
+#plot text{font:12px var(--mono);fill:var(--low)}
+#plot .current{font:13px var(--mono);fill:var(--ink)}
+#plot .below{font:11px var(--mono);fill:var(--main)}
+#move{width:100%;min-height:26px;accent-color:var(--main);margin:4px 0 0;padding:0}
+.slider{padding:0 23px 0 39px}
+.legend{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;color:var(--low);margin-top:9px}
+#resetPrice{font-family:var(--mono);color:var(--main);border:0;padding:3px 0;min-height:34px;text-decoration:underline;text-underline-offset:4px}
+.caption{color:var(--low);font-size:14px;margin:12px 0 15px;max-width:950px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;border-bottom:1px solid var(--line)}
+td,th{padding:13px 12px;text-align:right;border-top:1px solid var(--line);white-space:nowrap}
+td{font:14px/1.3 var(--mono)}
+td:first-child,th:first-child{text-align:left}
+td:first-child{font:16px/1.3 Review,Helvetica,sans-serif}
+th{font-weight:500;white-space:normal;vertical-align:bottom}
+tr.active{background:var(--tint);color:var(--main)}
+tr.selected td:first-child{box-shadow:inset 3px 0 0 var(--cost)}
+details{border-top:1px solid var(--line);margin-top:32px;padding:19px 0 16px}
+summary{cursor:pointer;color:var(--main)}
+details p{margin-top:12px;color:var(--low);max-width:900px}
+#formula{font:14px/1.6 var(--mono);overflow-wrap:anywhere}
+footer{margin-top:17px;padding:18px 0 32px;border-top:1px solid var(--line);gap:9px}
+@media(max-width:920px){.controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.work{grid-template-columns:1fr}.verdict{padding:23px 0;display:grid;grid-template-columns:1fr 1fr;column-gap:25px;align-items:start}.verdict>.label,.verdict>.big,.verdict>.reason{grid-column:1}.detail{grid-column:2;grid-row:1/3;margin:0}.verdict>#crossing{grid-column:2;grid-row:3}.verdict>#explain{grid-column:1/3}figure{padding:19px 0;border:0;border-top:1px solid var(--line)}.tools .small{display:none}}
+@media(min-width:651px) and (max-width:920px){td,th{padding:12px 6px}td{font-size:13px}th{font-size:11px}td:first-child{font-size:14px}}
+@media(max-width:650px){.verdict{display:block}.detail{margin:20px 0}.brand{font-size:15px}.tools{gap:7px}.tools button{padding:4px 10px}.intro{padding:26px 0 20px}.controls{gap:14px}.controls label:nth-child(-n+2){grid-column:1/3}.controls label:nth-child(4) .label{font-size:11px}select{font-size:15px}.reason{font-size:16px}.plothead span{font-size:11px}.legend{flex-wrap:wrap;gap:4px}.slider{padding-left:34px}table,tbody,tr,td{display:block}thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}tbody tr{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);padding:9px 0 15px}td{border:0;padding:5px 10px;text-align:left;white-space:normal;overflow-wrap:anywhere}td:first-child{grid-column:1/3;font-size:18px;margin-bottom:3px}td:before{display:block;content:attr(data-label);font:12px/1.6 Review,Helvetica,sans-serif;color:var(--low)}td:last-child{grid-column:1/3;font-size:18px}#plot text{font-size:11px}.detail strong{font-size:17px}}
+@media(max-width:420px){main,footer,header{width:90vw}.small.hide,.brand .hide{display:none}.intro p{font-size:15px}.intro h1{font-size:37px}.controls{column-gap:10px}.label{letter-spacing:0}.tools button{min-height:37px}.legend{font-size:12px}.detail{gap:9px}}
+@media(prefers-reduced-motion:no-preference){.work{animation:open .35s ease-out both}@keyframes open{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span aria-hidden="true" class="mark"><i></i><i></i><i></i></span>Jev <span class="hide">context compactor</span> <span class="small">v0.5</span></div>
+  <div class="tools"><span class="small">25 DEC 2026 &nbsp; · &nbsp; OFFLINE</span><button id="theme">Dark mode</button><button id="reset">Reset</button></div>
+</header>
+<main>
+  <section class="intro">
+    <div class="kicker">Public evaluation / reader economics</div>
+    <h1>When does scoring pay?</h1>
+    <p>Change the price of reading the selected evidence. The answers, input volumes and cost of selection stay fixed. Every missing answer stays in the denominator.</p>
+  </section>
+  <section class="controls" aria-label="Comparison settings">
+    <label><span class="label">Benchmark and cap</span><select id="suite"></select></label>
+    <label><span class="label">Group</span><select id="group"></select></label>
+    <label><span class="label">Compare with</span><select id="rival"></select></label>
+    <label><span class="label">Reader USD / M tokens</span><input id="price" type="number" min="0" max="1000" step="any" inputmode="decimal" required></label>
+  </section>
+  <div class="work">
+    <section class="verdict" aria-live="polite" aria-atomic="true">
+      <div class="label" id="metric">Relative cost per correct answer</div>
+      <div class="big" id="ratio"></div>
+      <p class="reason" id="reason"></p>
+      <div class="detail"><div><div class="label">v0.5 per correct</div><strong id="aCost"></strong></div><div><div class="label" id="bName"></div><strong id="bCost"></strong></div></div>
+      <button id="crossing"><span id="direction"></span><strong id="threshold"></strong></button>
+      <p id="explain"></p>
+    </section>
+    <figure>
+      <figcaption class="plothead"><strong>Cost ratio as reader price changes</strong><span>1× means equal cost</span></figcaption>
+      <svg id="plot" role="img" aria-labelledby="chartTitle chartDesc"></svg>
+      <div class="slider"><input type="range" id="move" min="-3" max="3" step=".001" aria-label="Reader price on a logarithmic scale"></div>
+      <div class="legend"><span>USD per million input tokens · log scales</span><button id="resetPrice">Observed rate</button></div>
+    </figure>
+  </div>
+  <section>
+    <h2 id="heading">All methods</h2>
+    <p class="caption" id="compareNote"></p>
+    <div class="scroll">
+      <table aria-label="Measured accuracy and modeled costs for each selector">
+        <thead><tr><th>Method</th><th>Full credit</th><th>Score</th><th>Missing</th><th>Selection USD</th><th>Reader inputs</th><th>Total USD</th><th>USD / correct</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+  <details>
+    <summary>Check the calculation and assumptions</summary>
+    <p id="formula"></p>
+    <p>Each method pays the full standalone value of its requests. Shared receipts are counted in every method that needs them. Summing these columns would overstate actual campaign spending. Output tokens are free in this calculation.</p>
+    <p>The break-even price equates the two methods’ costs per fully correct answer. Changing readers may change their behavior, so the chart is a sensitivity analysis. Subgroups are exploratory. The statistical and economic win tests are reported separately.</p>
+    <p>All calculations run locally on aggregate counts. No request is sent and no new charge is incurred. Fonts from the Geist project are used under the SIL Open Font License 1.1.</p>
+  </details>
+</main>
+<footer><span>Jev 1.16.0 · selection at $0.021 per million input tokens</span><span>Recorded inputs · no live connection</span></footer>
+<script>
+"use strict";
+/* start data */
+const reports = [{"key":"lb4096","title":"LongBench v2 \u00b7 4,096","price":0.021,"groups":[{"label":"All items","rows":[{"key":"v05","arm":"v0.5 Jev","n":503,"accepted":281,"missing":12,"score":0.558648111332008,"fixed":2658687864,"inputs":2388176,"measured":2708839560},{"key":"v04","arm":"v0.4 Jev","n":503,"accepted":278,"missing":13,"score":0.5526838966202783,"fixed":2600476053,"inputs":2203936,"measured":2646758709},{"key":"bm25","arm":"BM25","n":503,"accepted":246,"missing":0,"score":0.48906560636182905,"fixed":0,"inputs":2246127,"measured":47168667},{"key":"suffix","arm":"Suffix","n":503,"accepted":206,"missing":0,"score":0.4095427435387674,"fixed":0,"inputs":2053542,"measured":43124382},{"key":"edges","arm":"Head + tail","n":503,"accepted":216,"missing":0,"score":0.4294234592445328,"fixed":0,"inputs":2258545,"measured":47429445}]},{"label":"Single-Document QA","rows":[{"key":"v05","arm":"v0.5 Jev","n":175,"accepted":100,"missing":0,"score":0.5714285714285714,"fixed":549981264,"inputs":845426,"measured":567735210},{"key":"v04","arm":"v0.4 Jev","n":175,"accepted":97,"missing":0,"score":0.5542857142857143,"fixed":547291500,"inputs":782609,"measured":563726289},{"key":"bm25","arm":"BM25","n":175,"accepted":91,"missing":0,"score":0.52,"fixed":0,"inputs":777124,"measured":16319604},{"key":"suffix","arm":"Suffix","n":175,"accepted":74,"missing":0,"score":0.4228571428571429,"fixed":0,"inputs":711898,"measured":14949858},{"key":"edges","arm":"Head + tail","n":175,"accepted":79,"missing":0,"score":0.4514285714285714,"fixed":0,"inputs":774393,"measured":16262253}]},{"label":"Multi-Document QA","rows":[{"key":"v05","arm":"v0.5 Jev","n":125,"accepted":57,"missing":1,"score":0.456,"fixed":427717626,"inputs":606228,"measured":440448414},{"key":"v04","arm":"v0.4 Jev","n":125,"accepted":61,"missing":1,"score":0.488,"fixed":422373483,"inputs":565581,"measured":434250684},{"key":"bm25","arm":"BM25","n":125,"accepted":56,"missing":0,"score":0.448,"fixed":0,"inputs":567715,"measured":11922015},{"key":"suffix","arm":"Suffix","n":125,"accepted":52,"missing":0,"score":0.416,"fixed":0,"inputs":527861,"measured":11085081},{"key":"edges","arm":"Head + tail","n":125,"accepted":43,"missing":0,"score":0.344,"fixed":0,"inputs":574518,"measured":12064878}]},{"label":"Long In-context Learning","rows":[{"key":"v05","arm":"v0.5 Jev","n":81,"accepted":53,"missing":0,"score":0.654320987654321,"fixed":609396648,"inputs":391476,"measured":617617644},{"key":"v04","arm":"v0.4 Jev","n":81,"accepted":53,"missing":0,"score":0.654320987654321,"fixed":622906473,"inputs":366108,"measured":630594741},{"key":"bm25","arm":"BM25","n":81,"accepted":39,"missing":0,"score":0.48148148148148145,"fixed":0,"inputs":361843,"measured":7598703},{"key":"suffix","arm":"Suffix","n":81,"accepted":33,"missing":0,"score":0.4074074074074074,"fixed":0,"inputs":327214,"measured":6871494},{"key":"edges","arm":"Head + tail","n":81,"accepted":37,"missing":0,"score":0.4567901234567901,"fixed":0,"inputs":363714,"measured":7637994}]},{"label":"Long-dialogue History Understanding","rows":[{"key":"v05","arm":"v0.5 Jev","n":39,"accepted":24,"missing":0,"score":0.6153846153846154,"fixed":81900231,"inputs":184401,"measured":85772652},{"key":"v04","arm":"v0.4 Jev","n":39,"accepted":25,"missing":0,"score":0.6410256410256411,"fixed":81146163,"inputs":165462,"measured":84620865},{"key":"bm25","arm":"BM25","n":39,"accepted":15,"missing":0,"score":0.38461538461538464,"fixed":0,"inputs":163437,"measured":3432177},{"key":"suffix","arm":"Suffix","n":39,"accepted":13,"missing":0,"score":0.3333333333333333,"fixed":0,"inputs":150409,"measured":3158589},{"key":"edges","arm":"Head + tail","n":39,"accepted":18,"missing":0,"score":0.46153846153846156,"fixed":0,"inputs":171887,"measured":3609627}]},{"label":"Code Repository Understanding","rows":[{"key":"v05","arm":"v0.5 Jev","n":50,"accepted":28,"missing":10,"score":0.56,"fixed":670012854,"inputs":190948,"measured":674022762},{"key":"v04","arm":"v0.4 Jev","n":50,"accepted":26,"missing":11,"score":0.52,"fixed":604340688,"inputs":171778,"measured":607948026},{"key":"bm25","arm":"BM25","n":50,"accepted":27,"missing":0,"score":0.54,"fixed":0,"inputs":221221,"measured":4645641},{"key":"suffix","arm":"Suffix","n":50,"accepted":24,"missing":0,"score":0.48,"fixed":0,"inputs":199845,"measured":4196745},{"key":"edges","arm":"Head + tail","n":50,"accepted":26,"missing":0,"score":0.52,"fixed":0,"inputs":221490,"measured":4651290}]},{"label":"Long Structured Data Understanding","rows":[{"key":"v05","arm":"v0.5 Jev","n":33,"accepted":19,"missing":1,"score":0.5757575757575758,"fixed":319679241,"inputs":169697,"measured":323242878},{"key":"v04","arm":"v0.4 Jev","n":33,"accepted":16,"missing":1,"score":0.48484848484848486,"fixed":322417746,"inputs":152398,"measured":325618104},{"key":"bm25","arm":"BM25","n":33,"accepted":18,"missing":0,"score":0.5454545454545454,"fixed":0,"inputs":154787,"measured":3250527},{"key":"suffix","arm":"Suffix","n":33,"accepted":10,"missing":0,"score":0.30303030303030304,"fixed":0,"inputs":136315,"measured":2862615},{"key":"edges","arm":"Head + tail","n":33,"accepted":13,"missing":0,"score":0.3939393939393939,"fixed":0,"inputs":152543,"measured":3203403}]},{"label":"Short length","rows":[{"key":"v05","arm":"v0.5 Jev","n":180,"accepted":109,"missing":0,"score":0.6055555555555555,"fixed":179565393,"inputs":873897,"measured":197917230},{"key":"v04","arm":"v0.4 Jev","n":180,"accepted":110,"missing":0,"score":0.6111111111111112,"fixed":181932807,"inputs":800706,"measured":198747633},{"key":"bm25","arm":"BM25","n":180,"accepted":101,"missing":0,"score":0.5611111111111111,"fixed":0,"inputs":790868,"measured":16608228},{"key":"suffix","arm":"Suffix","n":180,"accepted":77,"missing":0,"score":0.42777777777777776,"fixed":0,"inputs":735336,"measured":15442056},{"key":"edges","arm":"Head + tail","n":180,"accepted":89,"missing":0,"score":0.49444444444444446,"fixed":0,"inputs":794054,"measured":16675134}]},{"label":"Medium length","rows":[{"key":"v05","arm":"v0.5 Jev","n":215,"accepted":114,"missing":0,"score":0.5302325581395348,"fixed":809341365,"inputs":1045608,"measured":831299133},{"key":"v04","arm":"v0.4 Jev","n":215,"accepted":112,"missing":0,"score":0.5209302325581395,"fixed":801942540,"inputs":971728,"measured":822348828},{"key":"bm25","arm":"BM25","n":215,"accepted":84,"missing":0,"score":0.39069767441860465,"fixed":0,"inputs":970487,"measured":20380227},{"key":"suffix","arm":"Suffix","n":215,"accepted":78,"missing":0,"score":0.3627906976744186,"fixed":0,"inputs":876500,"measured":18406500},{"key":"edges","arm":"Head + tail","n":215,"accepted":79,"missing":0,"score":0.3674418604651163,"fixed":0,"inputs":972846,"measured":20429766}]},{"label":"Long length","rows":[{"key":"v05","arm":"v0.5 Jev","n":108,"accepted":58,"missing":12,"score":0.5370370370370371,"fixed":1669781106,"inputs":468671,"measured":1679623197},{"key":"v04","arm":"v0.4 Jev","n":108,"accepted":56,"missing":13,"score":0.5185185185185185,"fixed":1616600706,"inputs":431502,"measured":1625662248},{"key":"bm25","arm":"BM25","n":108,"accepted":61,"missing":0,"score":0.5648148148148148,"fixed":0,"inputs":484772,"measured":10180212},{"key":"suffix","arm":"Suffix","n":108,"accepted":51,"missing":0,"score":0.4722222222222222,"fixed":0,"inputs":441706,"measured":9275826},{"key":"edges","arm":"Head + tail","n":108,"accepted":48,"missing":0,"score":0.4444444444444444,"fixed":0,"inputs":491645,"measured":10324545}]},{"label":"Easy","rows":[{"key":"v05","arm":"v0.5 Jev","n":192,"accepted":120,"missing":4,"score":0.625,"fixed":1030629789,"inputs":915370,"measured":1049852559},{"key":"v04","arm":"v0.4 Jev","n":192,"accepted":118,"missing":4,"score":0.6145833333333334,"fixed":1029483945,"inputs":847190,"measured":1047274935},{"key":"bm25","arm":"BM25","n":192,"accepted":103,"missing":0,"score":0.5364583333333334,"fixed":0,"inputs":855106,"measured":17957226},{"key":"suffix","arm":"Suffix","n":192,"accepted":91,"missing":0,"score":0.4739583333333333,"fixed":0,"inputs":778501,"measured":16348521},{"key":"edges","arm":"Head + tail","n":192,"accepted":94,"missing":0,"score":0.4895833333333333,"fixed":0,"inputs":863487,"measured":18133227}]},{"label":"Hard","rows":[{"key":"v05","arm":"v0.5 Jev","n":311,"accepted":161,"missing":8,"score":0.5176848874598071,"fixed":1628058075,"inputs":1472806,"measured":1658987001},{"key":"v04","arm":"v0.4 Jev","n":311,"accepted":160,"missing":9,"score":0.5144694533762058,"fixed":1570992108,"inputs":1356746,"measured":1599483774},{"key":"bm25","arm":"BM25","n":311,"accepted":143,"missing":0,"score":0.45980707395498394,"fixed":0,"inputs":1391021,"measured":29211441},{"key":"suffix","arm":"Suffix","n":311,"accepted":115,"missing":0,"score":0.36977491961414793,"fixed":0,"inputs":1275041,"measured":26775861},{"key":"edges","arm":"Head + tail","n":311,"accepted":122,"missing":0,"score":0.39228295819935693,"fixed":0,"inputs":1395058,"measured":29296218}]}]}];
+/* end data */
+const id=k=>document.getElementById(k);
+const usd=(n,k=6)=>n==null||!Number.isFinite(n)?"Undefined":"$"+n.toFixed(k);
+const pct=n=>(n*100).toFixed(2)+"%";
+const integer=n=>n.toLocaleString("en-US");
+function setOptions(k,choices){id(k).replaceChildren(...choices.map(([value,label])=>new Option(label,value)))}
+const report=()=>reports[+id("suite").value];
+const group=()=>report().groups[+id("group").value];
+const cost=(d,p)=>d.fixed/1e9+d.inputs*p/1e6;
+const single=(d,p)=>d.accepted?cost(d,p)/d.accepted:null;
+function cross(a,b){
+ if(!a.accepted||!b.accepted)return {text:"No accepted answer",price:null};
+ const fixed=b.accepted*a.fixed-a.accepted*b.fixed;
+ const delta=a.accepted*b.inputs-b.accepted*a.inputs;
+ if(!delta||fixed/delta<0)return {text:fixed<=0?"All prices":"None",price:null};
+ return {text:delta>0?"v0.5 costs less above":"v0.5 costs less below",price:fixed/(1000*delta)};
+}
+function tick(n){return n<.001?n.toExponential(1):Number(n.toFixed(5)).toString()}
+function draw(a,b,p){
+ const w=Math.max(250,Math.floor(id("plot").getBoundingClientRect().width)),h=w<430?224:266;
+ const l=43,right=w-22,top=25,bottom=h-32;
+ const x=t=>l+(t+3)*(right-l)/6;
+ const value=t=>{const u=single(a,10**t),v=single(b,10**t);return u>0&&v>0?Math.log10(u/v):null};
+ const v=Array.from({length:241},(_,i)=>value(i/40-3));
+ const floor=Math.min(-1,Math.floor(Math.min(...v.filter(Number.isFinite)))),ceil=Math.max(1,Math.ceil(Math.max(...v.filter(Number.isFinite))));
+ const y=t=>bottom-(t-floor)*(bottom-top)/(ceil-floor);
+ const pos=x(Math.log10(Math.max(.001,p)));
+ const marker=value(Math.log10(Math.max(.001,p)));
+ let mark='<title id="chartTitle">Cost ratio for v0.5 relative to '+b.arm+'</title><desc id="chartDesc">Lower values favor v0.5. The horizontal line at one marks equal cost per correct answer. Both axes are logarithmic. The table gives the exact selected amounts.</desc>';
+ mark+='<rect x="'+l+'" y="'+y(0)+'" width="'+(right-l)+'" height="'+(bottom-y(0))+'" fill="var(--tint)"/>';
+ for(let i=floor;i<=ceil;i++){
+   if(i!==0&&i!==floor&&i!==ceil&&(ceil-floor)>6&&i%2)continue;
+   mark+='<path d="M'+l+' '+y(i)+'H'+right+'" stroke="'+(i===0?'var(--ink)':'var(--line)')+'" fill="none"/><text x="'+(l-7)+'" y="'+(y(i)+4)+'" text-anchor="end">'+tick(10**i)+'×</text>';
+ }
+ for(let j=-3;j<=3;j++){
+   if(w<450&&j%2===0)continue;
+   mark+='<path d="M'+x(j)+' '+top+'V'+bottom+'" stroke="var(--line)" stroke-dasharray="2 5"/><text x="'+x(j)+'" y="'+(bottom+22)+'" text-anchor="middle">'+tick(10**j)+'</text>';
+ }
+ if(v.every(Number.isFinite)){
+   const d=v.map((q,i)=>(i?'L':'M')+x(i/40-3).toFixed(2)+' '+y(q).toFixed(2)).join(' ');
+   mark+='<path d="'+d+'" fill="none" stroke="var(--main)" stroke-width="2.8"/>';
+   if(p>=.001)mark+='<path d="M'+pos+' '+top+'V'+bottom+'" fill="none" stroke="var(--cost)" stroke-dasharray="4 4"/><circle cx="'+pos+'" cy="'+y(marker)+'" r="5" fill="var(--cost)" stroke="var(--paper)" stroke-width="2"/>';
+   const c=cross(a,b);
+   if(c.price>=.001&&c.price<=1000)mark+='<circle cx="'+x(Math.log10(c.price))+'" cy="'+y(0)+'" r="5" fill="var(--paper)" stroke="var(--main)" stroke-width="2"/>';
+   mark+='<text x="'+(right-6)+'" y="'+(bottom-10)+'" text-anchor="end" class="below">v0.5 costs less</text>';
+ }else mark+='<text x="'+l+'" y="16">No finite ratio for this group</text>';
+ id("plot").setAttribute("viewBox","0 0 "+w+" "+h);
+ id("plot").innerHTML=mark;
+}
+function render(){
+ if(!id("price").validity.valid)return;
+ const p=+id("price").value,a=group().rows[0],b=group().rows.find(x=>x.key===id("rival").value);
+ const u=single(a,p),v=single(b,p),delta=a.accepted-b.accepted;
+ id("move").value=Math.log10(Math.max(.001,p));
+ id("move").setAttribute("aria-valuetext",usd(p,6)+" per million");
+ id("ratio").textContent=u===null||v===null?"Undefined":v===0?(u===0?"Equal":"No ratio"):(u/v).toFixed(2)+"×";
+ id("ratio").classList.toggle("good",u!==null&&v!==null&&u<=v);
+ id("metric").textContent="Cost per correct answer vs "+b.arm;
+ id("aCost").textContent=usd(u);
+ id("bCost").textContent=usd(v);
+ id("bName").textContent=b.arm+" per correct";
+ id("reason").textContent="v0.5 got "+a.accepted+" of "+a.n+" fully correct, "+(delta===0?"the same as ":Math.abs(delta)+(delta>0?" more than ":" fewer than "))+b.arm+"."+(v===0&&u>0?" The comparator has zero external cost.":"");
+ const crossing=cross(a,b);
+ const active=crossing.price!=null&&crossing.price>=0&&crossing.price<=1000;
+ id("crossing").disabled=!active;
+ id("direction").textContent=(crossing.price===null?"Break-even reader price":crossing.text);
+ id("threshold").textContent=crossing.price===null?crossing.text:usd(crossing.price)+" / M";
+ id("explain").textContent=active?"Select this price to see equal cost per correct answer.":crossing.text==="None"?"No nonnegative reader price closes the gap at these token volumes.":"The selected methods have no crossing in the plotted range.";
+ id("crossing").onclick=()=>{if(active)changePrice(crossing.price)};
+ id("resetPrice").textContent="Observed rate "+usd(report().price,3);
+ id("heading").textContent="All methods · "+integer(a.n)+" items";
+ id("compareNote").textContent=report().key.startsWith("ruler")?"Partial reference matches count toward the official score. Only full credit counts in the cost denominator. The observed local reader has zero external cost.":"Scores use forced choice. Green marks v0.5. The left rule marks the selected comparison. The uncapped input exceeded the limit on all 503 items.";
+ id("rows").replaceChildren();
+ const headings=[...document.querySelectorAll("th")].map(e=>e.textContent);
+ for(const d of group().rows){
+   const tr=document.createElement("tr");
+   if(d===a)tr.className="active";
+   if(d===b)tr.className="selected";
+   [d.arm,d.accepted+"/"+d.n,pct(d.score),d.missing,usd(d.fixed/1e9,5),integer(d.inputs),usd(cost(d,p),5),usd(single(d,p))].forEach((text,i)=>{const cell=tr.insertCell();cell.textContent=text;if(i)cell.dataset.label=headings[i]});
+   id("rows").append(tr);
+ }
+ id("formula").textContent=[a,b].map(d=>d.arm+" = ("+usd(d.fixed/1e9,9)+" + "+d.inputs+" × "+usd(p,6)+" / 1,000,000) / "+d.accepted).join("  ·  ");
+ draw(a,b,p);
+}
+function changePrice(n){id("price").value=String(Math.max(0,Math.min(1000,+n.toFixed(9))));render()}
+function choose(){
+ setOptions("group",report().groups.map((s,i)=>[i,s.label]));
+ setOptions("rival",group().rows.slice(1).map(r=>[r.key,r.arm]));
+ id("rival").value="bm25";
+ changePrice(report().price);
+}
+function theme(dark){document.documentElement.dataset.scheme=dark?"dark":"light";id("theme").textContent=dark?"Light mode":"Dark mode"}
+theme(matchMedia("(prefers-color-scheme:dark)").matches);
+id("theme").onclick=()=>theme(document.documentElement.dataset.scheme!=="dark");
+id("suite").onchange=choose;
+id("reset").onclick=()=>{id("suite").value=0;choose()};
+id("resetPrice").onclick=()=>changePrice(report().price);
+id("price").oninput=render;
+id("price").onchange=()=>{if(!id("price").validity.valid)changePrice(report().price)};
+id("move").oninput=e=>changePrice(10**(+e.target.value));
+id("group").onchange=id("rival").onchange=render;
+id("plot").onclick=e=>{const box=id("plot").getBoundingClientRect();changePrice(10**(6*Math.min(1,Math.max(0,(e.clientX-box.left-43)/(box.width-65)))-3))};
+setOptions("suite",reports.map((s,i)=>[i,s.title]));
+choose();
+new ResizeObserver(()=>render()).observe(id("plot").parentElement);
+</script>
+</body>
+</html>

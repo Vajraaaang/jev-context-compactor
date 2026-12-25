@@ -431,3 +431,23 @@ def test_public_primary_reduces_from_all_503_numeric_assignments_offline():
     assert s["pairs"]["bm25"]["cluster"]["ci"][0] > 0
     assert s["pairs"]["v04"]["cluster"]["ci"][0] < 0
     assert s["strata"]["d"]["4"]["arms"]["v05"]["accepted"] == 28
+
+
+def test_offline_reader_calculator_contains_only_aggregate_costs_and_counts():
+    from research.v05.economics import PAGE, payload, rendered
+
+    text = PAGE.read_text(encoding="utf8")
+    assert text == rendered()
+    assert "default-src 'none'" in text and 'src="http' not in text
+    assert all(
+        s not in text
+        for s in ('"input_sha"', '"body":', '"answers":', '"pred":', "fetch(", "XMLHttpRequest")
+    )
+    studies = payload()
+    assert studies[0]["price"] == 0.021
+    for study in studies:
+        for group in study["groups"]:
+            assert len({row["n"] for row in group["rows"]}) == 1
+            for x in group["rows"]:
+                assert x["fixed"] + round(1000 * study["price"]) * x["inputs"] == x["measured"]
+                assert x["accepted"] <= x["n"] - x["missing"]

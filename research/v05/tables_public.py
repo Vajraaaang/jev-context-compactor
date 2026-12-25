@@ -6,6 +6,7 @@ from pathlib import Path
 from research.provenance import DATA
 from research.v05.public import ARMS, DIFFICULTY, DOMAINS, LENGTH, ensure, file_digest
 from research.v05.ruler import CATEGORIES, FAMILIES
+from research.v05.statistics import break_even
 
 LABELS = {
     "v05": "v0.5 Jev",
@@ -219,6 +220,50 @@ def breakdown(report, field, names, *, binary=True):
     return table(["Stratum", "N", *[LABELS[k] for k in ARMS]], values)
 
 
+def sensitivity(report):
+    """Post hoc deployment sensitivities, kept outside the win decision."""
+    rows = []
+
+    def add(label, arms, control):
+        a, b = arms["v05"], arms[control]
+        difference = a["accepted"] - b["accepted"]
+        gap = a["total_nano"] - b["total_nano"]
+        left, right = a["per_accepted_usd"], b["per_accepted_usd"]
+        rows.append(
+            [
+                label,
+                LABELS[control],
+                f"{difference:+d}",
+                ratio(left / right if left is not None and right else None),
+                crossing(break_even(a, b)),
+                price(gap / 1e9 / difference) if difference > 0 else "—",
+            ]
+        )
+
+    add("All vs previous", report["arms"], "v04")
+    for field, labels in (("d", DOMAINS), ("l", LENGTH)):
+        for i, label in enumerate(labels):
+            if str(i) not in report["strata"][field]:
+                continue
+            arms = report["strata"][field][str(i)]["arms"]
+            best = min(
+                ("bm25", "suffix", "edges"),
+                key=lambda a: (-arms[a]["quality"], arms[a]["total_nano"], a),
+            )
+            add(label, arms, best)
+    return table(
+        [
+            "Group",
+            "Comparator",
+            "Net correct",
+            "Cost ratio",
+            "Break-even / M",
+            "USD / extra correct",
+        ],
+        rows,
+    )
+
+
 def long_card(tag):
     summary = get(tag)
     prev = summary["arms"]["v04"]
@@ -262,6 +307,13 @@ def long_card(tag):
             breakdown(summary, "d", enumerate(DOMAINS)),
             breakdown(summary, "l", enumerate(LENGTH)),
             breakdown(summary, "h", enumerate(DIFFICULTY)),
+        ]
+    )
+    sections.extend(
+        [
+            "### Where price could matter",
+            "These exploratory comparisons choose the most accurate simple control within each group and use standalone costs. Each threshold holds behavior fixed. A dash in the last column means v0.5 added no net correct answers. No subgroup changes the primary decision.",
+            sensitivity(summary),
         ]
     )
     if "marginals" in summary:
